@@ -1,0 +1,258 @@
+import express from 'express';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+import nodemailer from 'nodemailer';
+import { randomToken, digest, safeEqual, hashPassword, verifyPassword, validPassword, emailAddress, personName, cookieValue } from './security.mjs';
+import { normalizeDocument } from './validation.mjs';
+import { installV2, canPrescribe } from './v2.mjs';
+import { installV3 } from './v3.mjs';
+
+const COOKIE = 'cadencia_session';
+const dayMs = 86400000;
+const publicUser = user => ({ id:user.id, name:user.name, email:user.email, role:user.role, coachId:user.coach_id||null, coachingPreference:user.coach_id?'coach':user.coaching_preference||'solo' });
+const failure = (status, message, details) => Object.assign(Error(message), {status, details});
+const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).catch(next);
+const uuid = value => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
+const validToken = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
+
+export async function createApp({ pool, config }) {
+  if (!pool || !config?.origin) throw Error('createApp exige pool e config.origin.');
+  const app = express();
+  const directory = fileURLToPath(new URL('../public/', import.meta.url));
+  const library = JSON.parse(await readFile(new URL('../public/data/sessions.json', import.meta.url), 'utf8'));
+  const templateIds = new Set(library.sessions.map(item => item.id));
+  const dummyHash = await hashPassword(randomToken());
+  const mailer = config.smtp ? nodemailer.createTransport({host:config.smtp.host,port:config.smtp.port,secure:config.smtp.secure,auth:config.smtp.auth,
+    connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000}) : null;
+  app.disable('x-powered-by');
+  app.set('trust proxy', config.trustProxy ?? false);
+  app.use((req,res,next) => {
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('X-Frame-Options','DENY');
+    res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
+    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    if (config.production) res.setHeader('Strict-Transport-Security','max-age=31536000');
+    next();
+  });
+  app.use('/api', (_req,res,next) => {res.setHeader('Cache-Control','no-store'); next();});
+  app.use('/api', (req,_res,next) => {
+    if (!['GET','HEAD','OPTIONS'].includes(req.method) && req.headers.origin !== config.origin) return next(failure(403,'Origem da requisição não autorizada.'));
+    next();
+  });
+  app.use(express.json({limit:'512kb',strict:true}));
+
+  // Every limiter uses an atomic, persistent counter. Windows are intentionally
+  // keyed by UTC epoch, so process restarts do not reset abuse protection.
+  async function rateLimit(key, max, seconds=900) {
+    const now=Date.now();
+    const window = Math.floor(now / (seconds * 1000));
+    const expires = new Date((window+1)*seconds*1000);
+    const result = await pool.query('INSERT INTO rate_limits(key,attempts,expires_at) VALUES($1,1,$2) ON CONFLICT(key) DO UPDATE SET attempts=rate_limits.attempts+1 RETURNING attempts', [digest(`${key}:${window}`),expires]);
+    if (result.rows[0].attempts > max) throw failure(429,'Muitas tentativas. Aguarde alguns minutos e tente novamente.');
+  }
+  const limit = (scope,max,seconds=900) => asyncRoute(async(req,_res,next) => {await rateLimit(`${scope}:${req.ip}`,max,seconds);next();});
+  app.use('/api', limit('api',600,60));
+  app.use('/api', asyncRoute(async(req,_res,next) => {
+    const token = cookieValue(req,COOKIE);
+    if (token && validToken(token)) {
+      const {rows} = await pool.query('SELECT s.token_hash,s.csrf_token,s.expires_at,u.id,u.name,u.email,u.role,u.coach_id,u.coaching_preference,u.active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at > $2 AND u.active=TRUE', [digest(token),new Date()]);
+      if (rows[0]) {req.user=rows[0];req.session=rows[0];}
+    }
+    next();
+  }));
+  const authenticated=(req,_res,next) => req.user ? next() : next(failure(401,'Entre na sua conta para continuar.'));
+  const coach=(req,_res,next) => req.user?.role==='coach' ? next() : next(failure(403,'Esta ação é permitida somente ao treinador.'));
+  const csrf=(req,_res,next) => safeEqual(req.headers['x-csrf-token'],req.session?.csrf_token) && req.session ? next() : next(failure(403,'Sessão de formulário inválida. Atualize a página.'));
+  const identity = (user,csrfToken) => ({user:publicUser(user),csrfToken,smtpConfigured:!!mailer});
+  const cookieOptions={httpOnly:true,secure:!!config.production,sameSite:'lax',path:'/'};
+  async function startSession(res,user) {
+    const token=randomToken(),csrfToken=randomToken();
+    const expires=new Date(Date.now()+(config.sessionDays||7)*dayMs);
+    await pool.query('INSERT INTO sessions(token_hash,user_id,csrf_token,expires_at) VALUES($1,$2,$3,$4)',[digest(token),user.id,csrfToken,expires]);
+    res.cookie(COOKIE,token,{...cookieOptions,expires});
+    return identity(user,csrfToken);
+  }
+  async function ownedAthlete(req,id) {
+    return v2.authorizeAthlete(req,id,{write:true});
+  }
+  async function ownedPlan(req,id) {
+    if (!uuid(id)) throw failure(404,'Plano não encontrado.');
+    const {rows}=await pool.query('SELECT p.*,u.name AS athlete_name FROM plans p JOIN users u ON u.id=p.athlete_id WHERE p.id=$1 AND p.coach_id=$2 AND (u.coach_id=$2 OR (u.id=$2 AND u.coach_id IS NULL))',[id,req.user.id]);
+    if (!rows[0]) throw failure(404,'Plano não encontrado.');
+    return rows[0];
+  }
+  function version(req,plan) {
+    if (!Number.isInteger(req.body?.version) || req.body.version < 1) throw failure(422,'Informe a versão do plano.');
+    if (req.body.version!==plan.version) throw failure(409,'O plano foi alterado em outro acesso. Recarregue antes de salvar.');
+  }
+  async function planPayload(row,athlete=false,canEdit=true) {
+    const loads=athlete?row.published_loads:await v2.snapshotLoads(row.athlete_id,row.document);
+    return {id:row.id,athleteId:row.athlete_id,athleteName:row.athlete_name,status:athlete?'published':row.status,
+      version:athlete?(row.published_version||row.version):row.version,
+      document:athlete?row.published_document:row.document,updatedAt:row.updated_at,
+      hasPublished:row.published_document!==null,publishedVersion:row.published_version,canEdit:!athlete&&canEdit,
+      loadsFrozen:athlete,loads:loads?.sessions||null,loadContext:loads?{calculatedAt:loads.calculatedAt,metrics:loads.metrics,runBasis:loads.runBasis,bikeBasis:loads.bikeBasis}:null};
+  }
+  async function resetLink(userId) {
+    const token=randomToken(),expiresAt=new Date(Date.now()+60*60*1000);
+    await pool.query('INSERT INTO password_resets(token_hash,user_id,expires_at) VALUES($1,$2,$3)',[digest(token),userId,expiresAt]);
+    return {url:`${config.origin}/?reset=${token}`,expiresAt:expiresAt.toISOString()};
+  }
+
+  const v2=installV2(app,{pool,config,library,authenticated,coach,csrf,limit,rateLimit,asyncRoute,startSession,identity});
+  installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,v2});
+  app.get('/api/health',asyncRoute(async(_req,res)=>{await pool.query('SELECT 1');res.json({status:'ok'});}));
+  app.get('/api/session',(req,res)=>res.json(req.user?identity(req.user,req.session.csrf_token):{user:null,smtpConfigured:!!mailer}));
+  app.post('/api/auth/login',limit('login',50),asyncRoute(async(req,res)=>{
+    const email=emailAddress(req.body?.email);
+    await rateLimit(`login-email:${email}`,15);
+    const {rows}=await pool.query('SELECT * FROM users WHERE email=$1 AND active=TRUE',[email]);
+    const user=rows[0];
+    const verified=await verifyPassword(req.body?.password,user?.password_hash||dummyHash);
+    if (!user || !verified) throw failure(401,'E-mail ou senha incorretos.');
+    if(req.session) await pool.query('DELETE FROM sessions WHERE token_hash=$1',[req.session.token_hash]);
+    res.json(await startSession(res,user));
+  }));
+  app.post('/api/auth/logout',authenticated,csrf,asyncRoute(async(req,res)=>{
+    await pool.query('DELETE FROM sessions WHERE token_hash=$1',[req.session.token_hash]);
+    res.clearCookie(COOKIE,cookieOptions);res.json({ok:true});
+  }));
+  app.post('/api/auth/change-password',authenticated,csrf,limit('change-password',15),asyncRoute(async(req,res)=>{
+    const {rows}=await pool.query('SELECT password_hash FROM users WHERE id=$1',[req.user.id]);
+    if(!await verifyPassword(req.body?.currentPassword,rows[0]?.password_hash)) throw failure(401,'A senha atual está incorreta.');
+    const encoded=await hashPassword(req.body?.password);
+    const client=await pool.connect();
+    try{
+      await client.query('BEGIN');
+      await client.query('UPDATE users SET password_hash=$1 WHERE id=$2',[encoded,req.user.id]);
+      await client.query('DELETE FROM sessions WHERE user_id=$1',[req.user.id]);
+      await client.query('DELETE FROM password_resets WHERE user_id=$1',[req.user.id]);
+      await client.query('COMMIT');
+    }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+    res.clearCookie(COOKIE,cookieOptions);res.json({ok:true});
+  }));
+  app.post('/api/auth/forgot-password',limit('forgot-password',10),asyncRoute(async(req,res)=>{
+    const email=emailAddress(req.body?.email);
+    await rateLimit(`forgot-email:${email}`,5);
+    if(mailer){
+      const {rows}=await pool.query('SELECT id FROM users WHERE email=$1 AND active=TRUE',[email]);
+      if(rows[0]){
+        const reset=await resetLink(rows[0].id);
+        try{await mailer.sendMail({from:config.smtp.from,to:email,subject:'Redefinir senha — Cadencia',text:`Foi solicitada a redefinição da sua senha no Cadencia.\n\nAbra o link abaixo em até 1 hora:\n${reset.url}\n\nSe você não fez esta solicitação, ignore a mensagem.`});}
+        catch{console.error('Falha no envio do e-mail de recuperação. Verifique a configuração SMTP.');}
+      }
+    }
+    res.json({ok:true,message:mailer?'Se o e-mail estiver cadastrado, você receberá instruções de recuperação.':'Solicite ao seu treinador um link de recuperação de acesso. Administradores devem usar o procedimento de recuperação do servidor.'});
+  }));
+  app.post('/api/auth/reset-password',limit('reset-password',30),asyncRoute(async(req,res)=>{
+    if(!validToken(req.body?.token)) throw failure(400,'Link inválido ou expirado.');
+    if(!validPassword(req.body?.password)) throw failure(422,'Use uma senha de 12 a 200 caracteres.');
+    const encoded=await hashPassword(req.body.password);
+    const client=await pool.connect();
+    try{
+      await client.query('BEGIN');
+      const {rows}=await client.query('UPDATE password_resets SET used_at=$1 WHERE token_hash=$2 AND used_at IS NULL AND expires_at>$1 RETURNING user_id',[new Date(),digest(req.body.token)]);
+      if(!rows[0]) throw failure(400,'Link inválido ou expirado.');
+      await client.query('UPDATE users SET password_hash=$1 WHERE id=$2',[encoded,rows[0].user_id]);
+      await client.query('DELETE FROM sessions WHERE user_id=$1',[rows[0].user_id]);
+      await client.query('DELETE FROM password_resets WHERE user_id=$1',[rows[0].user_id]);
+      await client.query('COMMIT');
+    }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+    res.clearCookie(COOKIE,cookieOptions);res.json({ok:true});
+  }));
+
+  app.get('/api/athletes',authenticated,coach,asyncRoute(async(req,res)=>{
+    const {rows}=await pool.query("SELECT id,name,email,active FROM users WHERE coach_id=$1 AND role='athlete' ORDER BY name LIMIT 1000",[req.user.id]);
+    res.json({athletes:rows});
+  }));
+  app.post('/api/invitations',authenticated,coach,csrf,limit('invite',30),asyncRoute(async(req,res)=>{
+    const email=emailAddress(req.body?.email),name=personName(req.body?.name);
+    const existing=await pool.query('SELECT id FROM users WHERE email=$1',[email]);
+    if(existing.rowCount) throw failure(409,'Este e-mail já possui uma conta. Use a recuperação de acesso para um atleta já cadastrado.');
+    const token=randomToken(),expiresAt=new Date(Date.now()+7*dayMs);
+    await pool.query('INSERT INTO invitations(token_hash,coach_id,email,name,expires_at) VALUES($1,$2,$3,$4,$5)',[digest(token),req.user.id,email,name,expiresAt]);
+    res.status(201).json({url:`${config.origin}/?invite=${token}`,expiresAt:expiresAt.toISOString()});
+  }));
+  app.post('/api/auth/accept-invite',limit('accept-invite',30),asyncRoute(async(req,res)=>{
+    if(!validToken(req.body?.token)) throw failure(400,'Convite inválido ou expirado.');
+    const name=personName(req.body?.name),encoded=await hashPassword(req.body?.password),id=randomUUID();
+    const client=await pool.connect();let user;
+    try{
+      await client.query('BEGIN');
+      const {rows}=await client.query('UPDATE invitations SET used_at=$1 WHERE token_hash=$2 AND used_at IS NULL AND expires_at>$1 RETURNING coach_id,email',[new Date(),digest(req.body.token)]);
+      if(!rows[0]) throw failure(400,'Convite inválido ou expirado.');
+      const invitation=rows[0];
+      const coachUser=await client.query("SELECT id FROM users WHERE id=$1 AND role='coach' AND active=TRUE",[invitation.coach_id]);
+      if(!coachUser.rowCount) throw failure(400,'Convite indisponível. Solicite outro ao treinador.');
+      const result=await client.query("INSERT INTO users(id,email,name,password_hash,role,coach_id) VALUES($1,$2,$3,$4,'athlete',$5) RETURNING id,name,email,role,coach_id,coaching_preference",[id,invitation.email,name,encoded,invitation.coach_id]);
+      user=result.rows[0];
+      await client.query('COMMIT');
+    }catch(error){await client.query('ROLLBACK');if(error.code==='23505')throw failure(409,'Este e-mail já possui uma conta. Entre ou recupere sua senha.');throw error;}finally{client.release();}
+    res.status(201).json(await startSession(res,user));
+  }));
+  app.post('/api/athletes/:id/reset-link',authenticated,coach,csrf,limit('reset-link',30),asyncRoute(async(req,res)=>{
+    const athlete=await ownedAthlete(req,req.params.id);
+    res.json(await resetLink(athlete.id));
+  }));
+
+  app.get('/api/plans',authenticated,asyncRoute(async(req,res)=>{
+    const isAthlete=req.user.role==='athlete';
+    const condition=isAthlete?'p.athlete_id=$1 AND (p.coach_id=$1 OR p.published_document IS NOT NULL)':'p.coach_id=$1 AND u.coach_id=$1';
+    const {rows}=await pool.query(`SELECT p.*,u.name AS athlete_name FROM plans p JOIN users u ON u.id=p.athlete_id WHERE ${condition} ORDER BY p.updated_at DESC LIMIT 1000`,[req.user.id]);
+    res.json({plans:rows.map(row=>{
+      const publishedView=isAthlete&&row.coach_id!==req.user.id;
+      return {id:row.id,name:(publishedView?row.published_document:row.document).name,athleteId:row.athlete_id,athleteName:row.athlete_name,status:publishedView?'published':row.status,version:publishedView?(row.published_version||row.version):row.version,updatedAt:row.updated_at,hasPublished:row.published_document!==null,canEdit:!publishedView&&canPrescribe(req.user)};
+    })});
+  }));
+  app.post('/api/plans',authenticated,v2.planner,csrf,asyncRoute(async(req,res)=>{
+    const athlete=await ownedAthlete(req,req.body?.athleteId);
+    const document=normalizeDocument(req.body?.document,athlete.name,{templateIds});
+    const {rows}=await pool.query('INSERT INTO plans(id,coach_id,athlete_id,document) VALUES($1,$2,$3,$4) RETURNING *',[randomUUID(),req.user.id,athlete.id,JSON.stringify(document)]);
+    rows[0].athlete_name=athlete.name;
+    res.status(201).json({plan:await planPayload(rows[0])});
+  }));
+  app.get('/api/plans/:id',authenticated,asyncRoute(async(req,res)=>{
+    if(req.user.role==='coach')return res.json({plan:await planPayload(await ownedPlan(req,req.params.id))});
+    if(!uuid(req.params.id))throw failure(404,'Plano não encontrado.');
+    const {rows}=await pool.query('SELECT p.*,u.name AS athlete_name FROM plans p JOIN users u ON u.id=p.athlete_id WHERE p.id=$1 AND p.athlete_id=$2 AND (p.coach_id=$2 OR p.published_document IS NOT NULL)',[req.params.id,req.user.id]);
+    if(!rows[0])throw failure(404,'Plano não encontrado.');
+    const isOwn=rows[0].coach_id===req.user.id;
+    res.json({plan:await planPayload(rows[0],!isOwn,isOwn&&canPrescribe(req.user))});
+  }));
+  app.put('/api/plans/:id',authenticated,v2.planner,csrf,asyncRoute(async(req,res)=>{
+    const plan=await ownedPlan(req,req.params.id);version(req,plan);
+    const document=normalizeDocument(req.body?.document,plan.athlete_name,{templateIds});
+    const status=plan.published_document ? 'changes' : 'draft';
+    const {rows}=await pool.query('UPDATE plans SET document=$1,status=$2,version=version+1,updated_at=$3 WHERE id=$4 AND coach_id=$5 AND version=$6 RETURNING *',[JSON.stringify(document),status,new Date(),plan.id,req.user.id,req.body.version]);
+    if(!rows[0])throw failure(409,'O plano foi alterado em outro acesso. Recarregue antes de salvar.');
+    rows[0].athlete_name=plan.athlete_name;res.json({plan:await planPayload(rows[0])});
+  }));
+  app.post('/api/plans/:id/publish',authenticated,v2.planner,csrf,asyncRoute(async(req,res)=>{
+    const plan=await ownedPlan(req,req.params.id);version(req,plan);
+    const document=normalizeDocument(plan.document,plan.athlete_name,{publish:true,templateIds});
+    const loads=await v2.snapshotLoads(plan.athlete_id,document);
+    const {rows}=await pool.query("UPDATE plans SET document=$1,published_document=$1,published_loads=$6,status='published',version=version+1,published_version=version+1,updated_at=$2 WHERE id=$3 AND coach_id=$4 AND version=$5 RETURNING *",[JSON.stringify(document),new Date(),plan.id,req.user.id,req.body.version,JSON.stringify(loads)]);
+    if(!rows[0])throw failure(409,'O plano foi alterado em outro acesso. Recarregue antes de publicar.');
+    rows[0].athlete_name=plan.athlete_name;res.json({plan:await planPayload(rows[0])});
+  }));
+  app.post('/api/plans/:id/unpublish',authenticated,v2.planner,csrf,asyncRoute(async(req,res)=>{
+    const plan=await ownedPlan(req,req.params.id);version(req,plan);
+    const document={...plan.document,completed:false};
+    const {rows}=await pool.query("UPDATE plans SET document=$1,published_document=NULL,published_loads=NULL,status='draft',version=version+1,published_version=NULL,updated_at=$2 WHERE id=$3 AND coach_id=$4 AND version=$5 RETURNING *",[JSON.stringify(document),new Date(),plan.id,req.user.id,req.body.version]);
+    if(!rows[0])throw failure(409,'O plano foi alterado em outro acesso. Recarregue antes de retirar.');
+    rows[0].athlete_name=plan.athlete_name;res.json({plan:await planPayload(rows[0])});
+  }));
+  app.use('/api',(_req,_res,next)=>next(failure(404,'Recurso não encontrado.')));
+  app.use(express.static(directory,{dotfiles:'deny',index:'index.html',maxAge:0}));
+  app.use((error,_req,res,_next)=>{
+    let status=Number.isInteger(error.status)&&error.status>=400&&error.status<600?error.status:500;
+    if(error.type==='entity.too.large')status=413;
+    if(error instanceof SyntaxError && 'body' in error)status=400;
+    if(status===500)console.error('Erro interno da aplicação.',error.code || error.name || 'Error');
+    const message=status===500?'Não foi possível concluir a operação. Tente novamente.':status===413?'O plano excede o tamanho permitido.':status===400&&error instanceof SyntaxError?'JSON inválido.':error.message;
+    res.status(status).json({error:message,...(error.details?{details:error.details}:{})});
+  });
+  return app;
+}

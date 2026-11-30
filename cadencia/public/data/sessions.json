@@ -1,0 +1,7558 @@
+{
+  "source": {
+    "repository": "tallesmedeiros/daniels_5k_planner",
+    "commit": "0d4e915abe364a832b352a3cb8324ec6686c54ef"
+  },
+  "sessions": [
+    {
+      "id": "Base-001-BASE_EASY_40",
+      "code": "BASE_EASY_40",
+      "name": "Easy Run 40'",
+      "phase": "Base",
+      "main_zones": [
+        "E"
+      ],
+      "tags": [],
+      "base_distance_km": 8.0,
+      "description": "Corrida contínua fácil de ~40 minutos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "Easy",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 20,
+          "zone": "E",
+          "description": "Easy contínuo",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "Easy leve",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Base-002-BASE_EASY_30",
+      "code": "BASE_EASY_30",
+      "name": "Easy Run 30'",
+      "phase": "Base",
+      "main_zones": [
+        "E"
+      ],
+      "tags": [],
+      "base_distance_km": 6.0,
+      "description": "Sessão curta para fomentar frequência e recuperação ativa.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "Aquecimento leve",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "Easy contínuo",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "Soltar",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Base-003-BASE_EASY_60",
+      "code": "BASE_EASY_60",
+      "name": "Easy Long 60'",
+      "phase": "Base",
+      "main_zones": [
+        "E"
+      ],
+      "tags": [],
+      "base_distance_km": 12.0,
+      "description": "Corrida contínua fácil (~60') para desenvolvimento aeróbio.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 40,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Base-004-BASE_HILLS_DRILLS",
+      "code": "BASE_HILLS_DRILLS",
+      "name": "Easy 45' + 6x20\" ladeira",
+      "phase": "Base",
+      "main_zones": [
+        "E",
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.0,
+      "description": "Inclui strides em ladeira para força e economia de corrida.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 25,
+          "zone": "E",
+          "description": "Easy contínuo",
+          "kind": "continuous"
+        },
+        {
+          "reps": 6,
+          "work_distance_m": null,
+          "work_duration_min": 0.33,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Strides em ladeira para técnica e força",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Base-005-BASE_EASY_STRIDES",
+      "code": "BASE_EASY_STRIDES",
+      "name": "Easy + Strides",
+      "phase": "Base",
+      "main_zones": [
+        "E",
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.5,
+      "description": "Easy com strides curtas para introduzir velocidade de forma leve.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 20,
+          "zone": "E",
+          "description": "Parte contínua em E",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "EarlyQ-001-EQ_PROGRESSIVE_40",
+      "code": "EQ_PROGRESSIVE_40",
+      "name": "Progressivo 40' (E → T leve)",
+      "phase": "EarlyQ",
+      "main_zones": [
+        "E",
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 9.0,
+      "description": "Corrida progressiva terminando em T leve.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "Parte inicial em E",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "T",
+          "description": "Final leve em T",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 5,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "EarlyQ-002-EQ_FARTLEK_6x3T",
+      "code": "EQ_FARTLEK_6x3T",
+      "name": "Fartlek 6 x 3' @ T / 2' E",
+      "phase": "EarlyQ",
+      "main_zones": [
+        "T",
+        "E"
+      ],
+      "tags": [],
+      "base_distance_km": 10.0,
+      "description": "Transição suave para treinos de limiar com variação de ritmo.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": null,
+          "work_duration_min": 3.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Fartlek controlado em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "EarlyQ-003-EQ_PROGRESSIVE_55",
+      "code": "EQ_PROGRESSIVE_55",
+      "name": "Progressivo 55' (E → M/T)",
+      "phase": "EarlyQ",
+      "main_zones": [
+        "E",
+        "M",
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.5,
+      "description": "Progressão longa para construir resistência e sensação de ritmo.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 25,
+          "zone": "E",
+          "description": "Inicio controlado",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "M",
+          "description": "Parte central moderada",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "T",
+          "description": "Terminar em T leve",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 5,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-001-T_TEMPO_20",
+      "code": "T_TEMPO_20",
+      "name": "Tempo Run 20'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 8.9,
+      "description": "Tempo contínuo ~20' no ritmo T.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 20,
+          "zone": "T",
+          "description": "Tempo contínuo",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-002-T_3x8",
+      "code": "T_3x8",
+      "name": "3 x 8' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 10.8,
+      "description": "Intervalos de limiar mais longos para consolidar o ritmo T.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 3,
+          "work_distance_m": null,
+          "work_duration_min": 8.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "3 blocos de limiar sustentado",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-003-T_CRUISE_4x5",
+      "code": "T_CRUISE_4x5",
+      "name": "4 x 5' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 9.5,
+      "description": "Cruise intervals: 4x5' @ T com 1' E.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": null,
+          "work_duration_min": 5.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em T",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-004-T_5x6",
+      "code": "T_5x6",
+      "name": "5 x 6' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 12.5,
+      "description": "Maior volume em T para elevar capacidade no ritmo de prova.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": null,
+          "work_duration_min": 6.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Cruise intervals de 6'",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-005-T_TEMPO_FINISH",
+      "code": "T_TEMPO_FINISH",
+      "name": "Tempo 25' + final controlado",
+      "phase": "Threshold",
+      "main_zones": [
+        "T",
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 10.1,
+      "description": "Tempo prolongado seguido de toques rápidos para reforço neuromuscular.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 20,
+          "zone": "T",
+          "description": "Tempo contínuo",
+          "kind": "continuous"
+        },
+        {
+          "reps": 4,
+          "work_distance_m": null,
+          "work_duration_min": 0.5,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Acelerações curtas para facilitar transição a treinos I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-006-T_TEMPO_16",
+      "code": "T_TEMPO_16",
+      "name": "Tempo Run 16'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 7.1,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-007-T_TEMPO_18",
+      "code": "T_TEMPO_18",
+      "name": "Tempo Run 18'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 7.6,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 18,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-008-T_TEMPO_22",
+      "code": "T_TEMPO_22",
+      "name": "Tempo Run 22'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 8.5,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 22,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-009-T_TEMPO_24",
+      "code": "T_TEMPO_24",
+      "name": "Tempo Run 24'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 9.0,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 24,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-010-T_TEMPO_26",
+      "code": "T_TEMPO_26",
+      "name": "Tempo Run 26'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 9.5,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 26,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-011-T_TEMPO_28",
+      "code": "T_TEMPO_28",
+      "name": "Tempo Run 28'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 9.9,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 28,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-012-T_TEMPO_30",
+      "code": "T_TEMPO_30",
+      "name": "Tempo Run 30'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 10.4,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 30,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-013-T_TEMPO_32",
+      "code": "T_TEMPO_32",
+      "name": "Tempo Run 32'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 10.9,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 32,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-014-T_TEMPO_34",
+      "code": "T_TEMPO_34",
+      "name": "Tempo Run 34'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.3,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 34,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-015-T_TEMPO_36",
+      "code": "T_TEMPO_36",
+      "name": "Tempo Run 36'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.8,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 36,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-016-T_TEMPO_38",
+      "code": "T_TEMPO_38",
+      "name": "Tempo Run 38'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 12.3,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 38,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-017-T_TEMPO_40",
+      "code": "T_TEMPO_40",
+      "name": "Tempo Run 40'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 12.7,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 40,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-018-T_TEMPO_42",
+      "code": "T_TEMPO_42",
+      "name": "Tempo Run 42'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 13.2,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 42,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-019-T_TEMPO_44",
+      "code": "T_TEMPO_44",
+      "name": "Tempo Run 44'",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 13.7,
+      "description": "Tempo contínuo para sustentar ritmo de limiar.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 44,
+          "zone": "T",
+          "description": "Tempo contínuo controlado",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-020-T_CRUISE_4x6",
+      "code": "T_CRUISE_4x6",
+      "name": "4 x 6' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 10.6,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": null,
+          "work_duration_min": 6.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-021-T_CRUISE_5x6",
+      "code": "T_CRUISE_5x6",
+      "name": "5 x 6' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.9,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": null,
+          "work_duration_min": 6.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-022-T_CRUISE_6x5",
+      "code": "T_CRUISE_6x5",
+      "name": "6 x 5' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 12.1,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": null,
+          "work_duration_min": 5.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-023-T_CRUISE_7x4",
+      "code": "T_CRUISE_7x4",
+      "name": "7 x 4' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.8,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 7,
+          "work_distance_m": null,
+          "work_duration_min": 4.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-024-T_CRUISE_8x3",
+      "code": "T_CRUISE_8x3",
+      "name": "8 x 4' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.9,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": null,
+          "work_duration_min": 3.5,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-025-T_CRUISE_5x7",
+      "code": "T_CRUISE_5x7",
+      "name": "5 x 7' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 13.5,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": null,
+          "work_duration_min": 7.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-026-T_CRUISE_3x10",
+      "code": "T_CRUISE_3x10",
+      "name": "3 x 10' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 12.1,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 3,
+          "work_distance_m": null,
+          "work_duration_min": 10.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-027-T_CRUISE_4x9",
+      "code": "T_CRUISE_4x9",
+      "name": "4 x 9' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 13.8,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": null,
+          "work_duration_min": 9.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-028-T_CRUISE_6x4",
+      "code": "T_CRUISE_6x4",
+      "name": "6 x 4' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.4,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": null,
+          "work_duration_min": 4.5,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-029-T_CRUISE_7x5",
+      "code": "T_CRUISE_7x5",
+      "name": "7 x 5' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 14.0,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 7,
+          "work_distance_m": null,
+          "work_duration_min": 5.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-030-T_CRUISE_8x3",
+      "code": "T_CRUISE_8x3",
+      "name": "8 x 3' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.0,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": null,
+          "work_duration_min": 3.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-031-T_CRUISE_5x8",
+      "code": "T_CRUISE_5x8",
+      "name": "5 x 8' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 14.7,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": null,
+          "work_duration_min": 8.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-032-T_CRUISE_4x12",
+      "code": "T_CRUISE_4x12",
+      "name": "4 x 12' @ T",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 16.6,
+      "description": "Séries de limiar com recuperações curtas para acumular tempo de qualidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": null,
+          "work_duration_min": 12.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Cruise intervals em ritmo de limiar",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-033-T_PROGRESSIVE_40",
+      "code": "T_PROGRESSIVE_40",
+      "name": "T PROGRESSIVE 40",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 10.4,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 5,
+          "zone": "I",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-034-T_PROGRESSIVE_45",
+      "code": "T_PROGRESSIVE_45",
+      "name": "T PROGRESSIVE 45",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.5,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 5,
+          "zone": "I",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-035-T_PROGRESSIVE_50",
+      "code": "T_PROGRESSIVE_50",
+      "name": "T PROGRESSIVE 50",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 12.7,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 20,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 5,
+          "zone": "I",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-036-T_E_FLT_6x6",
+      "code": "T_E_FLT_6x6",
+      "name": "T E FLT 6x6",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 14.6,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": null,
+          "work_duration_min": 6.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Flutuantes T/E",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-037-T_E_FLT_5x8",
+      "code": "T_E_FLT_5x8",
+      "name": "T E FLT 5x8",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 15.2,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": null,
+          "work_duration_min": 8.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Flutuantes T/E longos",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-038-T_ALT_20_30",
+      "code": "T_ALT_20_30",
+      "name": "T ALT 20 30",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 10.5,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-039-T_ALT_15_45",
+      "code": "T_ALT_15_45",
+      "name": "T ALT 15 45",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 13.7,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-040-T_FINISH_STRIDES",
+      "code": "T_FINISH_STRIDES",
+      "name": "T FINISH STRIDES",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.6,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 25,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "reps": 6,
+          "work_distance_m": null,
+          "work_duration_min": 0.33,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Strides pós-tempo",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-041-T_SANDWICH_3x10",
+      "code": "T_SANDWICH_3x10",
+      "name": "T SANDWICH 3x10",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 10.5,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-042-T_LONG_FINISH",
+      "code": "T_LONG_FINISH",
+      "name": "T LONG FINISH",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 14.1,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 30,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 5,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-043-T_PROGRESSIVE_HILL",
+      "code": "T_PROGRESSIVE_HILL",
+      "name": "T PROGRESSIVE HILL",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 12.7,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        },
+        {
+          "reps": 6,
+          "work_distance_m": null,
+          "work_duration_min": 0.5,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Subida leve",
+          "kind": "interval"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 18,
+          "zone": "T",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-044-T_CRESCENDO_4x7",
+      "code": "T_CRESCENDO_4x7",
+      "name": "T CRESCENDO 4x7",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.8,
+      "description": "Variação de limiar com blocos progressivos ou mistos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": null,
+          "work_duration_min": 7.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Aumentar levemente o ritmo a cada bloco",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-045-T_COMBO_2x15",
+      "code": "T_COMBO_2x15",
+      "name": "2 x 15' @ T (rec 3')",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 11.4,
+      "description": "Acúmulo alto de tempo em T com recuperações breves.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 2,
+          "work_distance_m": null,
+          "work_duration_min": 15.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 3.0,
+          "recovery_zone": "E",
+          "description": "Cruise controlados",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-046-T_COMBO_3x12",
+      "code": "T_COMBO_3x12",
+      "name": "3 x 12' @ T (rec 2')",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 12.8,
+      "description": "Acúmulo alto de tempo em T com recuperações breves.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 3,
+          "work_distance_m": null,
+          "work_duration_min": 12.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Cruise controlados",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-047-T_COMBO_4x10",
+      "code": "T_COMBO_4x10",
+      "name": "4 x 10' @ T (rec 2')",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 14.1,
+      "description": "Acúmulo alto de tempo em T com recuperações breves.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": null,
+          "work_duration_min": 10.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Cruise controlados",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-048-T_COMBO_6x8",
+      "code": "T_COMBO_6x8",
+      "name": "6 x 8' @ T (rec 1.5')",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 16.1,
+      "description": "Acúmulo alto de tempo em T com recuperações breves.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": null,
+          "work_duration_min": 8.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Cruise controlados",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-049-T_COMBO_8x6",
+      "code": "T_COMBO_8x6",
+      "name": "8 x 6' @ T (rec 1.0')",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 16.0,
+      "description": "Acúmulo alto de tempo em T com recuperações breves.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": null,
+          "work_duration_min": 6.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Cruise controlados",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Threshold-050-T_COMBO_10x5",
+      "code": "T_COMBO_10x5",
+      "name": "10 x 5' @ T (rec 1.0')",
+      "phase": "Threshold",
+      "main_zones": [
+        "T"
+      ],
+      "tags": [],
+      "base_distance_km": 16.8,
+      "description": "Acúmulo alto de tempo em T com recuperações breves.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": null,
+          "work_duration_min": 5.0,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Cruise controlados",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-001-I_5x1000",
+      "code": "I_5x1000",
+      "name": "5 x 1000m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.2,
+      "description": "Sessão clássica de VO2max para 5K.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": 1000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Clássico 5x1000m @ I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-002-I_5x1200",
+      "code": "I_5x1200",
+      "name": "5 x 1200m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.2,
+      "description": "Aumenta o tempo total em I mantendo recuperações curtas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": 1200,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Intervalos levemente mais longos para VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-003-I_6x800",
+      "code": "I_6x800",
+      "name": "6 x 800m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.4,
+      "description": "Alternativa ao 5x1000m @ I.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 800,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "6x800m @ I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-004-I_3x1600",
+      "code": "I_3x1600",
+      "name": "3 x 1600m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 10.5,
+      "description": "Três repetições longas para maturar ritmo de 5K.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 3,
+          "work_distance_m": 1600,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 3.0,
+          "recovery_zone": "E",
+          "description": "Blocos longos para maximizar tempo em VO2",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-005-I_PYRAMID",
+      "code": "I_PYRAMID",
+      "name": "Pirâmide 400-800-1200-800-400 @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 8.8,
+      "description": "Pirâmide progressiva para variar cadência mantendo estímulo de VO2max.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 1,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Início da pirâmide",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 800,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Subida",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 1200,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Pico da pirâmide",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 800,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Descida",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Fechamento",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-006-I_8x400",
+      "code": "I_8x400",
+      "name": "8 x 400m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 9.0,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-007-I_10x400",
+      "code": "I_10x400",
+      "name": "10 x 400m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 10.2,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-008-I_12x400",
+      "code": "I_12x400",
+      "name": "12 x 400m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.4,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-009-I_6x600",
+      "code": "I_6x600",
+      "name": "6 x 600m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 9.6,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 600,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-010-I_8x600",
+      "code": "I_8x600",
+      "name": "8 x 600m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.4,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 600,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-011-I_10x600",
+      "code": "I_10x600",
+      "name": "10 x 600m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 13.2,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 600,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-012-I_7x800",
+      "code": "I_7x800",
+      "name": "7 x 800m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.9,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 7,
+          "work_distance_m": 800,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-013-I_8x800",
+      "code": "I_8x800",
+      "name": "8 x 800m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 13.0,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 800,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-014-I_10x800",
+      "code": "I_10x800",
+      "name": "10 x 800m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 15.2,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 800,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-015-I_6x1000",
+      "code": "I_6x1000",
+      "name": "6 x 1000m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.0,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 1000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-016-I_7x1000",
+      "code": "I_7x1000",
+      "name": "7 x 1000m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 14.0,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 7,
+          "work_distance_m": 1000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-017-I_8x1000",
+      "code": "I_8x1000",
+      "name": "8 x 1000m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 15.4,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 1000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-018-I_4x1200",
+      "code": "I_4x1200",
+      "name": "4 x 1200m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 10.6,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": 1200,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-019-I_6x1200",
+      "code": "I_6x1200",
+      "name": "6 x 1200m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 13.8,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 1200,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-020-I_4x1400",
+      "code": "I_4x1400",
+      "name": "4 x 1400m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.4,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": 1400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-021-I_5x1400",
+      "code": "I_5x1400",
+      "name": "5 x 1400m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 13.2,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": 1400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-022-I_4x1600",
+      "code": "I_4x1600",
+      "name": "4 x 1600m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.2,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": 1600,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-023-I_5x1600",
+      "code": "I_5x1600",
+      "name": "5 x 1600m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 14.2,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": 1600,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-024-I_3x2000",
+      "code": "I_3x2000",
+      "name": "3 x 2000m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.0,
+      "description": "Variações de volume para treinar ritmo I com recuperações controladas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 3,
+          "work_distance_m": 2000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 600,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Séries clássicas de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-025-I_5x1000_LONGREC",
+      "code": "I_5x1000_LONGREC",
+      "name": "5 x 1000m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.3,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": 1000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 600,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-026-I_4x1200_LONGREC",
+      "code": "I_4x1200_LONGREC",
+      "name": "4 x 1200m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.5,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": 1200,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 600,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-027-I_6x800_FASTREC",
+      "code": "I_6x800_FASTREC",
+      "name": "6 x 800m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 10.3,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 800,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-028-I_8x500",
+      "code": "I_8x500",
+      "name": "8 x 500m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 10.3,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 500,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 250,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-029-I_10x500",
+      "code": "I_10x500",
+      "name": "10 x 500m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.3,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 500,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-030-I_12x500",
+      "code": "I_12x500",
+      "name": "12 x 500m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 13.9,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 500,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-031-I_6x700",
+      "code": "I_6x700",
+      "name": "6 x 700m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 10.3,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 700,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-032-I_8x700",
+      "code": "I_8x700",
+      "name": "8 x 700m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.3,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 700,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-033-I_5x1100",
+      "code": "I_5x1100",
+      "name": "5 x 1100m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.6,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": 1100,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 350,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-034-I_6x1100",
+      "code": "I_6x1100",
+      "name": "6 x 1100m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 13.0,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 1100,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 350,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-035-I_7x900",
+      "code": "I_7x900",
+      "name": "7 x 900m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.7,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 7,
+          "work_distance_m": 900,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-036-I_8x900",
+      "code": "I_8x900",
+      "name": "8 x 900m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 13.9,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 900,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-037-I_3x2000_PROGRESSIVE",
+      "code": "I_3x2000_PROGRESSIVE",
+      "name": "3 x 2000m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.7,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 3,
+          "work_distance_m": 2000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 800,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-038-I_2x2400",
+      "code": "I_2x2400",
+      "name": "2 x 2400m @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 10.3,
+      "description": "Ajuste de volume e recuperação para diferentes necessidades.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 16,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 2,
+          "work_distance_m": 2400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 600,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Variação de distância mantendo ritmo I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-039-I_8x3min",
+      "code": "I_8x3min",
+      "name": "8 x 180s @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.4,
+      "description": "Controle de ritmo por tempo para foco no estímulo fisiológico.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": null,
+          "work_duration_min": 3.0,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Blocos cronometrados de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-040-I_6x4min",
+      "code": "I_6x4min",
+      "name": "6 x 240s @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.7,
+      "description": "Controle de ritmo por tempo para foco no estímulo fisiológico.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": null,
+          "work_duration_min": 4.0,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Blocos cronometrados de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-041-I_5x5min",
+      "code": "I_5x5min",
+      "name": "5 x 300s @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.1,
+      "description": "Controle de ritmo por tempo para foco no estímulo fisiológico.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 5,
+          "work_distance_m": null,
+          "work_duration_min": 5.0,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.5,
+          "recovery_zone": "E",
+          "description": "Blocos cronometrados de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-042-I_4x6min",
+      "code": "I_4x6min",
+      "name": "4 x 360s @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.7,
+      "description": "Controle de ritmo por tempo para foco no estímulo fisiológico.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": null,
+          "work_duration_min": 6.0,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 3.0,
+          "recovery_zone": "E",
+          "description": "Blocos cronometrados de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-043-I_10x2min",
+      "code": "I_10x2min",
+      "name": "10 x 120s @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.2,
+      "description": "Controle de ritmo por tempo para foco no estímulo fisiológico.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": null,
+          "work_duration_min": 2.0,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Blocos cronometrados de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-044-I_12x90s",
+      "code": "I_12x90s",
+      "name": "12 x 90s @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.1,
+      "description": "Controle de ritmo por tempo para foco no estímulo fisiológico.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": null,
+          "work_duration_min": 1.5,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Blocos cronometrados de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-045-I_15x1min",
+      "code": "I_15x1min",
+      "name": "15 x 60s @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 9.8,
+      "description": "Controle de ritmo por tempo para foco no estímulo fisiológico.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 15,
+          "work_distance_m": null,
+          "work_duration_min": 1.0,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Blocos cronometrados de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-046-I_20x45s",
+      "code": "I_20x45s",
+      "name": "20 x 45s @ I",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 9.8,
+      "description": "Controle de ritmo por tempo para foco no estímulo fisiológico.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 20,
+          "work_distance_m": null,
+          "work_duration_min": 0.75,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 0.75,
+          "recovery_zone": "E",
+          "description": "Blocos cronometrados de VO2max",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-047-I_MIX_400_800",
+      "code": "I_MIX_400_800",
+      "name": "I MIX 400 800",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 12.3,
+      "description": "Pirâmides e mesclas para ritmo I com variação de estímulo.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 4,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Abertura",
+          "kind": "interval"
+        },
+        {
+          "reps": 3,
+          "work_distance_m": 800,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Meio",
+          "kind": "interval"
+        },
+        {
+          "reps": 4,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Fecho",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-048-I_MIX_600_1000",
+      "code": "I_MIX_600_1000",
+      "name": "I MIX 600 1000",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 15.2,
+      "description": "Pirâmides e mesclas para ritmo I com variação de estímulo.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 3,
+          "work_distance_m": 600,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Aquecimento específico",
+          "kind": "interval"
+        },
+        {
+          "reps": 4,
+          "work_distance_m": 1000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Miolo",
+          "kind": "interval"
+        },
+        {
+          "reps": 3,
+          "work_distance_m": 600,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Fecho",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-049-I_PROGRESSIVE_400_1600",
+      "code": "I_PROGRESSIVE_400_1600",
+      "name": "I PROGRESSIVE 400 1600",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 9.2,
+      "description": "Pirâmides e mesclas para ritmo I com variação de estímulo.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 1,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Ramp up",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 800,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 1200,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 1600,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Interval-050-I_LADDER_600_1200",
+      "code": "I_LADDER_600_1200",
+      "name": "I LADDER 600 1200",
+      "phase": "Interval",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.8,
+      "description": "Pirâmides e mesclas para ritmo I com variação de estímulo.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 1,
+          "work_distance_m": 600,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 800,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 1000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 1200,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 400,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 1000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 800,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 600,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-001-R_10x200",
+      "code": "R_10x200",
+      "name": "10 x 200m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.2,
+      "description": "Sessão de velocidade/neuromuscular.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 200,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "10x200m @ R",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-002-R_12x200",
+      "code": "R_12x200",
+      "name": "12 x 200m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.0,
+      "description": "Aumenta contatos rápidos mantendo boa técnica.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 200,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Volume maior em repetições curtas",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-003-R_8x300",
+      "code": "R_8x300",
+      "name": "8 x 300m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.2,
+      "description": "Repetições um pouco mais longas em R.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 300,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "8x300m @ R",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-004-R_6x400",
+      "code": "R_6x400",
+      "name": "6 x 400m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.1,
+      "description": "R de maior duração para resistência de velocidade.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Ritmo de repetição com foco em técnica",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-005-R_STRIDES_SANDWICH",
+      "code": "R_STRIDES_SANDWICH",
+      "name": "Easy 35' + 8x15\" strides",
+      "phase": "Repetition",
+      "main_zones": [
+        "E",
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.6,
+      "description": "Combina volume leve com strides para velocidade controlada.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 20,
+          "zone": "E",
+          "description": "Easy contínuo",
+          "kind": "continuous"
+        },
+        {
+          "reps": 8,
+          "work_distance_m": null,
+          "work_duration_min": 0.25,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Strides curtas para reforço neuromuscular",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-006-R_10x150",
+      "code": "R_10x150",
+      "name": "10 x 150m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.0,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 150,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 250,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-007-R_12x150",
+      "code": "R_12x150",
+      "name": "12 x 150m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.8,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 150,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 250,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-008-R_14x150",
+      "code": "R_14x150",
+      "name": "14 x 150m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.6,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 14,
+          "work_distance_m": 150,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 250,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-009-R_8x250",
+      "code": "R_8x250",
+      "name": "8 x 250m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.0,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 250,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 250,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-010-R_10x250",
+      "code": "R_10x250",
+      "name": "10 x 250m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.0,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 250,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 250,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-011-R_12x250",
+      "code": "R_12x250",
+      "name": "12 x 250m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 10.0,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 250,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 250,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-012-R_8x300_SLOWREC",
+      "code": "R_8x300_SLOWREC",
+      "name": "8 x 300m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.8,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 300,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-013-R_10x300",
+      "code": "R_10x300",
+      "name": "10 x 300m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 10.0,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 300,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-014-R_12x300",
+      "code": "R_12x300",
+      "name": "12 x 300m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 11.2,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 300,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-015-R_8x350",
+      "code": "R_8x350",
+      "name": "8 x 350m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.2,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 350,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-016-R_10x350",
+      "code": "R_10x350",
+      "name": "10 x 350m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 10.5,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 350,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-017-R_12x350",
+      "code": "R_12x350",
+      "name": "12 x 350m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 11.8,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 350,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-018-R_8x400",
+      "code": "R_8x400",
+      "name": "8 x 400m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.6,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-019-R_10x400",
+      "code": "R_10x400",
+      "name": "10 x 400m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 11.0,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-020-R_12x400",
+      "code": "R_12x400",
+      "name": "12 x 400m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 12.4,
+      "description": "Velocidade e técnica com recuperações generosas.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com recuperação completa",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-021-R_16x150",
+      "code": "R_16x150",
+      "name": "16 x 150m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 10.4,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 16,
+          "work_distance_m": 150,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 250,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-022-R_15x200",
+      "code": "R_15x200",
+      "name": "15 x 200m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 10.0,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 15,
+          "work_distance_m": 200,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-023-R_16x200",
+      "code": "R_16x200",
+      "name": "16 x 200m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 10.4,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 16,
+          "work_distance_m": 200,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-024-R_10x220",
+      "code": "R_10x220",
+      "name": "10 x 220m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.4,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 220,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 220,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-025-R_12x220",
+      "code": "R_12x220",
+      "name": "12 x 220m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.3,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 220,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 220,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-026-R_10x250_FASTREC",
+      "code": "R_10x250_FASTREC",
+      "name": "10 x 250m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.5,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 250,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-027-R_12x300_FASTREC",
+      "code": "R_12x300_FASTREC",
+      "name": "12 x 300m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 10.0,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 300,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-028-R_8x350_FASTREC",
+      "code": "R_8x350_FASTREC",
+      "name": "8 x 350m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.4,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 350,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-029-R_6x400_FLOAT",
+      "code": "R_6x400_FLOAT",
+      "name": "6 x 400m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 7.6,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-030-R_10x200_FLOAT",
+      "code": "R_10x200_FLOAT",
+      "name": "10 x 200m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 7.5,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 200,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 150,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-031-R_12x150_HILL",
+      "code": "R_12x150_HILL",
+      "name": "12 x 150m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.2,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 150,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-032-R_6x300_HILL",
+      "code": "R_6x300_HILL",
+      "name": "6 x 300m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 7.6,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 300,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-033-R_8x500",
+      "code": "R_8x500",
+      "name": "8 x 500m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 10.4,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 500,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-034-R_10x500",
+      "code": "R_10x500",
+      "name": "10 x 500m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 12.0,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": 500,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-035-R_12x500",
+      "code": "R_12x500",
+      "name": "12 x 500m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 13.6,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": 500,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-036-R_6x600",
+      "code": "R_6x600",
+      "name": "6 x 600m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.4,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 600,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-037-R_8x600",
+      "code": "R_8x600",
+      "name": "8 x 600m @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 11.2,
+      "description": "Maior variedade de volume em ritmo de repetição.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 14,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": 600,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Repetições rápidas com foco em economia",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-038-R_12x30s",
+      "code": "R_12x30s",
+      "name": "12 x 30s @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.0,
+      "description": "Controle de velocidade pelo relógio, mantendo técnica apurada.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": null,
+          "work_duration_min": 0.5,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Repetições controladas por tempo",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-039-R_15x30s",
+      "code": "R_15x30s",
+      "name": "15 x 30s @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.2,
+      "description": "Controle de velocidade pelo relógio, mantendo técnica apurada.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 15,
+          "work_distance_m": null,
+          "work_duration_min": 0.5,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Repetições controladas por tempo",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-040-R_10x45s",
+      "code": "R_10x45s",
+      "name": "10 x 45s @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.4,
+      "description": "Controle de velocidade pelo relógio, mantendo técnica apurada.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": null,
+          "work_duration_min": 0.75,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.75,
+          "recovery_zone": "E",
+          "description": "Repetições controladas por tempo",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-041-R_12x45s",
+      "code": "R_12x45s",
+      "name": "12 x 45s @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.4,
+      "description": "Controle de velocidade pelo relógio, mantendo técnica apurada.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": null,
+          "work_duration_min": 0.75,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.75,
+          "recovery_zone": "E",
+          "description": "Repetições controladas por tempo",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-042-R_10x60s",
+      "code": "R_10x60s",
+      "name": "10 x 60s @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.5,
+      "description": "Controle de velocidade pelo relógio, mantendo técnica apurada.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": null,
+          "work_duration_min": 1.0,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Repetições controladas por tempo",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-043-R_12x60s",
+      "code": "R_12x60s",
+      "name": "12 x 60s @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 10.8,
+      "description": "Controle de velocidade pelo relógio, mantendo técnica apurada.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 12,
+          "work_distance_m": null,
+          "work_duration_min": 1.0,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Repetições controladas por tempo",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-044-R_8x75s",
+      "code": "R_8x75s",
+      "name": "8 x 75s @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.9,
+      "description": "Controle de velocidade pelo relógio, mantendo técnica apurada.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 8,
+          "work_distance_m": null,
+          "work_duration_min": 1.25,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Repetições controladas por tempo",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-045-R_10x75s",
+      "code": "R_10x75s",
+      "name": "10 x 75s @ R",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 10.2,
+      "description": "Controle de velocidade pelo relógio, mantendo técnica apurada.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": null,
+          "work_duration_min": 1.25,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Repetições controladas por tempo",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-046-R_STRIDES_10x20",
+      "code": "R_STRIDES_10x20",
+      "name": "R STRIDES 10x20",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.4,
+      "description": "Mistos curtos para reforço neuromuscular e técnica.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": null,
+          "work_duration_min": 0.33,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Strides",
+          "kind": "interval"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-047-R_HILL_SPRINTS_10x12s",
+      "code": "R_HILL_SPRINTS_10x12s",
+      "name": "R HILL SPRINTS 10x12s",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.2,
+      "description": "Mistos curtos para reforço neuromuscular e técnica.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 10,
+          "work_distance_m": null,
+          "work_duration_min": 0.2,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.5,
+          "recovery_zone": "E",
+          "description": "Sprints em ladeira leve",
+          "kind": "interval"
+        },
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-048-R_MIX_200_300",
+      "code": "R_MIX_200_300",
+      "name": "R MIX 200 300",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 8.6,
+      "description": "Mistos curtos para reforço neuromuscular e técnica.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 200,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Abertura",
+          "kind": "interval"
+        },
+        {
+          "reps": 4,
+          "work_distance_m": 300,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "Fecho",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-049-R_MIX_200_400",
+      "code": "R_MIX_200_400",
+      "name": "R MIX 200 400",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.4,
+      "description": "Mistos curtos para reforço neuromuscular e técnica.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 6,
+          "work_distance_m": 200,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 4,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Repetition-050-R_LADDER_150_400",
+      "code": "R_LADDER_150_400",
+      "name": "R LADDER 150 400",
+      "phase": "Repetition",
+      "main_zones": [
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 9.0,
+      "description": "Mistos curtos para reforço neuromuscular e técnica.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 1,
+          "work_distance_m": 150,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 200,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 250,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 300,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 250,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 350,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 250,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 300,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 300,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 250,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 250,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 200,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 150,
+          "work_duration_min": null,
+          "work_zone": "R",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "RS-001-RS_3x1600",
+      "code": "RS_3x1600",
+      "name": "3 x 1600m (entre T e I)",
+      "phase": "RS",
+      "main_zones": [
+        "T",
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 10.0,
+      "description": "Sessão específica aproximando ritmo de prova.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 3,
+          "work_distance_m": 1600,
+          "work_duration_min": null,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 3.0,
+          "recovery_zone": "E",
+          "description": "3x1600m em ritmo entre T e I",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "RS-002-RS_2x2K",
+      "code": "RS_2x2K",
+      "name": "2 x 2000m (T → I)",
+      "phase": "RS",
+      "main_zones": [
+        "T",
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 11.0,
+      "description": "Combina blocos longos em T e um toque em I para ritmo específico.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 18,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 2,
+          "work_distance_m": 2000,
+          "work_duration_min": null,
+          "work_zone": "T",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 3.0,
+          "recovery_zone": "E",
+          "description": "Primeiro bloco em T controlado",
+          "kind": "interval"
+        },
+        {
+          "reps": 1,
+          "work_distance_m": 1000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Fecho próximo ao ritmo de prova",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "RS-003-RS_5K_SIM",
+      "code": "RS_5K_SIM",
+      "name": "Simulado de 5K",
+      "phase": "RS",
+      "main_zones": [
+        "T",
+        "I",
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 10.0,
+      "description": "Simulado de 5K (time trial).",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 20,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": 5.0,
+          "duration_min": null,
+          "zone": "I",
+          "description": "5K race-pace / time trial",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "RS-004-RS_KM_FINISH",
+      "code": "RS_KM_FINISH",
+      "name": "3K contínuo + 4 x 400m",
+      "phase": "RS",
+      "main_zones": [
+        "T",
+        "I",
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 11.0,
+      "description": "Combina bloco contínuo forte com repetições curtas para finalização.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 18,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": 3.0,
+          "duration_min": null,
+          "zone": "T",
+          "description": "Contínuo forte",
+          "kind": "continuous"
+        },
+        {
+          "reps": 4,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": 200,
+          "recovery_duration_min": null,
+          "recovery_zone": "E",
+          "description": "400s rápidos para fechar a sessão",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Taper-001-TP_EASY_30",
+      "code": "TP_EASY_30",
+      "name": "Easy 30' + 4x20\" strides",
+      "phase": "Taper",
+      "main_zones": [
+        "E",
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 6.0,
+      "description": "Manter leveza, incluir alguns strides curtos.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 20,
+          "zone": "E",
+          "description": "Easy",
+          "kind": "continuous"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 5,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Taper-002-TP_SHARPEN_3x400",
+      "code": "TP_SHARPEN_3x400",
+      "name": "Easy 25' + 3 x 400m @ I",
+      "phase": "Taper",
+      "main_zones": [
+        "E",
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 7.0,
+      "description": "Manutenção de ritmo sem gerar fadiga na semana de prova.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 13,
+          "zone": "E",
+          "description": "Easy contínuo",
+          "kind": "continuous"
+        },
+        {
+          "reps": 3,
+          "work_distance_m": 400,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 2.0,
+          "recovery_zone": "E",
+          "description": "Curto toque em I para sentir ritmo",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 8,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Taper-003-TP_2x1K",
+      "code": "TP_2x1K",
+      "name": "2 x 1000m leve @ I",
+      "phase": "Taper",
+      "main_zones": [
+        "I"
+      ],
+      "tags": [],
+      "base_distance_km": 8.0,
+      "description": "Touch de I em volume bem reduzido.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 15,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "reps": 2,
+          "work_distance_m": 1000,
+          "work_duration_min": null,
+          "work_zone": "I",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 3.0,
+          "recovery_zone": "E",
+          "description": "2x1000m apenas para manter sensação de ritmo.",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 10,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    },
+    {
+      "id": "Taper-004-TP_EASY_TUNEUP",
+      "code": "TP_EASY_TUNEUP",
+      "name": "Easy 35' com strides e drills",
+      "phase": "Taper",
+      "main_zones": [
+        "E",
+        "R"
+      ],
+      "tags": [],
+      "base_distance_km": 7.0,
+      "description": "Volume moderado com strides para chegar leve e rápido na prova.",
+      "warmup": [
+        {
+          "distance_km": null,
+          "duration_min": 12,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ],
+      "main": [
+        {
+          "distance_km": null,
+          "duration_min": 18,
+          "zone": "E",
+          "description": "Easy solto",
+          "kind": "continuous"
+        },
+        {
+          "reps": 6,
+          "work_distance_m": null,
+          "work_duration_min": 0.25,
+          "work_zone": "R",
+          "recovery_distance_m": null,
+          "recovery_duration_min": 1.0,
+          "recovery_zone": "E",
+          "description": "Strides para manter reatividade",
+          "kind": "interval"
+        }
+      ],
+      "cooldown": [
+        {
+          "distance_km": null,
+          "duration_min": 5,
+          "zone": "E",
+          "description": "",
+          "kind": "continuous"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+# Desenvolvimento local. A porta HTTP fica acessível somente neste computador.
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cadencia
+      POSTGRES_USER: cadencia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Preencha POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - cadencia_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cadencia -d cadencia"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+      APP_ORIGIN: http://localhost:3000
+      DATABASE_URL: postgresql://cadencia:${POSTGRES_PASSWORD:?Preencha POSTGRES_PASSWORD no arquivo .env}@db:5432/cadencia
+      DATABASE_SSL: disable
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Preencha ADMIN_EMAIL no arquivo .env}
+      ADMIN_NAME: ${ADMIN_NAME:-Treinador}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Preencha ADMIN_PASSWORD no arquivo .env}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "npm run migrate && npm start"]
+volumes:
+  cadencia_db:

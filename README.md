@@ -1,3 +1,45 @@
+# Cadencia Studio e Daniels 5K Planner
+
+Este repositório contém o **Cadencia Studio 3.0.0**, site de planejamento e acompanhamento de treinos, e o gerador Python Daniels 5K Planner.
+
+| Componente | Localização | Como começar |
+|---|---|---|
+| Cadencia Studio — aplicação web Node.js e PostgreSQL | [cadencia/](cadencia/) | [Guia completo de publicação](cadencia/docs/PUBLICACAO.md) |
+| TSS, ATL, CTL e TSB | [Metodologia de carga](cadencia/docs/METODOLOGIA_CARGA.md) | [Fluxos de uso](cadencia/docs/FLUXOS_V3.md) |
+| Daniels 5K Planner — gerador Python | Arquivos Python na raiz | Documentação abaixo e [periodização](PERIODIZATION.md) |
+
+O Cadencia oferece contas de atleta e treinador, vínculo por código, calendário, biblioteca de sessões, avaliações de aptidão e diário de atividades com evolução de carga. O código Python continua independente: não existe integração automática entre os dois componentes nesta versão.
+
+## Publicar o site Cadencia
+
+1. No Render, crie um Blueprint usando este repositório, a branch `main` e o arquivo `render.yaml` da raiz.
+2. Esse arquivo define `rootDir: cadencia`, para que o serviço execute a aplicação web correta.
+3. Informe as variáveis solicitadas, revise o custo dos recursos e siga o [passo a passo de publicação](cadencia/docs/PUBLICACAO.md).
+4. Após o deploy, valide cadastro, vínculo, persistência e recuperação de senha conforme o guia.
+
+Atualizar este repositório não publica o site automaticamente. A configuração deixa o deploy automático desativado.
+
+## Executar o site localmente
+
+Entre na pasta `cadencia`, copie `.env.example` para `.env`, preencha as variáveis e execute:
+
+```bash
+cd cadencia
+docker compose up --build -d
+```
+
+Acesse <http://localhost:3000>. Para testes com Node.js 24:
+
+```bash
+cd cadencia
+npm ci
+npm test
+```
+
+Execute cada bloco a partir da raiz do repositório. Resultado da validação desta entrega: **168 testes aprovados com PostgreSQL 17.12**; veja os cenários e limites em [VALIDACAO.md](cadencia/docs/VALIDACAO.md).
+
+---
+
 # 🏃‍♂️ Daniels 5K Planner
 
 Bem-vindo ao **Daniels 5K Planner**, um micro toolkit em Python que converte tempos de prova em planos semanais para 5 km segundo a metodologia de Jack Daniels. O projeto é modular e pronto para ser usado em notebooks, scripts ou pipelines de dados.
@@ -106,3 +148,4 @@ O gerador aceita planejamentos a partir de **duas semanas**. O argumento opciona
 `mesocycles=[Mesocycle("Base", 4), Mesocycle("Threshold", 3)]` permite definir
 as fases e suas durações exatas. Consulte [PERIODIZATION.md](PERIODIZATION.md)
 para regras, exemplos, política de volume e instruções dos testes automatizados.
+

@@ -1,0 +1,16 @@
+node_modules
+.git
+.env
+.env.*
+!.env.example
+*.log
+coverage
+backups
+*.dump
+*.sql.gz
+*.zip
+*.tar.gz
+docs
+tests
+ORIGINAL_README.md
+IMPLEMENTATION_CONTRACT.md

@@ -1,0 +1,27 @@
+{
+  "name": "cadencia-studio",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Planejamento de treinos com contas de treinador e atleta e PostgreSQL",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "migrate": "node server/database.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check server/index.mjs && node --check public/app.mjs",
+    "test:postgres": "node tests/run-postgres.mjs",
+    "dev": "node --env-file=.env server/index.mjs"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "nodemailer": "10.6.2",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "pg-mem": "3.0.14",
+    "supertest": "7.3.2"
+  }
+}

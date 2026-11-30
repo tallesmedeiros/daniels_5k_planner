@@ -1,0 +1,110 @@
+# Cadencia Studio — versão 3
+
+Aplicação de planejamento de treinos e acompanhamento de carga, com cadastro independente de atletas e treinadores, vínculo por código e dados armazenados em PostgreSQL. A interface, a API e o banco são preparados para hospedagem independente.
+
+Comece pelo [guia de publicação](docs/PUBLICACAO.md). Consulte [FLUXOS_V3.md](docs/FLUXOS_V3.md) para registro de atividades, TSS e gráficos de evolução; [FLUXOS_V2.md](docs/FLUXOS_V2.md) descreve cadastro, vínculo, calendário e biblioteca. As metodologias estão em [METODOLOGIA_APTIDAO.md](docs/METODOLOGIA_APTIDAO.md) e [METODOLOGIA_CARGA.md](docs/METODOLOGIA_CARGA.md).
+
+## Funcionalidades
+
+- Cadastro de atleta ou treinador com e-mail e senha. O atleta pode começar sem treinador e vincular uma conta depois.
+- Código pessoal de vínculo, gerado pelo treinador para o e-mail do atleta, com validade de sete dias e uso único.
+- Calendário semanal e mensal com disponibilidade de corrida e bicicleta informada pelo atleta e período de preparação definido por semana.
+- Biblioteca organizada por tipo de treino, com rótulos de nível e indicação da origem da classificação.
+- Editor de múltiplos blocos para personalizar sessões contínuas e intervaladas, incluindo aquecimento, estímulos, recuperações e desaquecimento.
+- Biblioteca particular de sessões do atleta, separada da biblioteca geral.
+- Perfil com VDOT, FTP, potência crítica, velocidade crítica, ritmo de limiar (LTP) e frequência cardíaca de limiar (LTHR), com datas e histórico de avaliações.
+- Indicadores de avaliação ausente ou vencida, com prazo inicial de 84 dias configurável por métrica.
+- Registro de atividades realizadas de corrida, ciclismo, musculação e outras modalidades, mesmo sem um plano cadastrado.
+- TSS por potência normalizada e FTP no ciclismo; estimativas por ritmo/LTP na corrida, com alternativa por frequência cardíaca/LTHR quando o ritmo não é utilizável.
+- Estimativa de carga por frequência cardíaca/LTHR para musculação e outras atividades.
+- Gráficos interativos e tabela de ATL, CTL e TSB, distinguindo histórico de atividades e projeção de um plano futuro.
+- Separação entre rascunho e versão publicada, controle de acesso no servidor e proteção contra sobrescrita de versões concorrentes.
+- Recuperação de senha por SMTP opcional; o treinador também pode gerar links de recuperação para atletas já vinculados.
+- Docker Compose, configuração Render, migrações e testes automatizados.
+
+## Papéis e vínculo
+
+O cadastro de treinador cria um espaço próprio, sem acesso a alunos de outro treinador. O atleta informa seu perfil e sua disponibilidade. Enquanto estiver sem treinador, pode organizar seus próprios planos. Após aceitar um código e estabelecer o vínculo, a prescrição dos planos passa ao treinador responsável; o atleta continua podendo consultar seus treinos e atualizar suas preferências.
+
+O código é exibido ao treinador para que ele o entregue ao atleta. Criar um código não envia automaticamente uma mensagem ou e-mail. O atleta pode inseri-lo na entrada inicial ou mais tarde. Um vínculo existente não é substituído silenciosamente por outro código.
+
+## Cálculos e limites do escopo
+
+A versão 3 utiliza **FTP** no TSS do ciclismo, preferindo potência normalizada (NP); potência média e blocos planejados produzem estimativas. Na corrida, o cálculo por ritmo exige **LTP**. Quando o ritmo não é utilizável, frequência cardíaca e **LTHR** permitem uma estimativa alternativa. Musculação e outras atividades realizadas utilizam frequência cardíaca e LTHR. Esses métodos de ritmo e frequência cardíaca não são implementações exatas dos algoritmos proprietários rTSS/hrTSS.
+
+VDOT, velocidade crítica e potência crítica permanecem no perfil para prescrição e acompanhamento. Não substituem automaticamente LTP ou FTP no novo cálculo de TSS. LTP e LTHR são registrados manualmente, com data e justificativa. O prazo inicial de reavaliação continua em 84 dias, configurável por métrica.
+
+Cada atividade salva conserva o resultado e os limiares válidos na data em que foi realizada. Alterar posteriormente uma avaliação não recalcula silenciosamente esse histórico. A correção de uma atividade é explícita e controlada por versão. Sem os dados necessários, a carga fica indisponível, em vez de receber zero.
+
+ATL usa a recorrência diária de 7 dias; CTL, a de 42 dias. TSB corresponde à diferença entre CTL e ATL do dia anterior. São índices calculados a partir do histórico disponível, não diagnósticos de fadiga, prontidão ou excesso de treinamento. Sem uma base anterior informada, a série começa em zero e pode não representar a carga acumulada antes dos primeiros registros.
+
+A projeção utiliza somente as sessões futuras de um plano escolhido. Treinos planejados no passado não se tornam atividades realizadas automaticamente. Dias sem registros são considerados sem carga conhecida; uma atividade existente com carga indisponível interrompe a determinação dos índices até que os dados sejam corrigidos ou uma nova base justificada seja informada.
+
+Um plano publicado conserva seus treinos e a carga registrada naquela publicação. Publicações antigas mantêm o método anterior identificado; ele não é renomeado para TSS. Novos cálculos utilizam a metodologia da versão 3. O calendário continua destinado a corrida e ciclismo; musculação e outras modalidades entram no registro de atividades realizadas.
+
+Os rótulos de nível dos modelos gerais são editoriais. O gerador Python `daniels_5k_planner`, sincronização com relógios/Intervals.icu e cobrança de assinaturas não estão integrados nesta versão.
+
+## Executar localmente com Docker
+
+Requisitos: Docker com Compose. Para rodar os testes fora do contêiner, instale também Node.js 24 e npm. Execute os comandos na pasta da aplicação: `cadencia/` no repositório `daniels_5k_planner`, ou na pasta `cadencia-studio-publicacao/` extraída do ZIP independente.
+
+```bash
+cp .env.example .env
+```
+
+Preencha `POSTGRES_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_NAME` e `ADMIN_PASSWORD` no `.env`. A senha inicial deve ter pelo menos 12 caracteres. Para a senha do banco, use uma sequência hexadecimal aleatória, evitando caracteres especiais na URL de conexão.
+
+```bash
+docker compose up --build -d
+docker compose logs --tail=100 app
+```
+
+Abra <http://localhost:3000>. A conta inicial do treinador é criada quando o banco está vazio. O cadastro independente permite criar outras contas pela interface. Para encerrar preservando os dados:
+
+```bash
+docker compose down
+```
+
+O volume `cadencia_db` guarda o banco local. Não use `docker compose down -v` se precisar preservar esses dados.
+
+## Atualizar uma instalação das versões 1 ou 2
+
+Faça um backup e conserve as variáveis de ambiente da instalação. Publique o código novo no mesmo serviço e execute as migrações com `npm run migrate` antes da nova versão iniciar. As migrações adicionais mantêm usuários, avaliações e planos existentes. A versão 3 acrescenta a migração `003_training_load.sql`; não substitua nem reescreva `001` ou `002`.
+
+Na configuração Render fornecida, a etapa de migração já faz parte do deploy. Consulte o procedimento detalhado de atualização no [guia](docs/PUBLICACAO.md). Instalações vindas da versão 1 passam também a oferecer cadastro público de novas contas. Confira o isolamento entre treinadores, as atividades e as cargas históricas após atualizar.
+
+## Testes
+
+```bash
+npm ci
+npm test
+```
+
+Os resultados executados e os limites de verificação estão em [VALIDACAO.md](docs/VALIDACAO.md). Testes locais não comprovam DNS, entrega de e-mail ou funcionamento no provedor: esses pontos devem ser conferidos após a instalação.
+
+## Estrutura
+
+| Caminho | Finalidade |
+|---|---|
+| `public/` | Interface, estilos, catálogo, cálculos compartilhados e validadores. |
+| `server/` | API, autenticação, permissões, avaliações, atividades e conexão com o banco. |
+| `migrations/` | Evolução versionada da estrutura do PostgreSQL. |
+| `tests/` | Testes automatizados. |
+| `Dockerfile` | Imagem da aplicação. |
+| `compose.yaml` | Aplicação e PostgreSQL para uso local. |
+| `render.yaml` | Blueprint para o pacote independente na raiz de um repositório. No repositório Python, use o Blueprint externo da raiz, com `rootDir: cadencia`. |
+| `.env.example` | Modelo das variáveis, sem credenciais. |
+| `docs/` | Publicação, fluxos de uso, metodologia e validação. |
+
+## Publicação
+
+O repositório escolhido é [tallesmedeiros/daniels_5k_planner](https://github.com/tallesmedeiros/daniels_5k_planner). A aplicação web fica em **`cadencia/`**, preservando os arquivos Python existentes. O fluxo de publicação é **GitHub → Render Web Service → PostgreSQL gerenciado**.
+
+| Organização do código | Blueprint Path no Render | Root Directory do serviço |
+|---|---|---|
+| Aplicação em `cadencia/` dentro de `daniels_5k_planner` | `render.yaml` da raiz do repositório. | `cadencia`, declarado como `rootDir: cadencia` nesse Blueprint. |
+| ZIP independente colocado na raiz de outro repositório | `render.yaml` do pacote. | Vazio, usando a raiz do repositório. |
+
+O Blueprint externo contém os mesmos recursos do pacote e acrescenta `rootDir: cadencia` ao serviço web. Os caminhos `dockerfilePath: ./Dockerfile` e `dockerContext: .` continuam relativos à pasta da aplicação. **Blueprint Path e Root Directory são configurações distintas.** Apenas apontar para `cadencia/render.yaml` não muda a pasta de execução; esse caminho alternativo exige adaptar também o `rootDir` do YAML escolhido. Consulte o [guia de publicação](docs/PUBLICACAO.md) e a [documentação de subdiretórios do Render](https://render.com/docs/monorepo-support).
+
+A aplicação e a API usam o mesmo endereço HTTPS. Os Blueprints configuram recursos pagos; confira o preço apresentado pelo provedor antes de criar os recursos. Hospedagem, domínio e e-mail são configurados na sua conta. Colocar a aplicação no GitHub não a publica automaticamente na internet.
