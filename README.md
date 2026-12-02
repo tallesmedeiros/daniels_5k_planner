@@ -1,6 +1,6 @@
 # Cadencia Studio e Daniels 5K Planner
 
-Este repositório contém o **Cadencia Studio 3.0.0**, site de planejamento e acompanhamento de treinos, e o gerador Python Daniels 5K Planner.
+Este repositório contém o **Cadencia Studio 4.0.0**, site de planejamento e acompanhamento de treinos, e o gerador Python Daniels 5K Planner.
 
 | Componente | Localização | Como começar |
 |---|---|---|
@@ -9,6 +9,12 @@ Este repositório contém o **Cadencia Studio 3.0.0**, site de planejamento e ac
 | Daniels 5K Planner — gerador Python | Arquivos Python na raiz | Documentação abaixo e [periodização](PERIODIZATION.md) |
 
 O Cadencia oferece contas de atleta e treinador, vínculo por código, calendário, biblioteca de sessões, avaliações de aptidão e diário de atividades com evolução de carga. O código Python continua independente: não existe integração automática entre os dois componentes nesta versão.
+
+## 🆕 Prescrição, execução e retorno
+
+A versão 4 permite várias sessões por dia, treinos combinados com etapas e transições e prescrição de musculação/outras modalidades. O atleta associa atividades realizadas à sessão publicada, informa conclusão, PSE e desconforto e troca comentários com o treinador. A comparação preserva a prescrição original e identifica estimativas e dados ausentes.
+
+Consulte o [guia completo dos novos fluxos](cadencia/docs/FLUXOS_V4.md). A atualização usa a migração aditiva `004_execution_feedback.sql`; faça backup antes de instalar.
 
 ## Publicar o site Cadencia
 
@@ -36,7 +42,7 @@ npm ci
 npm test
 ```
 
-Execute cada bloco a partir da raiz do repositório. Resultado da validação desta entrega: **168 testes aprovados com PostgreSQL 17.12**; veja os cenários e limites em [VALIDACAO.md](cadencia/docs/VALIDACAO.md).
+Execute cada bloco a partir da raiz do repositório. Os resultados de validação e seus limites estão em [VALIDACAO.md](cadencia/docs/VALIDACAO.md).
 
 ---
 

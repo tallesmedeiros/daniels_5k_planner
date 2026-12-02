@@ -1,44 +1,57 @@
-# Validação da versão 3.0.0
+# Validação da versão 4.0.0
 
-Verificação em 30/11/2026, com Node.js 24.22.3 e PostgreSQL 17.12.
+Verificação com Node.js 24.22.3 e PostgreSQL 17.12, em bancos exclusivos de teste e dados fictícios.
+
+## Resultado
 
 | Verificação | Resultado |
 |---|---|
-| Planejamento, sessões e restauração | 36 testes aprovados. |
-| Editor de blocos e períodos semanais | 7 testes aprovados. |
-| Aptidão, carga, datas e classificação | 27 testes aprovados; os 166 modelos originais foram incluídos na verificação do catálogo e do cálculo. |
-| Perfil e entrada dos limiares | 7 testes aprovados, incluindo leitura e formatação do ritmo de limiar. |
-| TSS e evolução diária | 37 testes aprovados, incluindo prioridade ritmo/FC, FTP, blocos, lacunas, condição inicial e os 166 modelos existentes. |
-| Integração HTTP das versões 1, 2 e 3 | 54 testes reportados, incluindo três agrupadores. Cobrem autenticação, permissões, vínculo, avaliações, biblioteca, publicação, atividades e séries de carga. |
-| Suíte completa com PostgreSQL real | **168 aprovados, nenhuma falha e nenhum ignorado.** |
-| Suíte padrão com banco em memória (`npm test`) | **167 aprovados, nenhuma falha e 1 ignorado.** O caso de concorrência do vínculo exige transações reais e foi aprovado no PostgreSQL. |
-| Sintaxe JavaScript | 26 módulos verificados, sem erro. |
-| Conversão dos modelos para o editor | 166 de 166 modelos convertidos em blocos válidos, preservando duração estimada e pontos de carga. |
-| Conferência no navegador da versão 3 | Abertura das cargas pelo treinador, gráfico e legenda, troca de intervalo sem reiniciar índices, seleção de plano e data futura pelo teclado, prévia de musculação por FC e gravação de corrida com ritmo não confiável usando FC. |
-| Regressão da versão 2 | Na entrega anterior foram conferidos calendários semanal/mensal, disponibilidade, período semanal, personalização, biblioteca individual, rascunho e avaliação VDOT. Os testes automatizados desses recursos foram repetidos na versão 3. |
-| Migrações existentes | `001_initial.sql` e `002_athletes_fitness.sql` permanecem byte a byte iguais às da versão 2; a extensão está em `003_training_load.sql`. |
+| Suíte completa com PostgreSQL real | **230 aprovados, nenhuma falha e nenhum ignorado.** |
+| Suíte padrão com banco em memória (`npm test`) | **227 aprovados, nenhuma falha e 2 ignorados**, de 229 reportados. Os dois casos são verificados no PostgreSQL real. |
+| Sintaxe JavaScript | 35 módulos de interface, servidor e testes verificados, sem erro. |
+| Compatibilidade das migrações | As migrações `001`, `002` e `003` permanecem inalteradas. As novas tabelas são criadas por `004_execution_feedback.sql`. |
+| Dependências | Nenhuma dependência acrescentada; versões das dependências existentes preservadas. |
+| Conferência visual em navegador real | Não concluída nesta entrega: o navegador remoto não conseguiu acessar o servidor local de teste. |
 
-A conferência visual usou a interface real conectada a um ambiente isolado de dados fictícios e respostas simuladas. Ela valida as interações observadas; não substitui os testes da API real. Cadastro, códigos, autorização e persistência foram testados pela API com PostgreSQL. Não foi feita uma execução completa de todos os fluxos autenticados no navegador com o banco real.
+Os testes de interface exercitam renderização, permissões e tratamento de dados, mas não substituem a conferência visual e os cliques em navegadores reais. Não se deve interpretar esses resultados como teste completo de todos os fluxos no navegador.
 
-## Cobertura e correções relevantes
+## Cobertura acrescentada
 
-Os testes da versão 3 conferem o cálculo no servidor, a escolha de avaliações vigentes na data da atividade, a preservação das referências gravadas e a recusa de versões antigas em alterações e exclusões. Duas edições concorrentes da mesma atividade permitem apenas uma gravação. Valores inválidos ou excessivos de versão são rejeitados antes da consulta ao banco.
+### Calendário e combinados
 
-O atleta vinculado pode registrar o que realizou, mas continua impedido de prescrever seus planos ou alterar a condição inicial definida pelo treinador. Outros atletas e treinadores não podem consultar ou modificar seus registros. As novas rotas exigem as mesmas proteções de sessão, origem e CSRF.
+- Várias sessões no mesmo dia, horário opcional e preservação dos planos antigos.
+- Combinados com duas a dez etapas, ordem consistente, transições válidas e confinamento à mesma semana e dia.
+- Movimento do conjunto, remoção de etapas, renumeração e dissolução de um conjunto com somente uma etapa restante.
+- Limite total de 28 sessões semanais e mínimo de três sessões de corrida/bicicleta para publicar. Musculação e outras modalidades não substituem esse mínimo.
+- Validação de blocos, modalidades adicionais e consistência entre servidor e interface.
 
-As séries somam múltiplas atividades no dia, usam o histórico anterior à janela e não convertem planos passados em atividades realizadas. Cargas desconhecidas permanecem desconhecidas. A projeção usa um único plano escolhido e respeita a versão publicada que o atleta pode consultar. A condição inicial representa o fim do dia informado.
+### Comparação e histórico
 
-Os testes verificam cadastro independente, opção sem treinador, código destinado ao e-mail correto, expiração, uso único e resgate concorrente. Também verificam isolamento entre treinadores, bloqueio de prescrição pelo atleta vinculado, edição pelo atleta independente, preferências, biblioteca particular e proteção das avaliações.
+- Prescrição e carga congeladas por publicação, separadas do rascunho e de avaliações posteriores.
+- Preservação das publicações anteriores após republicar ou retirar a publicação ativa.
+- Recuperação da última publicação disponível na migração v3 e inicialização repetida sem duplicação.
+- Duração, distância, intensidade e carga comparadas com identificação de estimativas e métodos incompatíveis.
+- Dados ausentes distintos de zero; atividades excluídas deixam os totais incompletos.
+- Várias atividades por execução, unicidade da associação e ausência de dupla contagem na evolução diária de carga.
+- Distinção entre concluído, parcial, substituído, não realizado e ainda não informado. Sessões futuras não entram no denominador da aderência.
+- Identificadores especiais de sessão preservados como propriedades próprias nos snapshots, sem alterar o protótipo dos dicionários.
 
-As avaliações têm histórico e ordem de registro determinística: quando duas avaliações têm a mesma data e o mesmo instante registrado, a última inserção vence. Avaliações antigas inseridas posteriormente não substituem uma avaliação de data mais recente. A referência atual de uma métrica não desaparece por causa do limite de exibição do histórico.
+### Retorno, comentários e acesso
 
-Os alertas usam dias de calendário em `America/Sao_Paulo` e prazo inicial de **84 dias**, configurável. Foram conferidos a fronteira do prazo, datas inválidas/futuras, os modelos de velocidade e potência crítica, VDOT, FTP e a recusa de cálculos sem dados suficientes.
+- Retorno alterado somente pelo atleta; alterações do treinador preservam o relato existente.
+- PSE e desconforto aceitam zero e deixam campos não preenchidos como ausentes.
+- Correção de retorno após excluir uma atividade já vinculada, conservando a referência histórica. Novas associações a atividades excluídas são rejeitadas.
+- Comentários com autoria determinada pelo servidor, ordem estável e conteúdo textual escapado na interface.
+- Bloqueio de gravação antecipada de execução/retorno e permissão para comentar uma sessão futura.
+- Isolamento entre atletas e treinadores; planos próprios anteriores ao vínculo permanecem privados e somente para consulta.
+- Autenticação, origem, CSRF, controle de versão e conflitos concorrentes de associação de atividades.
+- Renderização sem controles de retorno para treinador, histórico sem escrita e erros sem execução de HTML.
 
-A publicação conserva sessões e cargas daquela versão. Novos ajustes de aptidão ou edições de modelos não alteram silenciosamente o material já publicado. O servidor calcula as cargas e verifica as permissões; não confia em valores de carga enviados pelo navegador.
-
-Também foram corrigidos o fechamento de formulários durante gravações, a perda de alterações ao trocar o método de avaliação e respostas atrasadas que poderiam atualizar o indicador de carga com uma referência anterior.
+A suíte também repete as verificações anteriores de cadastro, vínculo, avaliações, biblioteca, planejamento, carga, datas, restauração e atividades. O catálogo original continua coberto pelos testes existentes.
 
 ## Reproduzir
+
+Na pasta `cadencia/`:
 
 ```bash
 npm ci
@@ -46,25 +59,25 @@ npm test
 npm run check
 ```
 
-Para os testes HTTP com PostgreSQL, use uma instalação exclusiva de testes. Cada suíte usa um esquema temporário de nome aleatório e remove somente esse esquema ao terminar. Não forneça a conexão de produção:
+Para os testes HTTP com PostgreSQL, use um banco exclusivo de teste. Cada suíte cria um esquema temporário aleatório e remove somente esse esquema ao terminar:
 
 ```bash
 export TEST_DATABASE_URL='postgresql://USUARIO:SENHA@HOST:5432/BANCO_DE_TESTES'
 npm run test:postgres
 ```
 
-Para executar a suíte completa com o PostgreSQL nos testes de integração:
+O comando inclui as APIs das versões 1 a 4. Para executar a suíte completa usando PostgreSQL nos testes de integração:
 
 ```bash
 CADENCIA_TEST_POSTGRES=1 node --test tests/*.test.mjs
 ```
 
-Mantenha `TEST_DATABASE_URL` definida. Se o banco de testes exigir TLS com certificado confiável, configure também `TEST_DATABASE_SSL=require`. No PowerShell, use `$env:TEST_DATABASE_URL = '...'` e `$env:CADENCIA_TEST_POSTGRES = '1'` antes dos comandos.
-
-O adaptador de testes em memória reproduz o nome da restrição da migração inicial e a interpretação de campos DATE do driver PostgreSQL. Ele não substitui a verificação de transações concorrentes no banco real.
+Mantenha `TEST_DATABASE_URL` definida. Se o banco de testes exigir TLS com certificado confiável, configure `TEST_DATABASE_SSL=require`. No PowerShell, defina as variáveis com `$env:TEST_DATABASE_URL = '...'` e `$env:CADENCIA_TEST_POSTGRES = '1'`.
 
 ## Limites da verificação
 
-O build Docker e o deploy no Render não foram executados nesta entrega. Não foram contratados serviços, configurados domínio/SMTP nem testada capacidade sob carga. As dependências de produção permanecem iguais às da entrega anterior, cuja consulta de vulnerabilidades no mesmo dia não reportou ocorrências conhecidas.
+O banco em memória não substitui PostgreSQL para concorrência transacional e possui limitações na representação de propriedades JSONB especiais. Esses cenários são verificados no banco real e identificados explicitamente nos testes.
 
-A instalação final deve passar pelas conferências operacionais do guia `PUBLICACAO.md`, incluindo recuperação de senha, DNS/HTTPS, backup/restauração, persistência entre dispositivos e isolamento entre contas.
+Não foram executados build Docker, deploy, testes de carga, DNS/HTTPS, entrega SMTP ou backup/restauração de uma instalação em produção. Não há sincronização com relógios nem notificações automáticas de comentários nesta entrega.
+
+Antes da publicação em produção, execute os cenários de interface e as conferências operacionais do [guia de publicação](PUBLICACAO.md), incluindo sessões múltiplas, combinado, comparação, retorno e comentários em contas distintas. O [guia da versão 4](FLUXOS_V4.md) descreve o uso e os limites de migração.

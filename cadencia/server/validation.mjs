@@ -1,4 +1,4 @@
-import { isRestorablePlan, validatePlan, validateSession } from '../public/validation.mjs';
+import { isRestorablePlan, validatePlan, validateSession, countEnduranceSessions, MAX_SESSIONS_PER_WEEK } from '../public/validation.mjs';
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const safeId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
@@ -66,8 +66,8 @@ export function normalizeDocument(input, athleteName, { publish = false, templat
 
   for (let week = 1; week <= input.totalWeeks; week++) {
     const list = input.schedule[week];
-    if (!Array.isArray(list) || list.length > 7) {
-      add(`schedule.${week}`, 'Informe uma lista com até 7 sessões nesta semana.');
+    if (!Array.isArray(list) || list.length > MAX_SESSIONS_PER_WEEK) {
+      add(`schedule.${week}`, 'Informe uma lista com até 28 sessões nesta semana.');
       continue;
     }
     schedule[week] = list.map((session, index) => {
@@ -78,6 +78,12 @@ export function normalizeDocument(input, athleteName, { publish = false, templat
       }
       checkId(session.id, `${path}.id`);
       const result = { id: session.id, day: session.day, sport: session.sport, classification: session.classification };
+      if (session.time !== undefined) result.time = session.time;
+      if (session.combination !== undefined) {
+        const c = session.combination;
+        if (object(c) && typeof c.name === 'string' && c.name.length > 100) add(`${path}.combination.name`, 'Use um nome de 1 a 100 caracteres para o combinado.');
+        result.combination = object(c) ? {id:c.id,name:typeof c.name === 'string' ? c.name.trim() : c.name,order:c.order,transitionMinutes:c.transitionMinutes} : c;
+      }
       if (session.templateId !== undefined) {
         if (!safeId(session.templateId) || !known.has(session.templateId)) add(`${path}.templateId`, 'O modelo de sessão não existe nesta biblioteca.');
         result.templateId = session.templateId;
@@ -117,7 +123,7 @@ export function normalizeDocument(input, athleteName, { publish = false, templat
         }
         result.custom = normalized;
       } else if (session.templateId === undefined) add(path, 'Escolha um modelo da biblioteca ou descreva uma sessão manual.');
-      else if (session.sport !== 'run') add(`${path}.sport`, 'Os modelos desta biblioteca são de corrida. Para bicicleta, crie uma sessão manual.');
+      else if (session.sport !== 'run') add(`${path}.sport`, 'Os modelos desta biblioteca são de corrida. Para outra modalidade, crie uma sessão manual.');
       return result;
     });
   }
@@ -138,7 +144,7 @@ export function normalizeDocument(input, athleteName, { publish = false, templat
   const planErrors = validatePlan(document).filter(error => {
     if (publish) return true;
     const match = /^schedule\.([1-9]\d*)$/.exec(error.field);
-    return !(match && Array.isArray(schedule[match[1]]) && schedule[match[1]].length < 3);
+    return !(match && error.code === 'minimum-endurance-sessions' && countEnduranceSessions(schedule[match[1]]) < 3);
   });
   if (planErrors.length) invalid(planErrors);
   if (!isRestorablePlan(document, known)) invalid([{ field: 'document', message: 'A estrutura do planejamento ou de uma sessão é inválida.' }]);

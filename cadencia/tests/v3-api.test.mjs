@@ -113,8 +113,9 @@ test(`Atividades realizadas, TSS e evolução de carga (${realPostgres?'PostgreS
     assert.equal(fixedActivity.version,1);
     assert.equal(fixedActivity.load.method,'tss-power-np-v1');
     assert.equal((await list(owner,athlete))[0].id,fixedActivity.id);
-    const fromCoach=await create(owner,athlete,{sport:'run',durationSeconds:1800,paceSecondsPerKm:300},-9);
+    const fromCoach=await create(owner,athlete,{sport:'run',durationSeconds:1800,paceSecondsPerKm:300,distanceMeters:6000},-9);
     assert.equal(fromCoach.athleteId,athlete.user.id);
+    assert.equal(fromCoach.input.distanceMeters,6000);
     denied(await send(athlete,'post','/api/plans',{athleteId:athlete.user.id,document:planDocument(day(1))}),[403,404]);
     const report=await series(athlete,athlete);
     assert.equal(report.canRecord,true);assert.equal(report.canManageBaseline,false);
@@ -141,6 +142,7 @@ test(`Atividades realizadas, TSS e evolução de carga (${realPostgres?'PostgreS
     for(const changed of [
       {performedOn:'2026-02-30'},{performedOn:day(1)},{performedOn:'30/11/2026'},
       {input:{...bike(),durationSeconds:0}},{input:{...bike(),durationSeconds:86401}},
+      {input:{...bike(),distanceMeters:-1}},{input:{...bike(),distanceMeters:'6000'}},{input:{...bike(),distanceMeters:2000001}},
       {input:{...bike(),durationSeconds:'3600'}},{input:{...bike(),sport:'triathlon'}},
       {input:{sport:'run',durationSeconds:100,blocks:[{durationSeconds:90,paceSecondsPerKm:300}]}},
     ])denied(await send(athlete,'post',path,{...valid,...changed}),[422]);

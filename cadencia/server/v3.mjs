@@ -18,6 +18,10 @@ function normalizedInput(raw){
   if(!object(raw)||!['run','bike','strength','other'].includes(raw.sport))throw fail(422,'Escolha uma modalidade válida para a atividade.');
   if(!finite(raw.durationSeconds)||raw.durationSeconds<=0||raw.durationSeconds>86400)throw fail(422,'Informe a duração da atividade, em segundos, entre zero e 24 horas.');
   const input={sport:raw.sport,durationSeconds:raw.durationSeconds};
+  if(raw.distanceMeters!==undefined&&raw.distanceMeters!==null){
+    if(!finite(raw.distanceMeters)||raw.distanceMeters<=0||raw.distanceMeters>2000000)throw fail(422,'Informe uma distância positiva, em metros, de até 2.000 km.');
+    input.distanceMeters=raw.distanceMeters;
+  }
   for(const key of ['paceSecondsPerKm','normalizedPowerWatts','averagePowerWatts','averageHeartRate']){
     if(raw[key]!==undefined&&raw[key]!==null){if(!finite(raw[key]))throw fail(422,'As medidas da atividade devem ser números finitos.');input[key]=raw[key];}
   }

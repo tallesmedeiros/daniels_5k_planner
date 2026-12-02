@@ -234,7 +234,7 @@ test(`Autenticação, permissões e publicação (${mode})`, async t => {
       p => { delete p.schedule[1][0].custom; p.schedule[1][0].templateId = 'unknown-template'; },
       p => { p.schedule[1][0].id = p.mesocycles[0].id; },
       p => { p.schedule[1][0].custom.sport = 'bike'; },
-      p => { p.schedule[1][1].day = p.schedule[1][0].day; },
+      p => { p.schedule[1][1].time = '25:00'; },
       p => { p.mesocycles[0].weeks = 3; },
       p => { p.name = 'x'.repeat(101); },
     ];
@@ -269,15 +269,21 @@ test(`Autenticação, permissões e publicação (${mode})`, async t => {
     assert.deepEqual((await coach.client.get('/api/athletes')).body.athletes.map(a => a.id), [athlete.user.id]);
   });
 
-  await t.test('republicar atualiza snapshot e retirar publicação revoga leitura do aluno', async () => {
+  await t.test('republicar atualiza snapshot e retirar publicação preserva histórico sem expor rascunho', async () => {
     const result = await unsafe(coach, 'post', `/api/plans/${plan.id}/publish`, { version: plan.version });
     assert.equal(result.status, 200); plan = result.body.plan;
     assert.equal((await athlete.client.get(`/api/plans/${plan.id}`)).body.plan.document.name, 'Alteração ainda não publicada');
     const removed = await unsafe(coach, 'post', `/api/plans/${plan.id}/unpublish`, { version: plan.version });
     assert.equal(removed.status, 200); plan = removed.body.plan;
     assert.equal(plan.status, 'draft');
-    rejected(await athlete.client.get(`/api/plans/${plan.id}`), [403, 404]);
-    assert.deepEqual((await athlete.client.get('/api/plans')).body.plans, []);
+    const historic = await athlete.client.get(`/api/plans/${plan.id}`);
+    assert.equal(historic.status, 200);
+    assert.equal(historic.body.plan.status, 'history');
+    assert.equal(historic.body.plan.canEdit, false);
+    assert.equal(historic.body.plan.hasPublished, false);
+    assert.equal(historic.body.plan.hasExecutionHistory, true);
+    assert.equal(historic.body.plan.document.name, 'Alteração ainda não publicada');
+    assert.equal((await athlete.client.get('/api/plans')).body.plans[0].status, 'history');
     assert.equal((await coach.client.get(`/api/plans/${plan.id}`)).status, 200);
   });
 

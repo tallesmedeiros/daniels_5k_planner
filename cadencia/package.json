@@ -1,9 +1,9 @@
 {
   "name": "cadencia-studio",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
-  "description": "Planejamento de treinos com contas de treinador e atleta e PostgreSQL",
+  "description": "Planejamento, execução e acompanhamento de treinos com atletas, treinadores e PostgreSQL",
   "engines": {
     "node": ">=24 <25"
   },

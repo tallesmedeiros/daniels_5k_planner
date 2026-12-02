@@ -96,7 +96,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
   }
   async function snapshotLoads(athleteId,document){
     const profile=await profileForId(athleteId);
-    const sessions={};
+    const sessions=Object.create(null);
     for(const list of Object.values(document.schedule||{}))for(const session of list){
       sessions[session.id]=loadFor(session,profile);
     }

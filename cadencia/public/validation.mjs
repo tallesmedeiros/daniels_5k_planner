@@ -1,7 +1,11 @@
 /** Pure validation shared by Cadencia forms and their automated checks. */
 export const PHASES = Object.freeze(['Base', 'EarlyQ', 'Threshold', 'Interval', 'Repetition', 'RS', 'Taper']);
 
-const SPORTS = ['run', 'bike'];
+export const MAX_SESSIONS_PER_WEEK = 28;
+const SPORTS = ['run', 'bike', 'strength', 'other'];
+const COMPLEMENTARY_SPORTS = ['strength', 'other'];
+const safeId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
+export const countEnduranceSessions = sessions => Array.isArray(sessions) ? sessions.filter(s => s && ['run', 'bike'].includes(s.sport)).length : 0;
 const UNITS = ['min', 'm', 'km'];
 const ZONES = ['E', 'M', 'T', 'I', 'R'];
 const CLASSIFICATIONS = ['Q1', 'Q2', 'E', 'L'];
@@ -39,7 +43,7 @@ export function validatePlan(plan) {
   if (!validDate(plan.start)) add('start', 'Escolha uma data de início válida.');
   const validWeeks = integerBetween(plan.totalWeeks, 2, 52);
   if (!validWeeks) add('totalWeeks', 'Use de 2 a 52 semanas inteiras.');
-  if (!integerBetween(plan.frequency, 3, 7)) add('frequency', 'Escolha de 3 a 7 sessões por semana.');
+  if (!integerBetween(plan.frequency, 3, MAX_SESSIONS_PER_WEEK)) add('frequency', 'Escolha de 3 a 28 sessões de corrida ou bicicleta por semana.');
 
   if (!Array.isArray(plan.mesocycles) || plan.mesocycles.length === 0) {
     add('mesocycles', 'Adicione pelo menos um mesociclo.');
@@ -70,6 +74,7 @@ export function validatePlan(plan) {
     }
   }
 
+  const combinations = new Map();
   if (!object(plan.schedule)) add('schedule', 'Monte a programação semanal.');
   else if (validWeeks) {
     for (const key of Object.keys(plan.schedule)) {
@@ -85,7 +90,7 @@ export function validatePlan(plan) {
         add(field, `Semana ${week}: adicione pelo menos 3 sessões de corrida ou bicicleta.`);
         continue;
       }
-      const days = new Set();
+      if (sessions.length > MAX_SESSIONS_PER_WEEK) add(`${field}.length`, 'Use até 28 sessões por semana.');
       let count = 0;
       sessions.forEach((session, index) => {
         const path = `${field}.${index}`;
@@ -93,14 +98,39 @@ export function validatePlan(plan) {
           add(path, 'Selecione uma sessão válida.');
           return;
         }
-        if (!SPORTS.includes(session.sport)) add(`${path}.sport`, 'Selecione corrida ou bicicleta.');
-        else count++;
+        if (!SPORTS.includes(session.sport)) add(`${path}.sport`, 'Selecione corrida, bicicleta, musculação ou outra atividade.');
+        if (['run', 'bike'].includes(session.sport)) count++;
         if (!integerBetween(session.day, 1, 7)) add(`${path}.day`, 'Escolha um dia válido, de segunda a domingo.');
-        else if (days.has(session.day)) add(`${path}.day`, `Semana ${week}: já existe uma sessão neste dia.`);
-        else days.add(session.day);
+        if (session.time !== undefined && (typeof session.time !== 'string' || (session.time !== '' && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(session.time)))) {
+          add(`${path}.time`, 'Informe o horário como HH:MM, entre 00:00 e 23:59, ou deixe vazio.');
+        }
+        if (session.combination !== undefined) {
+          const c = session.combination;
+          if (!object(c)) add(`${path}.combination`, 'Informe um combinado válido.');
+          else {
+            if (!safeId(c.id)) add(`${path}.combination.id`, 'Identificador do combinado inválido.');
+            if (!text(c.name) || c.name.length > 100) add(`${path}.combination.name`, 'Use um nome de 1 a 100 caracteres para o combinado.');
+            if (!integerBetween(c.order, 1, 10)) add(`${path}.combination.order`, 'Use uma ordem inteira de 1 a 10.');
+            if (!finite(c.transitionMinutes) || c.transitionMinutes < 0 || c.transitionMinutes > 120) add(`${path}.combination.transitionMinutes`, 'Use uma transição de 0 a 120 minutos.');
+            if (c.order === 1 && c.transitionMinutes !== 0) add(`${path}.combination.transitionMinutes`, 'A primeira etapa não tem transição anterior.');
+            if (safeId(c.id)) {
+              if (!combinations.has(c.id)) combinations.set(c.id, []);
+              combinations.get(c.id).push({week, day: session.day, combination: c, path});
+            }
+          }
+        }
       });
-      if (count < 3) add(field, `Semana ${week}: há ${count} sessões. Adicione pelo menos 3, somando corrida e bicicleta.`);
+      if (count < 3) errors.push({field, code: 'minimum-endurance-sessions', message: `Semana ${week}: há ${count} sessões de corrida ou bicicleta. Adicione pelo menos 3, somando essas modalidades.`});
     }
+  }
+  for (const entries of combinations.values()) {
+    const first = entries[0], field = `${first.path}.combination`;
+    const name = typeof first.combination.name === 'string' ? first.combination.name.trim() : null;
+    if (entries.length < 2 || entries.length > 10) add(field, 'Um combinado deve reunir de 2 a 10 etapas.');
+    if (entries.some(e => e.week !== first.week || e.day !== first.day)) add(field, 'Todas as etapas do combinado devem estar no mesmo dia e semana.');
+    if (entries.some(e => typeof e.combination.name !== 'string' || e.combination.name.trim() !== name)) add(field, 'Use o mesmo nome em todas as etapas do combinado.');
+    const orders = entries.map(e => e.combination.order).sort((a, b) => a - b);
+    if (orders.some((order, index) => order !== index + 1)) add(field, 'Numere as etapas em sequência, a partir de 1, sem repetição.');
   }
   if (plan.weekPhases !== undefined) {
     if (!object(plan.weekPhases)) add('weekPhases', 'Informe os períodos semanais como um objeto.');
@@ -118,9 +148,10 @@ export function validateSession(session) {
   const add = (field, message) => errors.push({ field, message });
   if (!object(session)) return [{ field: 'session', message: 'Informe os dados da sessão.' }];
   if (!text(session.name)) add('name', 'Dê um nome à sessão.');
-  if (!SPORTS.includes(session.sport)) add('sport', 'Selecione corrida ou bicicleta.');
+  if (!SPORTS.includes(session.sport)) add('sport', 'Selecione corrida, bicicleta, musculação ou outra atividade.');
   if (!CLASSIFICATIONS.includes(session.classification)) add('classification', 'Escolha Q1, Q2, E ou L.');
   if (!PRESCRIPTIONS.includes(session.prescription)) add('prescription', 'Escolha a forma de prescrever a intensidade.');
+  if (COMPLEMENTARY_SPORTS.includes(session.sport) && !['rpe', 'hr'].includes(session.prescription)) add('prescription', 'Para musculação e outras atividades, use PSE ou frequência cardíaca.');
   if (!integerBetween(session.reps, 1, 100)) add('reps', 'Use de 1 a 100 repetições inteiras.');
   if (typeof session.lastRecovery !== 'boolean') add('lastRecovery', 'Defina se haverá recuperação após a última repetição.');
   if (session.notes !== undefined && typeof session.notes !== 'string') add('notes', 'Escreva as orientações em texto.');
@@ -133,6 +164,7 @@ export function validateSession(session) {
     }
     if (!finite(value.value) || value.value <= 0) add(`${stage}.value`, `${STAGE_NAMES[stage]}: use um valor maior que zero.`);
     if (!UNITS.includes(value.unit)) add(`${stage}.unit`, 'Escolha a unidade: minutos, metros ou quilômetros.');
+    if (COMPLEMENTARY_SPORTS.includes(session.sport) && value.unit !== 'min') add(`${stage}.unit`, 'Para musculação e outras atividades, informe duração em minutos.');
   }
 
   const intensity = object(session.intensity) ? session.intensity : {};
@@ -152,7 +184,7 @@ export function validateSession(session) {
       if (!ZONES.includes(intensity.zone)) add('intensity.zone', 'Escolha uma zona: E, M, T, I ou R.');
       break;
     case 'pace': {
-      if (session.sport === 'bike') add('prescription', 'Para bicicleta, use zona, PSE ou frequência cardíaca. Ritmo em min/km é destinado à corrida.');
+      if (session.sport !== 'run') add('prescription', 'Ritmo em min/km é destinado à corrida.');
       const fast = paceSeconds(intensity.paceFast);
       const slow = paceSeconds(intensity.paceSlow);
       if (fast === null) add('intensity.paceFast', 'Use um ritmo positivo em min:ss, como 04:00.');
@@ -226,7 +258,7 @@ export function isRestorablePlan(raw, knownTemplateIds) {
   }
   for (let week = 1; week <= raw.totalWeeks; week++) {
     const sessions = raw.schedule[week];
-    if (!Array.isArray(sessions) || sessions.length > 7) return false;
+    if (!Array.isArray(sessions) || sessions.length > MAX_SESSIONS_PER_WEEK) return false;
     for (const session of sessions) {
       if (!object(session) || !addId(session.id) || !CLASSIFICATIONS.includes(session.classification)) return false;
       const hasCustom = session.custom !== undefined;
@@ -244,7 +276,7 @@ export function isRestorablePlan(raw, knownTemplateIds) {
   // The only tolerated validator errors are underfilled, otherwise valid weeks.
   return validatePlan(raw).every(error => {
     const match = /^schedule\.([1-9]\d*)$/.exec(error.field);
-    return match !== null && raw.schedule[Number(match[1])].length < 3;
+    return match !== null && error.code === 'minimum-endurance-sessions' && countEnduranceSessions(raw.schedule[Number(match[1])]) < 3;
   });
 }
 
@@ -255,7 +287,7 @@ export function validateBlockSession(session) {
   const errors=[];
   const add=(field,message)=>errors.push({field,message});
   if(!text(session.name) || session.name.length>100) add('name','Use um nome de 1 a 100 caracteres.');
-  if(!SPORTS.includes(session.sport)) add('sport','Selecione corrida ou bicicleta.');
+  if(!SPORTS.includes(session.sport)) add('sport','Selecione corrida, bicicleta, musculação ou outra atividade.');
   if(!CLASSIFICATIONS.includes(session.classification)) add('classification','Escolha Q1, Q2, E ou L.');
   if(session.notes!==undefined && (typeof session.notes!=='string'||session.notes.length>1200)) add('notes','Use até 1.200 caracteres nas orientações.');
   if(!Array.isArray(session.blocks)||session.blocks.length<1||session.blocks.length>60) {add('blocks','Use de 1 a 60 blocos.');return errors;}
@@ -269,10 +301,12 @@ export function validateBlockSession(session) {
     hasMain ||= b.stage==='main';
     if(!['continuous','interval'].includes(b.kind))add(`${f}.kind`,'Escolha contínuo ou intervalado.');
     if(!object(b.work)||!finite(b.work.value)||b.work.value<=0||b.work.value>1000000||!UNITS.includes(b.work.unit))add(`${f}.work`,'Defina tempo ou distância positivos para o estímulo.');
+    if(COMPLEMENTARY_SPORTS.includes(session.sport) && b.work?.unit !== 'min') add(`${f}.work`, 'Para musculação e outras atividades, informe duração em minutos.');
     if(b.kind==='interval') {
       if(!integerBetween(b.reps,1,100))add(`${f}.reps`,'Use de 1 a 100 repetições inteiras.');
       if(typeof b.lastRecovery!=='boolean')add(`${f}.lastRecovery`,'Informe se há recuperação após a última repetição.');
       if(!object(b.recovery)||!finite(b.recovery.value)||b.recovery.value<0||b.recovery.value>1000000||!UNITS.includes(b.recovery.unit))add(`${f}.recovery`,'Defina recuperação não negativa em tempo ou distância.');
+      if(COMPLEMENTARY_SPORTS.includes(session.sport) && b.recovery?.unit !== 'min') add(`${f}.recovery`, 'Para musculação e outras atividades, informe recuperação em minutos.');
     }
     const dummy={name:'Bloco',sport:session.sport,classification:session.classification,prescription:b.prescription,intensity:b.intensity,reps:1,lastRecovery:false};
     for(const stage of STAGES)dummy[stage]={value:1,unit:'min'};

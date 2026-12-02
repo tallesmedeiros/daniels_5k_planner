@@ -1,0 +1,83 @@
+/* Session execution shares the application's modal, with its own responsive sections. */
+#dialog:has(.execution-panel){width:min(1040px,calc(100vw - 28px));max-width:1040px}
+.execution-panel{color:#25463c;overflow-wrap:anywhere}
+.execution-panel [hidden]{display:none!important}
+.execution-panel .field input,.execution-panel .field select,.execution-panel .field textarea{width:100%;min-width:0}
+.execution-panel .field textarea{resize:vertical;min-height:84px;line-height:1.5}
+.execution-panel .field small{display:block;line-height:1.5;font-size:12px;color:#687d73}
+.execution-panel .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.execution-wide{grid-column:1/-1}
+.execution-publication-note{padding:16px 18px;border:1px solid #cbdcd2;border-radius:10px;background:#edf5f0;margin-bottom:18px}
+.execution-publication-note strong{font-size:15px}
+.execution-publication-note p{font-size:13px;margin:6px 0 0;color:#4b6759}
+.execution-selectors{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:16px;margin:0 0 20px}
+.execution-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.execution-metrics>div{background:#f4f7f4;border:1px solid #dce5df;border-radius:8px;padding:12px 14px}
+.execution-metrics span{display:block;font-size:12px;color:#60766a}
+.execution-metrics strong{display:block;font-size:25px;margin-top:6px;color:#294f40}
+.execution-section{border-top:1px solid #dce6df;padding-top:22px;margin-top:22px}
+.execution-section h3{margin-bottom:8px}
+.execution-section h4{margin:22px 0 8px;font-size:14px}
+.execution-section>.subtle{margin-bottom:14px}
+.execution-section .section-top{gap:14px;align-items:flex-start}
+.execution-combination{background:#f1eef7;color:#574a77;border-radius:8px;padding:10px 12px;font-size:13px}
+.execution-table-scroll{width:100%;overflow:auto;margin-top:15px;border:1px solid #dce6df;border-radius:9px}
+.execution-comparison{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.execution-comparison caption{padding:11px 14px;text-align:left;color:#4c6759;font-weight:600;background:#f8faf8}
+.execution-comparison th,.execution-comparison td{padding:13px 14px;vertical-align:top;border-top:1px solid #e2e9e4}
+.execution-comparison thead th{font-size:12px;color:#617569;background:#f3f7f3}
+.execution-comparison tbody th{font-weight:600;width:16%}
+.execution-comparison td small{display:block;font-size:11px;color:#687b70;max-width:220px;line-height:1.5;margin-top:5px}
+.execution-intensity{margin:0;padding-left:15px;line-height:1.5;min-width:135px}
+.execution-intensity li+li{margin-top:5px}
+.execution-warnings{padding:14px 18px 14px 34px;border-radius:8px;background:#fff8e8;border:1px solid #eaddb9;color:#6c5d32;font-size:13px;line-height:1.6}
+.execution-fieldset{border:0;padding:0;margin:0;min-width:0}
+.execution-fieldset:disabled{opacity:1}
+.execution-status{padding:6px 10px;border-radius:20px;background:#eef3ee;font-size:12px;white-space:nowrap}
+.execution-notice{padding:12px 14px;border-radius:8px;background:#f2f5f3;color:#586d61;font-size:13px}
+.execution-activity-options{max-height:260px;overflow:auto;margin-top:12px;border:1px solid #dce6df;border-radius:8px}
+.execution-activity-option{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:#fff;cursor:pointer;border-bottom:1px solid #e4ebe6;font-size:13px}
+.execution-activity-option:last-child{border-bottom:0}
+.execution-activity-option input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:#27705a}
+.execution-activity-option strong{display:block;font-weight:600}
+.execution-activity-option small{display:block;color:#6c7e73;line-height:1.5;margin-top:4px}
+.execution-activity-option:has(input:checked){background:#edf6ef}
+.execution-missing{border:1px solid #e2caaf;border-radius:8px;background:#fff8ec;margin-top:10px}
+.execution-empty{padding:14px 16px;background:#f5f8f5;color:#64786b;border-radius:8px;font-size:13px}
+.execution-feedback-readonly{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.execution-feedback-readonly>div{padding:10px 12px;background:#f7f9f7;border-radius:7px}
+.execution-feedback-readonly dt{font-size:12px;color:#667c6c}
+.execution-feedback-readonly dd{margin:5px 0 0;font-size:14px}
+.execution-note{white-space:pre-wrap;background:#f8faf7;padding:14px;border-left:3px solid #a1b89d;font-size:14px}
+.execution-save-row{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-top:18px}
+.execution-save-row p{margin:0}
+.execution-quick{padding:18px;border:1px solid #d9e5dc;border-radius:10px;background:#f9fbf8}
+.execution-quick form{margin-top:20px}
+.execution-preview{padding:10px 14px;margin:16px 0;border:1px solid #d9e4d9;border-radius:8px;background:#fff;font-size:13px;line-height:1.5}
+.execution-preview p{margin:5px 0}
+.execution-created{background:#eaf4ec;padding:12px 14px;border-radius:8px;margin-top:14px;font-size:13px}
+.execution-checkbox{display:flex;align-items:center;gap:10px;font-size:13px;margin-top:15px}
+.execution-checkbox input{width:18px;height:18px;accent-color:#27705a}
+.execution-comments{list-style:none;padding:0;margin:16px 0;display:grid;gap:12px}
+.execution-comments>li{background:#f6f8f6;border:1px solid #e0e8e1;border-radius:10px;padding:14px 16px}
+.execution-comment-meta{display:flex;gap:9px;align-items:baseline;flex-wrap:wrap;font-size:12px}
+.execution-comment-meta strong{font-size:13px}
+.execution-comment-meta span{color:#607367}
+.execution-comment-meta time{margin-left:auto;font-size:11px;color:#6c8073}
+.execution-comments p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;margin:10px 0 0}
+.execution-conversation form .btn{margin-top:12px}
+.execution-error{border:1px solid #e0b8aa;background:#fff1eb;color:#8a3725;padding:13px 16px;border-radius:8px;font-size:14px;margin:12px 0}
+.execution-panel .button-group{flex-wrap:wrap}
+@media(max-width:650px){
+ #dialog:has(.execution-panel){width:calc(100vw - 12px);max-height:94dvh}
+ .execution-panel{padding:17px!important}
+ .execution-selectors,.execution-panel .form-grid,.execution-feedback-readonly{grid-template-columns:1fr}
+ .execution-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .execution-comparison th,.execution-comparison td{padding:11px 9px}
+ .execution-comparison{min-width:540px}
+ .execution-save-row,.execution-quick .section-top{align-items:stretch;flex-direction:column}
+ .execution-save-row .btn{width:100%}
+ .execution-comment-meta time{width:100%;margin-left:0}
+ .execution-quick{padding:14px}
+ .execution-status{white-space:normal}
+}

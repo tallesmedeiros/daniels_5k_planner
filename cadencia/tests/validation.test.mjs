@@ -27,10 +27,10 @@ test('checks each week independently instead of averaging', () => {
   const p = makePlan(); p.schedule[1] = []; p.schedule[2] = [1, 2, 3, 4, 5, 6].map(day => ({ day, sport: 'run' }));
   assert.equal(has(validatePlan(p), 'schedule.1'), true);
 });
-test('rejects missing weeks, duplicates, unsupported sports and days', () => {
+test('accepts repeated days but rejects missing weeks, unsupported sports and days', () => {
   const p = makePlan(); delete p.schedule[2]; p.schedule[1] = [{ day: 1, sport: 'run' }, { day: 1, sport: 'bike' }, { day: 8, sport: 'swim' }];
   const e = validatePlan(p);
-  for (const field of ['schedule.2', 'schedule.1.1.day', 'schedule.1.2.day', 'schedule.1.2.sport']) assert.equal(has(e, field), true);
+  for (const field of ['schedule.2', 'schedule.1.2.day', 'schedule.1.2.sport']) assert.equal(has(e, field), true);
 });
 test('rejects schedule keys outside the window', () => {
   const p = makePlan(); p.schedule[3] = slots();
@@ -62,7 +62,7 @@ test('rejects blank identity fields and numeric coercions', () => {
 });
 test('validates the documented interface limits', () => {
   for (const value of [0, 1, 53, 2.5, NaN, Infinity, null, true]) { const p = makePlan(); p.totalWeeks = value; assert.equal(has(validatePlan(p), 'totalWeeks'), true); }
-  for (const value of [0, 2, 8, 3.5, NaN, null, true]) { const p = makePlan(); p.frequency = value; assert.equal(has(validatePlan(p), 'frequency'), true); }
+  for (const value of [0, 2, 29, 3.5, NaN, null, true]) { const p = makePlan(); p.frequency = value; assert.equal(has(validatePlan(p), 'frequency'), true); }
 });
 test('never throws on malformed plan containers', () => {
   for (const value of [null, undefined, [], 3, '', {}, { schedule: [] }, { mesocycles: [null] }]) assert.doesNotThrow(() => validatePlan(value));
@@ -189,7 +189,7 @@ test('rejects unsafe classifications, wrong versions and invalid completion flag
   }
 });
 test('rejects malformed, missing, overfull or out-of-window weekly arrays', () => {
-  for (const replacement of [undefined, null, {}, 'bad', Array(8).fill(null)]) {
+  for (const replacement of [undefined, null, {}, 'bad', Array(29).fill(null)]) {
     const p = restorableDraft(); p.schedule[1] = replacement;
     assert.equal(isRestorablePlan(p, knownIds), false);
   }
@@ -201,7 +201,7 @@ test('preserves all non-frequency consistency checks during restoration', () => 
     p => { p.frequency = 2; },
     p => { p.mesocycles[0].weeks = 2; },
     p => { p.mesocycles[0].phase = 'Taper'; p.mesocycles[1].phase = 'Base'; },
-    p => { p.schedule[1][0].day = p.schedule[1][1].day; },
+    p => { p.schedule[1][0].time = '24:01'; },
     p => { p.schedule[1][0].sport = 'swim'; },
   ];
   for (const mutate of mutations) { const p = restorableDraft(); mutate(p); assert.equal(isRestorablePlan(p, knownIds), false); }
