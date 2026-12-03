@@ -1,4 +1,4 @@
-# Validação da versão 4.0.1
+# Validação da versão 4.1.0
 
 Verificação com Node.js 24.22.3 e PostgreSQL 17.12, em bancos exclusivos de teste e dados fictícios.
 
@@ -6,16 +6,28 @@ Verificação com Node.js 24.22.3 e PostgreSQL 17.12, em bancos exclusivos de te
 
 | Verificação | Resultado |
 |---|---|
-| Suíte completa com PostgreSQL real | **248 aprovados, nenhuma falha e nenhum ignorado.** |
-| Suíte padrão com banco em memória (`npm test`) | **245 aprovados, nenhuma falha e 2 ignorados**, de 247 reportados. Os dois casos são verificados no PostgreSQL real. |
-| Sintaxe JavaScript | 39 módulos de interface, servidor e testes verificados, sem erro. |
-| Compatibilidade das migrações | As migrações `001`, `002` e `003` permanecem inalteradas. As novas tabelas são criadas por `004_execution_feedback.sql`. |
+| Suíte completa com PostgreSQL real | **323 aprovados, nenhuma falha e nenhum ignorado.** |
+| Suíte padrão com banco em memória (`npm test`) | **319 aprovados, nenhuma falha e 2 ignorados**, de 321 reportados. Os dois casos são verificados no PostgreSQL real. |
+| Sintaxe JavaScript | 50 módulos de interface, servidor e testes verificados, sem erro. |
+| Compatibilidade das migrações | As migrações `001` a `004` permanecem inalteradas. A versão 4.1 acrescenta `005_session_adherence.sql` para associações automáticas e análises. |
 | Dependências | Nenhuma dependência acrescentada; versões das dependências existentes preservadas. |
-| Conferência visual em navegador real | Não concluída nesta entrega: o navegador remoto não conseguiu acessar o servidor local de teste. |
+| Conferência visual em navegador real | Não concluída nesta entrega: não há binário Chromium utilizável no executor; a tentativa de inicialização terminou antes de abrir a aplicação. |
 
 Os testes de interface exercitam renderização, permissões e tratamento de dados, mas não substituem a conferência visual e os cliques em navegadores reais. Não se deve interpretar esses resultados como teste completo de todos os fluxos no navegador.
 
 ## Cobertura acrescentada
+
+### Importação e análise automática
+
+- Arquivos TCX/GPX reais e JSON: limites, XML inválido/DTD, entidades, horários, distância acumulada, FC ausente, voltas e lacunas curtas/longas.
+- Integração TCX → análise: intervalos com pausa parada, corrida constante com os mesmos totais e prescrição por FC sem sensor disponível.
+- Concordância completa, intensidade deslocada, pausa omitida/excessiva, ordem e quantidade dos estímulos, dados contraditórios, intensidade desconhecida e impossibilidade de obter 100 por arredondamento.
+- Salvamento e análise na mesma transação, associação inequívoca ou explícita, preservação da escolha ao editar, exclusão seguida de reimportação e isolamento entre contas.
+- Resumo por semana/mês, sessões futuras excluídas, ausência distinta de zero, contagem única após republicação e referência à prescrição original analisada.
+- Dois uploads simultâneos no PostgreSQL real: análise persistida inclui ambas as atividades e o resumo conta a sessão uma vez.
+- Eventos de interface com adaptador DOM: importar, selecionar modalidade GPX, salvar, resolver candidaturas, manter proprietário após atualização, preservar FC/precisão ao editar, alternar semana/mês e abrir a publicação histórica.
+- Análises parciais identificadas mesmo com todos os canais agregados disponíveis; cores acompanhadas de valor e rótulo.
+
 
 ### Calendário e combinados
 
@@ -82,6 +94,6 @@ Mantenha `TEST_DATABASE_URL` definida. Se o banco de testes exigir TLS com certi
 
 O banco em memória não substitui PostgreSQL para concorrência transacional e possui limitações na representação de propriedades JSONB especiais. Esses cenários são verificados no banco real e identificados explicitamente nos testes.
 
-Não foram executados build Docker, deploy, testes de carga, DNS/HTTPS, entrega SMTP ou backup/restauração de uma instalação em produção. Não há sincronização com relógios nem notificações automáticas de comentários nesta entrega.
+Não foram executados build Docker, deploy, testes de carga, DNS/HTTPS, entrega SMTP ou backup/restauração de uma instalação em produção. Não há sincronização direta com relógios nem notificações automáticas de comentários nesta entrega. Arquivos TCX/GPX/JSON podem ser importados; arquivos FIT não são suportados.
 
-Antes da publicação em produção, execute os cenários de interface e as conferências operacionais do [guia de publicação](PUBLICACAO.md), incluindo sessões múltiplas, combinado, comparação, retorno e comentários em contas distintas. O [guia da versão 4](FLUXOS_V4.md) descreve o uso e os limites de migração.
+Antes da publicação em produção, execute os cenários de interface e as conferências operacionais do [guia de publicação](PUBLICACAO.md), incluindo sessões múltiplas, combinado, comparação, retorno e comentários em contas distintas. O [guia da versão 4](FLUXOS_V4.md) descreve o uso e os limites de migração; [FLUXOS_ADERENCIA.md](FLUXOS_ADERENCIA.md) apresenta a importação e análise da versão 4.1.

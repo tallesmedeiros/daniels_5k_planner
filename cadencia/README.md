@@ -1,10 +1,19 @@
-# Cadencia Studio — versão 4.0.1
+# Cadencia Studio — versão 4.1.0
 
 Aplicação de planejamento de treinos e acompanhamento de carga, com cadastro independente de atletas e treinadores, vínculo por código e dados armazenados em PostgreSQL. A interface, a API e o banco são preparados para hospedagem independente.
 
 Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendário, execução e comentários estão em [FLUXOS_V4.md](docs/FLUXOS_V4.md). Consulte [FLUXOS_V3.md](docs/FLUXOS_V3.md) para registro de atividades, TSS e gráficos de evolução; [FLUXOS_V2.md](docs/FLUXOS_V2.md) descreve cadastro, vínculo, calendário e biblioteca. As metodologias estão em [METODOLOGIA_APTIDAO.md](docs/METODOLOGIA_APTIDAO.md) e [METODOLOGIA_CARGA.md](docs/METODOLOGIA_CARGA.md).
 
-## Novidades da versão 4
+## Novidades da versão 4.1
+
+- Importação de atividades TCX/GPX/JSON, com séries temporais de ritmo e FC quando presentes.
+- Índice automático de aderência de 0 a 100, detalhamento por critérios e cobertura de dados; intervalos e recuperações confrontados em ordem.
+- Associação automática somente quando há uma sessão publicada compatível; seleção explícita em dias com várias candidatas.
+- Notas compartilhadas entre atleta e treinador e resumos semanais/mensais por atleta e por sessão.
+
+Consulte [FLUXOS_ADERENCIA.md](docs/FLUXOS_ADERENCIA.md) e [METODOLOGIA_ADERENCIA.md](docs/METODOLOGIA_ADERENCIA.md). O índice é uma regra explicável de concordância com a prescrição, não correlação estatística nem avaliação clínica.
+
+## Recursos da versão 4
 
 - Várias sessões por dia, com horário opcional, e treinos combinados com etapas ordenadas e transições. A inclusão pelo dia permite escolher diretamente a modalidade.
 - Prescrição de musculação e outras modalidades por duração e PSE/FC. O mínimo de publicação continua sendo três sessões de corrida/bicicleta por semana.
@@ -78,9 +87,9 @@ docker compose down
 
 O volume `cadencia_db` guarda o banco local. Não use `docker compose down -v` se precisar preservar esses dados.
 
-## Atualizar uma instalação das versões 1, 2 ou 3
+## Atualizar uma instalação anterior
 
-Faça um backup e conserve as variáveis de ambiente da instalação. Publique o código novo no mesmo serviço e execute as migrações com `npm run migrate` antes da nova versão iniciar. As migrações adicionais mantêm usuários, avaliações e planos existentes. A versão 4 acrescenta `004_execution_feedback.sql`, após as migrações anteriores. Não substitua nem reescreva migrações já aplicadas. A última publicação existente é recuperada; versões históricas já descartadas na v3 não podem ser reconstruídas. Consulte [FLUXOS_V4.md](docs/FLUXOS_V4.md).
+Faça um backup e conserve as variáveis de ambiente da instalação. Publique o código novo no mesmo serviço e execute as migrações com `npm run migrate` antes da nova versão iniciar. As migrações adicionais mantêm usuários, avaliações e planos existentes. A versão 4 acrescenta `004_execution_feedback.sql`; a versão 4.1 acrescenta `005_session_adherence.sql` para associação e análise automática, após as migrações anteriores. Não substitua nem reescreva migrações já aplicadas. A última publicação existente é recuperada; versões históricas já descartadas na v3 não podem ser reconstruídas. Consulte [FLUXOS_V4.md](docs/FLUXOS_V4.md).
 
 Na configuração Render fornecida, a etapa de migração já faz parte do deploy. Consulte o procedimento detalhado de atualização no [guia](docs/PUBLICACAO.md). Instalações vindas da versão 1 passam também a oferecer cadastro público de novas contas. Confira o isolamento entre treinadores, as atividades e as cargas históricas após atualizar.
 

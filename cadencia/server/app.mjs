@@ -8,6 +8,7 @@ import { normalizeDocument } from './validation.mjs';
 import { installV2, canPrescribe } from './v2.mjs';
 import { installV3 } from './v3.mjs';
 import { installV4 } from './v4.mjs';
+import { installV5 } from './v5.mjs';
 
 const COOKIE = 'cadencia_session';
 const dayMs = 86400000;
@@ -42,7 +43,7 @@ export async function createApp({ pool, config }) {
     if (!['GET','HEAD','OPTIONS'].includes(req.method) && req.headers.origin !== config.origin) return next(failure(403,'Origem da requisição não autorizada.'));
     next();
   });
-  app.use(express.json({limit:'512kb',strict:true}));
+  app.use(express.json({limit:'2mb',strict:true}));
 
   // Every limiter uses an atomic, persistent counter. Windows are intentionally
   // keyed by UTC epoch, so process restarts do not reset abuse protection.
@@ -107,8 +108,9 @@ export async function createApp({ pool, config }) {
   }
 
   const v2=installV2(app,{pool,config,library,authenticated,coach,csrf,limit,rateLimit,asyncRoute,startSession,identity});
-  installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,v2});
-  const v4=await installV4(app,{pool,library,authenticated,csrf,limit,asyncRoute});
+  const v5=installV5(app,{pool,authenticated,csrf,limit,asyncRoute,v2});
+  installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,v2,v5});
+  const v4=await installV4(app,{pool,library,authenticated,csrf,limit,asyncRoute,v5});
   app.get('/api/health',asyncRoute(async(_req,res)=>{await pool.query('SELECT 1');res.json({status:'ok'});}));
   app.get('/api/session',(req,res)=>res.json(req.user?identity(req.user,req.session.csrf_token):{user:null,smtpConfigured:!!mailer}));
   app.post('/api/auth/login',limit('login',50),asyncRoute(async(req,res)=>{
