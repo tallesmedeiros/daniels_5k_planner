@@ -1,8 +1,8 @@
 # 🏃‍♂️🚴 Cadencia — Studio de treinamento
 
-Este repositório contém o **Cadencia Studio 4.0.0**, site de planejamento e acompanhamento de treinos, e o gerador Python Daniels 5K Planner.
+Este repositório contém o **Cadencia Studio 4.0.1**, site de planejamento e acompanhamento de treinos, e o gerador Python Daniels 5K Planner.
 
-O **Cadencia Studio 3.0.0** é uma aplicação web para atletas e treinadores de corrida e ciclismo. Organize a preparação em semanas e mesociclos, personalize treinos por blocos, registre atividades realizadas e acompanhe **TSS, ATL, CTL e TSB** pelo navegador.
+O **Cadencia Studio 4.0.1** é uma aplicação web para atletas e treinadores de corrida e ciclismo. Organize a preparação em semanas e mesociclos, personalize treinos por blocos, registre atividades realizadas e acompanhe **TSS, ATL, CTL e TSB** pelo navegador.
 
 Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de planos de corrida para 5 km. Os dois componentes têm usos e instalações próprios.
 
@@ -32,7 +32,7 @@ Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de 
 
 - **Grupo próprio de atletas:** contas independentes e vínculo por código associado ao e-mail do atleta.
 - **Planejamento por semanas e mesociclos:** duração configurável, fases de preparação e ênfase por semana.
-- **Calendário semanal e mensal:** consulte os dias disponíveis para corrida e bicicleta ao organizar as sessões.
+- **Calendário semanal e mensal:** consulte a disponibilidade independente de corrida, bicicleta e força; inclua uma ou várias modalidades no mesmo dia.
 - **Biblioteca de treinos:** sessões leves, longas, tempo run/limiar, intervalados, fartleks e velocidade/repetições, com filtros por nível.
 - **Editor visual por blocos:** combine aquecimento, estímulos, recuperações e desaquecimento, usando tempo ou distância e orientações de execução.
 - **Prescrição de intensidade:** zonas, ritmo, percepção subjetiva de esforço (PSE), frequência cardíaca ou potência, conforme a modalidade.
@@ -43,7 +43,7 @@ Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de 
 
 - **Comece com ou sem treinador:** enquanto estiver sem vínculo, organize seus próprios planos e avaliações.
 - **Consulte seus treinos:** veja a versão publicada pelo treinador e as orientações de cada sessão.
-- **Informe sua disponibilidade:** mantenha os dias preferenciais de corrida e bicicleta atualizados.
+- **Informe sua disponibilidade:** marque corrida, bicicleta e força independentemente em cada dia; é possível selecionar várias modalidades juntas.
 - **Registre atividades realizadas:** corrida, ciclismo, musculação e outras modalidades, mesmo sem um plano cadastrado.
 - **Acompanhe sua carga:** gráficos interativos e tabelas mostram o histórico e a projeção de um plano futuro.
 - **Reutilize sessões:** sem treinador, salve e reutilize modelos na sua biblioteca particular. Após o vínculo, essa biblioteca é gerida pelo treinador.
@@ -63,8 +63,9 @@ Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de 
 | Perfis | Atleta e treinador. `ADMIN_*` cria o treinador inicial; não há painel administrativo separado. |
 | Plano web | De **2 a 52 semanas**. |
 | Publicação | Exige pelo menos **3 sessões por semana**, somando corrida e bicicleta. Rascunhos podem estar incompletos. |
-| Calendário | Corrida e bicicleta, com **uma sessão por dia**. |
+| Calendário | **Várias sessões por dia**, combinados e prescrição de corrida, bicicleta, força e outras atividades. |
 | Atividades realizadas | Corrida, ciclismo, musculação e outras modalidades. |
+| Disponibilidade | Corrida, bicicleta e força independentes por dia; marcar duas modalidades permite prescrever uma delas ou ambas. |
 | Reavaliação | Prazo inicial de **84 dias**, configurável por métrica. |
 | Dispositivos e plataformas | Garmin, Polar, Strava e Intervals.icu ainda não integrados. O registro de atividades é manual. |
 | Geração na interface | Planejamento pela biblioteca e pelo editor. O gerador Python não está integrado à interface. |

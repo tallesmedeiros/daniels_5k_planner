@@ -173,7 +173,7 @@ test(`Cadastro, vínculo, aptidão e biblioteca v2 (${mode})`, async t => {
   });
 
   await t.test('disponibilidade pertence ao atleta e só o treinador vinculado pode consultá-la', async()=>{
-    const availability={run:[2,4,6],bike:[1,3,5]};
+    const availability={run:[2,4,6],bike:[1,3,5],strength:[2,5]};
     success(await send(athlete,'put','/api/profile',{level:'intermediate',availability,notes:'Preferência de dias do aluno.'}));
     const own=await profile(athlete,athlete.user.id), visible=await profile(owner,athlete.user.id);
     assert.deepEqual(own.profile.availability,availability);
@@ -182,13 +182,57 @@ test(`Cadastro, vínculo, aptidão e biblioteca v2 (${mode})`, async t => {
     rejected(await otherCoach.client.get(`/api/athletes/${athlete.user.id}/profile`),[403,404]);
     rejected(await stranger.client.get(`/api/athletes/${athlete.user.id}/profile`),[403,404]);
     rejected(await send(athlete,'put','/api/profile',{availability:{run:[0,8],bike:[1]},level:'intermediate'}),[400,422]);
-    const coachAttempt=await send(owner,'put',`/api/athletes/${athlete.user.id}/profile`,{availability:{run:[7],bike:[7]},level:'advanced'});
+    const coachAttempt=await send(owner,'put',`/api/athletes/${athlete.user.id}/profile`,{availability:{run:[7],bike:[7],strength:[7]},level:'advanced'});
     if(![200,201].includes(coachAttempt.status))rejected(coachAttempt,[400,422]);
     assert.deepEqual((await profile(owner,athlete.user.id)).profile.availability,availability);
+    rejected(await send(owner,'put','/api/profile',{availability:{run:[],bike:[],strength:[7]}}),[403]);
+    assert.deepEqual((await profile(athlete,athlete.user.id)).profile.availability,availability);
     const hijack=await send(athlete,'put','/api/profile',{role:'coach',coachId:otherCoach.user.id,runBasis:'CS'});
     if(![200,201].includes(hijack.status))rejected(hijack,[400,422]);
     assert.equal((await athlete.client.get('/api/session')).body.user.role,'athlete');
     assert.equal((await profile(athlete,athlete.user.id)).profile.coachId,owner.user.id);
+  });
+
+  await t.test('corrida, ciclismo e força podem compartilhar o dia e a força tem disponibilidade independente', async()=>{
+    const saved=success(await send(solo,'put','/api/profile',{availability:{run:[4,2],bike:[6,2],strength:[7,4,2]}}));
+    const expected={run:[2,4],bike:[2,6],strength:[2,4,7]};
+    assert.deepEqual(saved.profile.availability,expected);
+    assert.deepEqual((await profile(solo,solo.user.id)).profile.availability,expected);
+    const strengthOnly={run:[],bike:[],strength:[1,5]};
+    success(await send(solo,'put','/api/profile',{availability:strengthOnly}));
+    assert.deepEqual((await profile(solo,solo.user.id)).profile.availability,strengthOnly);
+  });
+
+  await t.test('clientes antigos preservam força informada e a ausência permanece desconhecida até ser preenchida', async()=>{
+    const legacy={run:[2,4],bike:[1,5]};
+    success(await send(solo,'put','/api/profile',{availability:null}));
+    assert.equal((await profile(solo,solo.user.id)).profile.availability,null);
+    success(await send(solo,'put','/api/profile',{availability:legacy}));
+    let saved=(await profile(solo,solo.user.id)).profile.availability;
+    assert.deepEqual(saved,legacy);
+    assert.equal(Object.hasOwn(saved,'strength'),false,'Omissão não equivale a nenhum dia disponível.');
+    success(await send(solo,'put','/api/profile',{availability:{...legacy,strength:[3,7]}}));
+    const updatedLegacy={run:[6],bike:[]};
+    success(await send(solo,'put','/api/profile',{availability:updatedLegacy}));
+    assert.deepEqual((await profile(solo,solo.user.id)).profile.availability,{...updatedLegacy,strength:[3,7]});
+    success(await send(solo,'put','/api/profile',{availability:{...legacy,strength:[]}}));
+    success(await send(solo,'put','/api/profile',{availability:updatedLegacy}));
+    assert.deepEqual((await profile(solo,solo.user.id)).profile.availability,{...updatedLegacy,strength:[]});
+    success(await send(solo,'put','/api/profile',{availability:null}));
+    assert.equal((await profile(solo,solo.user.id)).profile.availability,null);
+    success(await send(solo,'put','/api/profile',{availability:legacy}));
+    saved=(await profile(solo,solo.user.id)).profile.availability;
+    assert.deepEqual(saved,legacy,'Limpar tudo também remove a preferência de força anteriormente informada.');
+    assert.equal(Object.hasOwn(saved,'strength'),false);
+  });
+
+  await t.test('disponibilidade de força rejeita tipos, duplicatas e dias inválidos sem alterar dados salvos', async()=>{
+    const availability={run:[1],bike:[1],strength:[1,3,7]};
+    success(await send(solo,'put','/api/profile',{availability}));
+    for(const strength of [null,'terça',3,true,{},[1,1],[0],[8],[-1],[1.5],['2'],[true],[null],[1,2,3,4,5,6,7,8]]){
+      rejected(await send(solo,'put','/api/profile',{availability:{run:[],bike:[],strength}}),[422]);
+    }
+    assert.deepEqual((await profile(solo,solo.user.id)).profile.availability,availability);
   });
 
   await t.test('avaliações são calculadas no servidor e mudanças manuais exigem justificativa', async()=>{
@@ -221,7 +265,7 @@ test(`Cadastro, vínculo, aptidão e biblioteca v2 (${mode})`, async t => {
     ]) rejected(await send(athlete,'put','/api/profile',payload),[400,422]);
     rejected(await send(owner,'put',`/api/athletes/${athlete.user.id}/profile`,{reviewDays:{FTP:999999}}),[400,422]);
     const restored=await profile(owner,athlete.user.id);
-    assert.deepEqual(restored.profile.availability,{run:[2,4,6],bike:[1,3,5]});
+    assert.deepEqual(restored.profile.availability,{run:[2,4,6],bike:[1,3,5],strength:[2,5]});
     assert.equal(restored.profile.level,'intermediate');
   });
 

@@ -1,4 +1,4 @@
-# Cadencia Studio — versão 4
+# Cadencia Studio — versão 4.0.1
 
 Aplicação de planejamento de treinos e acompanhamento de carga, com cadastro independente de atletas e treinadores, vínculo por código e dados armazenados em PostgreSQL. A interface, a API e o banco são preparados para hospedagem independente.
 
@@ -6,7 +6,7 @@ Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendá
 
 ## Novidades da versão 4
 
-- Várias sessões por dia, com horário opcional, e treinos combinados com etapas ordenadas e transições.
+- Várias sessões por dia, com horário opcional, e treinos combinados com etapas ordenadas e transições. A inclusão pelo dia permite escolher diretamente a modalidade.
 - Prescrição de musculação e outras modalidades por duração e PSE/FC. O mínimo de publicação continua sendo três sessões de corrida/bicicleta por semana.
 - Comparação entre treino publicado e atividades realizadas, com duração, distância, intensidade e carga; estados concluído, parcial, substituído, não realizado e ainda não informado.
 - Retorno exclusivo do atleta com PSE, desconforto, dificuldade, cumprimento do objetivo e observações.
@@ -19,7 +19,7 @@ Consulte o [guia da versão 4](docs/FLUXOS_V4.md) para uso, permissões, limites
 
 - Cadastro de atleta ou treinador com e-mail e senha. O atleta pode começar sem treinador e vincular uma conta depois.
 - Código pessoal de vínculo, gerado pelo treinador para o e-mail do atleta, com validade de sete dias e uso único.
-- Calendário semanal e mensal com disponibilidade de corrida e bicicleta informada pelo atleta e período de preparação definido por semana.
+- Calendário semanal e mensal com disponibilidade independente de corrida, bicicleta e força, informada pelo atleta, e período de preparação definido por semana. Uma preferência não impede acrescentar outra sessão no mesmo dia.
 - Biblioteca organizada por tipo de treino, com rótulos de nível e indicação da origem da classificação.
 - Editor de múltiplos blocos para personalizar sessões contínuas e intervaladas, incluindo aquecimento, estímulos, recuperações e desaquecimento.
 - Biblioteca particular de sessões do atleta, separada da biblioteca geral.

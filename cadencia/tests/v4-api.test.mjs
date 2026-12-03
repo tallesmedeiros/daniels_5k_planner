@@ -95,6 +95,44 @@ test('Acompanhamento, publicação imutável e comentários ('+(realPostgres?'Po
   const payload=(extra={})=>({publicationVersion:publishedVersion,version:0,status:'completed',reason:'',activityIds:[],...extra});
   const currentExecution=async(actor=athlete,target=plan,id=sessionId,version=publishedVersion)=>(await report(actor,target,version)).sessions.find(s=>s.id===id).execution;
 
+  await t.test('disponibilidade conjunta permite corrida, bicicleta ou ambas e força sem substituir sessões',async()=>{
+    const availability={run:[1,3,5],bike:[1,3,5],strength:[1]};
+    ok(await send(athlete,'put','/api/profile',{availability}));
+    const readProfile=()=>owner.client.get('/api/athletes/'+athlete.user.id+'/profile');
+    assert.deepEqual(ok(await readProfile()).profile.availability,availability);
+    const monday=day(-14-((new Date(TODAY+'T12:00:00Z').getUTCDay()+6)%7));
+    const slot=(sport,weekday)=>({id:randomUUID(),day:weekday,sport,classification:'E',custom:{
+      name:'Sessão independente de '+sport,sport,classification:'E',notes:'',
+      blocks:[{stage:'main',kind:'continuous',work:{value:30,unit:'min'},prescription:'rpe',intensity:{rpe:4}}],
+    }});
+    for(const initialSport of ['run','bike']){
+      const document=planDocument(monday);
+      document.schedule=Object.fromEntries([1,2].map(week=>[week,[slot(initialSport,1),slot('run',3),slot('bike',5)]]));
+      let target=await createPlan(owner,athlete,document,false);
+      const originalIds=Object.values(target.document.schedule).flat().map(s=>s.id);
+      target=ok(await send(owner,'post','/api/plans/'+target.id+'/publish',{version:target.version})).plan;
+      const only=ok(await athlete.client.get('/api/plans/'+target.id)).plan;
+      assert.deepEqual(only.document.schedule[1].filter(s=>s.day===1).map(s=>s.sport),[initialSport]);
+      const firstVersion=target.publishedVersion;
+      for(const nextSport of [initialSport==='run'?'bike':'run','strength']){
+        const changed=clone(target.document);
+        for(const sessions of Object.values(changed.schedule))sessions.push(slot(nextSport,1));
+        target=ok(await send(owner,'put','/api/plans/'+target.id,{version:target.version,document:changed})).plan;
+      }
+      target=ok(await send(owner,'post','/api/plans/'+target.id+'/publish',{version:target.version})).plan;
+      const visible=ok(await athlete.client.get('/api/plans/'+target.id)).plan;
+      for(const sessions of Object.values(visible.document.schedule)){
+        assert.deepEqual(sessions.filter(s=>s.day===1).map(s=>s.sport).sort(),['bike','run','strength']);
+        assert.equal(new Set(sessions.map(s=>s.id)).size,sessions.length);
+      }
+      const finalIds=Object.values(visible.document.schedule).flat().map(s=>s.id);
+      assert.ok(originalIds.every(id=>finalIds.includes(id)),'Adicionar outra modalidade deve conservar as sessões anteriores.');
+      assert.equal((await report(athlete,target)).sessions.length,10);
+      assert.equal((await report(athlete,target,firstVersion)).sessions.length,6);
+      assert.deepEqual(ok(await readProfile()).profile.availability,availability,'Prescrever não consome nem altera a disponibilidade.');
+    }
+  });
+
   await t.test('exibe somente publicação com ausência de execução distinta de falta',async()=>{
     const result=await report(athlete,plan);
     assert.equal(result.planId,plan.id);assert.equal(result.athleteId,athlete.user.id);

@@ -211,7 +211,7 @@ O modo de produção exige HTTPS. O cookie de sessão não será usado em HTTP; 
 3. O treinador entra na própria conta e informa o nome e o e-mail do atleta para gerar o código de vínculo.
 4. O treinador copia o código e o entrega diretamente ao atleta correspondente. A geração não envia e-mail ou mensagem automaticamente.
 5. O atleta entra na conta cadastrada com o mesmo e-mail e insere o código. O código vale por sete dias e pode ser usado apenas uma vez.
-6. Após a conexão, o atleta preenche o perfil e os dias disponíveis para corrida e bicicleta.
+6. Após a conexão, o atleta preenche o perfil e os dias disponíveis para corrida, bicicleta e força. Pode marcar várias modalidades no mesmo dia; o treinador pode prescrever uma delas ou várias em sessões independentes.
 7. O treinador atualiza sua lista, abre o perfil do atleta e registra as avaliações de aptidão. Para os novos cálculos de carga, informe LTP para ritmo de corrida, LTHR para frequência cardíaca e FTP para ciclismo, conforme as modalidades utilizadas.
 8. O treinador cria um planejamento e alterna o calendário entre semana e mês. As disponibilidades aparecem indicadas por cor e texto.
 9. Em cada semana, escolhe o período de preparação. Na biblioteca, escolhe o tipo de treino e consulta as sessões e seus rótulos de nível.
@@ -319,7 +319,7 @@ Faça a verificação com dados de teste e duas contas de atleta diferentes.
 | Edição pelo atleta vinculado | Tentativas de alterar planos de prescrição do treinador são recusadas no servidor. |
 | Atleta sem treinador | Consegue organizar seus próprios planos, sem acessar contas alheias. |
 | Código de vínculo | Só a conta com o e-mail destinatário aceita o código; uso repetido ou expirado é recusado. |
-| Disponibilidade | Alterações do atleta aparecem para seu treinador, separadas por corrida e bicicleta. |
+| Disponibilidade | Alterações do atleta aparecem para seu treinador, separadas por corrida, bicicleta e força. Marque as três no mesmo dia e confirme que é possível adicionar sessões de modalidades diferentes sem substituir as anteriores. |
 | Avaliações | Nova avaliação preserva o histórico e atualiza a referência atual conforme a data da avaliação. |
 | Biblioteca particular | Sessões salvas para um atleta não aparecem na conta de outro. |
 | Carga publicada | Atualizar a aptidão não muda a estimativa congelada na última publicação; o método anterior continua identificado nas publicações antigas. |

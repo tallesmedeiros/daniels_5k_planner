@@ -4,7 +4,18 @@ A versão 4 acrescenta várias sessões por dia, treinos combinados, comparaçã
 
 ## 1. Organizar várias sessões no mesmo dia
 
-No calendário semanal ou mensal, adicione sessões ao dia escolhido. Cada sessão conserva um identificador próprio, modalidade, blocos, orientações e carga. O horário é opcional e representa o horário local informado pelo treinador. A interface organiza as sessões do dia e permite selecioná-las individualmente.
+Em **Meu perfil → Minha disponibilidade**, o atleta pode marcar **Corrida**, **Bicicleta** e **Força** de forma independente em cada dia. Se a disponibilidade de força ainda não foi definida, ative **Informar também minha disponibilidade de força / musculação** para preencher essa coluna. Selecionar duas modalidades significa que ambas estão disponíveis; não obriga a realizar as duas e não reserva o dia para uma única sessão.
+
+| Disponibilidade informada | Possibilidades de prescrição no mesmo dia |
+|---|---|
+| Corrida e bicicleta | Somente corrida, somente bicicleta ou uma sessão de cada. |
+| Corrida e força | Corrida, força ou ambas em sessões independentes. |
+| Corrida, bicicleta e força | Uma, duas ou as três modalidades, conforme a decisão do treinador. |
+| Somente força | Sessão de força; esse treino não substitui o mínimo semanal de corrida/bicicleta. |
+
+As preferências são informativas e permanecem disponíveis depois de adicionar um treino. Elas não criam um limite de uma sessão por dia nem movem automaticamente os treinos existentes. Perfis antigos sem o campo de força mostram essa preferência como **não informada**, até o atleta defini-la.
+
+No calendário semanal ou mensal, use **Adicionar sessão** no dia escolhido e escolha a modalidade. Para corrida, a biblioteca continua disponível; bicicleta e força também podem ser montadas diretamente no editor. Repita a inclusão para acrescentar outra modalidade ao mesmo dia. Cada sessão conserva um identificador próprio, modalidade, blocos, orientações e carga. A nova sessão não substitui a anterior. O horário é opcional e representa o horário local informado pelo treinador. A interface organiza as sessões do dia e permite selecioná-las individualmente.
 
 A frequência semanal pode ser configurada de 3 a 28 sessões de corrida/bicicleta. O limite total é de 28 sessões por semana, incluindo outras modalidades. É um limite operacional do software, não uma recomendação de treinamento. Os planos antigos com uma sessão por dia continuam válidos.
 
@@ -104,6 +115,8 @@ As mensagens são acrescentadas ao histórico; não há edição ou exclusão de
 Alterações concorrentes de execução são rejeitadas com conflito de versão. O usuário deve recarregar e revisar antes de salvar novamente. A associação de atividades é protegida por transação e unicidade no banco.
 
 ## 9. Atualizar uma instalação existente
+
+A versão **4.0.1** acrescenta disponibilidade de força e simplifica a inclusão de sessões por modalidade. Essa correção utiliza o perfil JSON existente, sem nova migração. Clientes antigos que enviam apenas corrida/bicicleta preservam uma disponibilidade de força já salva; enviar `availability: null` continua limpando explicitamente todas as preferências.
 
 Faça backup do PostgreSQL e publique o código novo preservando as variáveis e o volume de dados. Execute as migrações pelo procedimento habitual. A migração **`004_execution_feedback.sql`** adiciona as novas tabelas sem reescrever as migrações anteriores.
 

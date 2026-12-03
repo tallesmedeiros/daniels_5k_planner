@@ -1,4 +1,4 @@
-# Validação da versão 4.0.0
+# Validação da versão 4.0.1
 
 Verificação com Node.js 24.22.3 e PostgreSQL 17.12, em bancos exclusivos de teste e dados fictícios.
 
@@ -6,9 +6,9 @@ Verificação com Node.js 24.22.3 e PostgreSQL 17.12, em bancos exclusivos de te
 
 | Verificação | Resultado |
 |---|---|
-| Suíte completa com PostgreSQL real | **230 aprovados, nenhuma falha e nenhum ignorado.** |
-| Suíte padrão com banco em memória (`npm test`) | **227 aprovados, nenhuma falha e 2 ignorados**, de 229 reportados. Os dois casos são verificados no PostgreSQL real. |
-| Sintaxe JavaScript | 35 módulos de interface, servidor e testes verificados, sem erro. |
+| Suíte completa com PostgreSQL real | **248 aprovados, nenhuma falha e nenhum ignorado.** |
+| Suíte padrão com banco em memória (`npm test`) | **245 aprovados, nenhuma falha e 2 ignorados**, de 247 reportados. Os dois casos são verificados no PostgreSQL real. |
+| Sintaxe JavaScript | 39 módulos de interface, servidor e testes verificados, sem erro. |
 | Compatibilidade das migrações | As migrações `001`, `002` e `003` permanecem inalteradas. As novas tabelas são criadas por `004_execution_feedback.sql`. |
 | Dependências | Nenhuma dependência acrescentada; versões das dependências existentes preservadas. |
 | Conferência visual em navegador real | Não concluída nesta entrega: o navegador remoto não conseguiu acessar o servidor local de teste. |
@@ -18,6 +18,10 @@ Os testes de interface exercitam renderização, permissões e tratamento de dad
 ## Cobertura acrescentada
 
 ### Calendário e combinados
+
+- Disponibilidade independente de corrida, bicicleta e força no mesmo dia, inclusive somente força e perfis antigos que ainda não informaram essa modalidade.
+- Fluxo integrado de salvar preferências, publicar somente corrida ou somente bicicleta e acrescentar a outra modalidade e força, preservando sessões e publicações anteriores.
+- Eventos dos controles de inclusão semanal/mensal executados com um adaptador DOM de teste: escolha de modalidade, preservação do dia/semana, passagem pela biblioteca e exibição das sessões acumuladas. Essa verificação não é um teste visual em navegador.
 
 - Várias sessões no mesmo dia, horário opcional e preservação dos planos antigos.
 - Combinados com duas a dez etapas, ordem consistente, transições válidas e confinamento à mesma semana e dia.
