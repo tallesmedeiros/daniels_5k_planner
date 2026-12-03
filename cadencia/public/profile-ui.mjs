@@ -3,6 +3,7 @@ const METRICS = ['LTP', 'LTHR', 'VDOT', 'FTP', 'CP', 'CS'];
 const LABELS = { LTP: 'Ritmo de limiar · corrida', LTHR: 'FC de limiar · corrida e outros', VDOT: 'VDOT · corrida', FTP: 'FTP · ciclismo', CP: 'Potência crítica · ciclismo', CS: 'Velocidade crítica · corrida' };
 const UNITS = { LTP: 's/km', LTHR: 'bpm', VDOT: '', FTP: 'W', CP: 'W', CS: 'm/s' };
 const DAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+const AVAILABILITY_SPORTS = { run: 'Corrida', bike: 'Bicicleta', strength: 'Força / musculação' };
 const LEVELS = { beginner: 'Iniciante', intermediate: 'Intermediário', advanced: 'Avançado' };
 const METHOD_LABELS = { manual: 'Ajuste manual', race: 'Resultado de corrida', critical: 'Modelo de esforços', ftp20: 'Potência média de 20 minutos' };
 const METHODS = { LTP: ['manual'], LTHR: ['manual'], VDOT: ['race', 'manual'], FTP: ['ftp20', 'manual'], CP: ['critical', 'manual'], CS: ['critical', 'manual'] };
@@ -56,16 +57,47 @@ function metricCard(metric, data, canManageFitness) {
 }
 
 function availabilityTable(availability, editable) {
-  return `<div class="profile-table-wrap"><table class="availability-table"><caption>Dias disponíveis por modalidade</caption><thead><tr><th scope="col">Dia</th><th scope="col">Corrida</th><th scope="col">Bicicleta</th></tr></thead><tbody>${DAYS.map((day, index) => `<tr><th scope="row">${day}</th>${['run', 'bike'].map(sport => {
+  return `<div class="profile-table-wrap"><table class="availability-table"><caption>Dias disponíveis por modalidade</caption><thead><tr><th scope="col">Dia</th>${Object.values(AVAILABILITY_SPORTS).map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${DAYS.map((day, index) => `<tr><th scope="row">${day}</th>${Object.keys(AVAILABILITY_SPORTS).map(sport => {
+    const informed = Array.isArray(availability?.[sport]);
     const available = availability?.[sport]?.includes(index + 1) === true;
-    return `<td>${editable ? `<label class="availability-check"><input type="checkbox" name="${sport}Days" value="${index + 1}" ${available ? 'checked' : ''}><span class="visually-hidden">${day} disponível para ${sport === 'run' ? 'corrida' : 'bicicleta'}</span></label>` : `<span class="availability-label ${available ? 'available' : ''}">${availability === null ? 'Não informado' : available ? 'Disponível' : 'Indisponível'}</span>`}</td>`;
+    return `<td>${editable ? `<label class="availability-check"><input type="checkbox" name="${sport}Days" value="${index + 1}" ${available ? 'checked' : ''}><span class="visually-hidden">${day} disponível para ${AVAILABILITY_SPORTS[sport].toLowerCase()}</span></label>` : `<span class="availability-label ${available ? 'available' : ''}">${!informed ? 'Não informado' : available ? 'Disponível' : 'Não indicado'}</span>`}</td>`;
   }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 function renderPreferences(profile, editable) {
-  if (!editable) return `<section class="profile-section"><h3>Preferências do atleta</h3><p class="subtle">Nível informado: ${esc(LEVELS[profile.level] || 'Não informado')}. As preferências são atualizadas pelo próprio atleta.</p>${availabilityTable(profile.availability ?? null, false)}${profile.notes ? `<p class="profile-notes">${esc(profile.notes)}</p>` : ''}</section>`;
+  if (!editable) return `<section class="profile-section"><h3>Preferências do atleta</h3><p class="subtle">Nível informado: ${esc(LEVELS[profile.level] || 'Não informado')}. As preferências são atualizadas pelo próprio atleta. Várias modalidades podem estar disponíveis no mesmo dia; cada uma pode receber sessões independentes. As preferências orientam o planejamento, sem impedir agendamentos.</p>${availabilityTable(profile.availability ?? null, false)}${profile.notes ? `<p class="profile-notes">${esc(profile.notes)}</p>` : ''}</section>`;
   const specified = profile.availability != null;
-  return `<section class="profile-section"><h3>Minha disponibilidade</h3><p class="subtle">Esses dias ficam visíveis no calendário do treinador. Alterar preferências não move os treinos já agendados.</p><form id="profile-preferences"><div class="profile-inline-fields">${select('Nível de experiência', 'level', profile.level || 'beginner', Object.entries(LEVELS))}</div><label class="check-label"><input type="checkbox" name="availabilitySpecified" ${specified ? 'checked' : ''}><span>Informar meus dias disponíveis</span></label>${availabilityTable(profile.availability ?? null, true)}<p class="subtle profile-hint">Marque os dias em que pode treinar cada modalidade. Deixe a opção acima desmarcada se ainda não definiu sua disponibilidade.</p>${textArea('Observações sobre a disponibilidade', 'notes', profile.notes || '', 'Exemplo: disponível após as 18h; sábado pela manhã.')}<div class="profile-form-actions"><button type="submit" class="btn primary">Salvar preferências</button><span class="profile-form-feedback" role="status"></span></div></form></section>`;
+  const strengthInformed = Array.isArray(profile.availability?.strength);
+  const strengthControl = strengthInformed
+    ? '<input type="hidden" name="strengthSpecified" value="true"><p class="subtle profile-hint">Disponibilidade de musculação informada. Para indicar nenhum dia, desmarque todos os dias dessa coluna.</p>'
+    : '<label class="check-label profile-strength-toggle"><input type="checkbox" name="strengthSpecified"><span>Informar também minha disponibilidade de força / musculação</span></label><p class="subtle profile-hint">Musculação ainda não informada. Marque a opção acima para preencher a coluna; nenhum dia marcado passa a indicar que você não tem disponibilidade para essa modalidade.</p>';
+  return `<section class="profile-section"><h3>Minha disponibilidade</h3><p class="subtle">Esses dias ficam visíveis no calendário do treinador. Você pode marcar corrida, bicicleta e musculação no mesmo dia: são preferências independentes para planejar uma ou mais sessões. Alterar preferências não move nem bloqueia treinos.</p><form id="profile-preferences"><div class="profile-inline-fields">${select('Nível de experiência', 'level', profile.level || 'beginner', Object.entries(LEVELS))}</div><label class="check-label"><input type="checkbox" name="availabilitySpecified" ${specified ? 'checked' : ''}><span>Informar meus dias disponíveis</span></label>${strengthControl}${availabilityTable(profile.availability ?? null, true)}<p class="subtle profile-hint">Marque todas as modalidades e dias em que pode treinar. Desmarcar a opção “Informar meus dias disponíveis” remove toda a disponibilidade informada.</p>${textArea('Observações sobre a disponibilidade', 'notes', profile.notes || '', 'Exemplo: disponível após as 18h; sábado pela manhã.')}<div class="profile-form-actions"><button type="submit" class="btn primary">Salvar preferências</button><span class="profile-form-feedback" role="status"></span></div></form></section>`;
+}
+
+/** Omitting strength preserves a legacy unknown value; an empty array is explicit. */
+export function profilePreferencesPayload(form) {
+  const availability = form.has('availabilitySpecified') ? {
+    run: form.getAll('runDays').map(Number),
+    bike: form.getAll('bikeDays').map(Number),
+    ...(form.has('strengthSpecified') ? { strength: form.getAll('strengthDays').map(Number) } : {}),
+  } : null;
+  return { level: form.get('level'), notes: form.get('notes') || '', availability };
+}
+
+/** Availability is informational; controls only distinguish omitted from explicit days. */
+export function bindAvailabilityControls(preferences) {
+  const availabilityToggle = preferences.elements.availabilitySpecified;
+  const strengthToggle = preferences.elements.strengthSpecified;
+  const updateAvailability = () => {
+    strengthToggle.disabled = !availabilityToggle.checked;
+    const strengthSpecified = strengthToggle.type === 'hidden' || strengthToggle.checked;
+    preferences.querySelectorAll('[name="runDays"],[name="bikeDays"],[name="strengthDays"]').forEach(input => {
+      input.disabled = !availabilityToggle.checked || (input.name === 'strengthDays' && !strengthSpecified);
+    });
+  };
+  availabilityToggle.addEventListener('change', updateAvailability);
+  strengthToggle.addEventListener('change', updateAvailability);
+  updateAvailability();
 }
 
 function renderSettings(profile) {
@@ -170,15 +202,12 @@ export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged
     node.querySelectorAll('[data-profile-action="assess"]').forEach(button => button.addEventListener('click', () => openAssessment(context.athleteId, button.dataset.metric)));
     const preferences = node.querySelector('#profile-preferences');
     if (preferences) {
-      const availabilityToggle = preferences.elements.availabilitySpecified;
-      const updateAvailability = () => preferences.querySelectorAll('[name="runDays"],[name="bikeDays"]').forEach(input => { input.disabled = !availabilityToggle.checked; });
-      availabilityToggle.addEventListener('change', updateAvailability);
-      updateAvailability();
+      bindAvailabilityControls(preferences);
       preferences.addEventListener('submit', event => {
         event.preventDefault();
         if (!preferences.reportValidity()) return;
         const form = new FormData(preferences);
-        const body = { level: form.get('level'), notes: form.get('notes') || '', availability: form.has('availabilitySpecified') ? { run: form.getAll('runDays').map(Number), bike: form.getAll('bikeDays').map(Number) } : null };
+        const body = profilePreferencesPayload(form);
         execute(() => api('/api/profile', { method: 'PUT', body }), async () => {
           await notifyChange(context.athleteId);
           context.data = await fetchProfile(context.athleteId);

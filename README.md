@@ -1,8 +1,8 @@
 # 🏃‍♂️🚴 Cadencia — Studio de treinamento
 
-**Planeje sessões, acompanhe seus atletas e visualize a evolução da carga de treinamento em um só lugar.**
+Este repositório contém o **Cadencia Studio 4.0.1**, site de planejamento e acompanhamento de treinos, e o gerador Python Daniels 5K Planner.
 
-O **Cadencia Studio 3.0.0** é uma aplicação web para atletas e treinadores de corrida e ciclismo. Organize a preparação em semanas e mesociclos, personalize treinos por blocos, registre atividades realizadas e acompanhe **TSS, ATL, CTL e TSB** pelo navegador.
+O **Cadencia Studio 4.0.1** é uma aplicação web para atletas e treinadores de corrida e ciclismo. Organize a preparação em semanas e mesociclos, personalize treinos por blocos, registre atividades realizadas e acompanhe **TSS, ATL, CTL e TSB** pelo navegador.
 
 Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de planos de corrida para 5 km. Os dois componentes têm usos e instalações próprios.
 
@@ -32,7 +32,7 @@ Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de 
 
 - **Grupo próprio de atletas:** contas independentes e vínculo por código associado ao e-mail do atleta.
 - **Planejamento por semanas e mesociclos:** duração configurável, fases de preparação e ênfase por semana.
-- **Calendário semanal e mensal:** consulte os dias disponíveis para corrida e bicicleta ao organizar as sessões.
+- **Calendário semanal e mensal:** consulte a disponibilidade independente de corrida, bicicleta e força; inclua uma ou várias modalidades no mesmo dia.
 - **Biblioteca de treinos:** sessões leves, longas, tempo run/limiar, intervalados, fartleks e velocidade/repetições, com filtros por nível.
 - **Editor visual por blocos:** combine aquecimento, estímulos, recuperações e desaquecimento, usando tempo ou distância e orientações de execução.
 - **Prescrição de intensidade:** zonas, ritmo, percepção subjetiva de esforço (PSE), frequência cardíaca ou potência, conforme a modalidade.
@@ -43,7 +43,7 @@ Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de 
 
 - **Comece com ou sem treinador:** enquanto estiver sem vínculo, organize seus próprios planos e avaliações.
 - **Consulte seus treinos:** veja a versão publicada pelo treinador e as orientações de cada sessão.
-- **Informe sua disponibilidade:** mantenha os dias preferenciais de corrida e bicicleta atualizados.
+- **Informe sua disponibilidade:** marque corrida, bicicleta e força independentemente em cada dia; é possível selecionar várias modalidades juntas.
 - **Registre atividades realizadas:** corrida, ciclismo, musculação e outras modalidades, mesmo sem um plano cadastrado.
 - **Acompanhe sua carga:** gráficos interativos e tabelas mostram o histórico e a projeção de um plano futuro.
 - **Reutilize sessões:** sem treinador, salve e reutilize modelos na sua biblioteca particular. Após o vínculo, essa biblioteca é gerida pelo treinador.
@@ -63,8 +63,9 @@ Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de 
 | Perfis | Atleta e treinador. `ADMIN_*` cria o treinador inicial; não há painel administrativo separado. |
 | Plano web | De **2 a 52 semanas**. |
 | Publicação | Exige pelo menos **3 sessões por semana**, somando corrida e bicicleta. Rascunhos podem estar incompletos. |
-| Calendário | Corrida e bicicleta, com **uma sessão por dia**. |
+| Calendário | **Várias sessões por dia**, combinados e prescrição de corrida, bicicleta, força e outras atividades. |
 | Atividades realizadas | Corrida, ciclismo, musculação e outras modalidades. |
+| Disponibilidade | Corrida, bicicleta e força independentes por dia; marcar duas modalidades permite prescrever uma delas ou ambas. |
 | Reavaliação | Prazo inicial de **84 dias**, configurável por métrica. |
 | Dispositivos e plataformas | Garmin, Polar, Strava e Intervals.icu ainda não integrados. O registro de atividades é manual. |
 | Geração na interface | Planejamento pela biblioteca e pelo editor. O gerador Python não está integrado à interface. |
@@ -135,7 +136,13 @@ Sem dados suficientes, a carga fica **indisponível**, em vez de zero. Sem base 
 
 A aplicação usa **JavaScript, Node.js 24.x, Express e PostgreSQL**. Os arquivos de Docker e Render utilizam PostgreSQL **17**. Consulte [package.json](cadencia/package.json) para as dependências.
 
-Os comandos usam **Bash**, disponível no Linux, macOS e WSL no Windows. No Windows, utilize Docker Desktop com integração WSL. Instale pelas páginas oficiais: [Git](https://git-scm.com/downloads), [Docker Compose](https://docs.docker.com/compose/install/) e, para execução nativa, [Node.js](https://nodejs.org/en/download).
+## 🆕 Prescrição, execução e retorno
+
+A versão 4 permite várias sessões por dia, treinos combinados com etapas e transições e prescrição de musculação/outras modalidades. O atleta associa atividades realizadas à sessão publicada, informa conclusão, PSE e desconforto e troca comentários com o treinador. A comparação preserva a prescrição original e identifica estimativas e dados ausentes.
+
+Consulte o [guia completo dos novos fluxos](cadencia/docs/FLUXOS_V4.md). A atualização usa a migração aditiva `004_execution_feedback.sql`; faça backup antes de instalar.
+
+## Publicar o site Cadencia
 
 <a id="instalacao-local"></a>
 ## 🖥️ Instalação local com Docker
@@ -272,221 +279,95 @@ services:
       APP_ORIGIN: https://treinos.seudominio.com.br
 ```
 
-O Compose combina automaticamente esses dois arquivos nos comandos comuns desta pasta. Veja as [regras oficiais de combinação](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/).
+Execute cada bloco a partir da raiz do repositório. Os resultados de validação e seus limites estão em [VALIDACAO.md](cadencia/docs/VALIDACAO.md).
 
-> ⚙️ **Alterar somente `.env` não basta para produção.** O `compose.yaml` fixa `NODE_ENV=development` e `APP_ORIGIN=http://localhost:3000`; o arquivo complementar substitui esses valores. Preserve-o durante atualizações e operações de rotina.
+---
 
-A porta da aplicação continua restrita ao servidor. O PostgreSQL não publica porta no host; mantenha essa configuração e `DATABASE_SSL=disable` para a conexão interna deste Compose.
+# 🏃‍♂️ Daniels 5K Planner
 
-### 4. Configure o HTTPS
+Bem-vindo ao **Daniels 5K Planner**, um micro toolkit em Python que converte tempos de prova em planos semanais para 5 km segundo a metodologia de Jack Daniels. O projeto é modular e pronto para ser usado em notebooks, scripts ou pipelines de dados.
 
-Edite `/etc/caddy/Caddyfile`. Em um servidor dedicado ao Cadencia, use:
+## 📚 Visão geral rápida
+- 🔢 **Estimativa fisiológica**: converta um resultado de prova em VDOT e derive zonas oficiais (E/M/T/I/R).
+- 🧭 **Fases de ciclo**: sequência automática de:
+  - Base
+  - EarlyQ
+  - Threshold
+  - Interval
+  - Repetition
+  - RS
+  - Taper
+- 📅 **Planejamento semanal**: escolha de sessões por fase, distribuição em dias e ajuste por volume-alvo.
+- 🏷️ **Workouts anotados**: cada sessão recebe ritmos alvo, descrição human-friendly e metadados prontos para análise (DataFrame).
+- 🔁 **Feedback**: módulo para ajustar volumes e carga de qualidade a partir de dados semanais.
 
-```caddyfile
-treinos.seudominio.com.br {
-    reverse_proxy 127.0.0.1:3000
-}
+## 🗂️ Estrutura de módulos e responsabilidades
+
+### 👤 `athlete.AthleteConfig`
+Representa o perfil do atleta (nome, frequência semanal, objetivo e volumes inicial/pico). É usado como base por todos os componentes de planejamento.【F:athlete.py†L1-L8】
+
+### 📦 `sessions.py`: vocabulário de treinos
+- `ContinuousSegment` e `IntervalBlock` modelam partes de uma sessão (contínuo por distância/tempo ou blocos intervalados), validando que ao menos um campo de distância/tempo foi preenchido.【F:sessions.py†L8-L48】
+- `SessionTemplate` descreve um treino completo com aquecimento, parte principal, desaquecimento, zonas principais e distância-base para escalonamento.【F:sessions.py†L50-L61】
+- `Workout` é o objeto final (já agendado por semana/dia) que pode ser exportado para tabelas.【F:sessions.py†L64-L77】
+- `build_5k_session_library()` fornece uma biblioteca curada de treinos para cada fase (Base, EarlyQ, Threshold, Interval, Repetition, RS e Taper), incluindo descrições e distâncias base.【F:sessions.py†L79-L354】
+
+### 🧠 `selection.WeeklySessionSelector`
+- Calcula quantas sessões de qualidade cabem em cada fase com base na frequência semanal.【F:selection.py†L13-L27】
+- Define dias-alvo para treinar conforme a frequência (ex.: 3x/semana → terça/quinta/sábado).【F:selection.py†L29-L45】
+- Gira as sessões de qualidade e easy da biblioteca para evitar repetições diretas, distribuindo-as nos dias preferenciais.【F:selection.py†L47-L88】
+- Produz um plano semanal bruto (fase + sessões com dia da semana e template).【F:selection.py†L90-L106】
+
+### 📈 `volume.WeeklyVolumePlanner`
+- Gera uma curva de volume que progride do volume inicial ao pico e aplica reduções específicas por fase (Interval, Repetition, RS, Taper).【F:volume.py†L6-L41】
+- Aplica o volume alvo ao plano semanal escalonando a distância-base de cada sessão; se não houver base, mantém valores originais.【F:volume.py†L43-L68】
+
+### 🧪 `zones.DanielsZones`
+Calcula zonas oficiais de Daniels para um VDOT dado, resolvendo a equação de VO₂ ↔ velocidade e formatando ritmos em mm:ss. Retorna um DataFrame pronto para consulta ou exportação.【F:zones.py†L1-L73】【F:zones.py†L82-L101】
+
+### 🎯 `pacing.WorkoutPaceAnnotator` & helpers
+- Anota ritmos (lento/rápido) em cada segmento de um template usando as zonas calculadas.【F:pacing.py†L7-L48】
+- Gera descrições legíveis da sessão (aquecimento, parte principal, desaquecimento) e marca se é treino de qualidade.【F:pacing.py†L50-L107】
+- Converte o plano semanal (com volume aplicado) em uma lista de `Workout` e depois para `DataFrame` ordenado por semana/dia.【F:pacing.py†L113-L168】
+
+### 🔮 `feedback.FeedbackEngine`
+- Recebe feedback semanal (volume planejado x realizado, fadiga, dores, RPE) e calcula fatores de ajuste para volume e carga de qualidade com comentários explicativos.【F:feedback.py†L24-L63】
+- Aplica o ajuste ao vetor de volumes-alvo a partir de uma semana específica, permitindo replanejamento dinâmico.【F:feedback.py†L65-L73】
+
+### 🧰 `utils.parse_time_mmss_to_min`
+Converte strings "mm:ss" em minutos decimais — útil para entrada de tempo de prova.【F:utils.py†L1-L4】
+
+### 🎬 `facade_5k.py`: orquestração ponta a ponta
+- `estimate_vdot_from_race`: converte distância/tempo em VDOT seguindo fórmulas de Daniels.【F:facade_5k.py†L15-L21】
+- `build_5k_phase_sequence_simple`: cria uma sequência de fases proporcional ao total de semanas, ajustando sobras/faltas com base em prioridades clássicas.【F:facade_5k.py†L25-L71】
+- `generate_5k_plan_from_race`: pipeline completo ⏩ cria atleta, fases, biblioteca de sessões, seleciona treinos semanais, calcula volumes, aplica ritmos e entrega um `DataFrame` pronto + VDOT estimado.【F:facade_5k.py†L73-L105】
+
+## 🔧 Como o gerador de treinos funciona
+```mermaid
+graph TD;
+    A[Tempo de prova (km + min)] --> B[estimate_vdot_from_race];
+    B --> C[DanielsZones.build_dataframe];
+    C --> D[WorkoutPaceAnnotator];
+    B --> E[AthleteConfig];
+    E --> F[build_5k_phase_sequence_simple];
+    F --> G[WeeklySessionSelector.build_weekly_plan];
+    E --> H[WeeklyVolumePlanner];
+    G --> H;
+    H --> I[apply_volume_to_plan];
+    I --> J[weekly_plan_to_workouts];
+    J --> K[workouts_to_dataframe];
+    K --> L[Plano final + ritmos];
 ```
 
-Se já houver outros sites, acrescente o bloco à configuração existente. O domínio deve coincidir com `APP_ORIGIN`.
+1. **Entrada**: informe distância (km) e tempo (min) de uma prova recente.
+2. **VDOT & zonas**: o VDOT é calculado e usado para gerar zonas E/M/T/I/R.
+3. **Fases**: o ciclo recebe proporções ajustadas ao número total de semanas.
+4. **Seleção de sessões**: para cada semana, o seletor decide quantas sessões de qualidade cabem, rota os templates e agenda dias conforme a frequência do atleta.
+5. **Volume**: o planejador gera a curva de volume, aplica fatores por fase e escala as sessões para bater a meta semanal.
+6. **Ritmos & descrição**: cada segmento recebe ritmos de acordo com as zonas, e o treino ganha descrição detalhada.
+7. **Saída**: um `DataFrame` com todas as sessões (semana, dia, fase, código, zonas principais, distância planejada e descrição legível). Use feedback semanal para ajustar volumes e cargas futuras.
 
-```bash
-sudo caddy validate --config /etc/caddy/Caddyfile
-sudo systemctl enable --now caddy
-sudo systemctl reload caddy
-docker compose up --build -d
-docker compose logs --tail=100 app
-```
-
-Com o Caddy ativo, DNS correto e portas disponíveis, o certificado é obtido e renovado automaticamente. Consulte os [requisitos de HTTPS automático](https://caddyserver.com/docs/automatic-https).
-
-### 5. Confira o acesso externo
-
-Abra `https://treinos.seudominio.com.br` no navegador e teste a conta inicial. Confira também:
-
-```bash
-curl --fail https://treinos.seudominio.com.br/api/health
-```
-
-Espere `{"status":"ok"}`. Teste cadastro de atleta, vínculo e publicação de um plano antes de disponibilizar o endereço ao grupo.
-
-**Acesso privado sem domínio:** para experimentar remotamente, use a configuração local, sem o arquivo de produção, e abra um túnel a partir do seu computador:
-
-```bash
-ssh -N -L 3000:127.0.0.1:3000 usuario@IP_DO_SERVIDOR
-```
-
-Com o túnel aberto e a porta 3000 livre no computador, acesse [http://localhost:3000](http://localhost:3000). Esse acesso não publica o site para outros usuários.
-
-<a id="render"></a>
-## ☁️ Hospedagem no Render
-
-O repositório inclui um **Blueprint**, arquivo que descreve o serviço web e o PostgreSQL gerenciado.
-
-1. Entre no [Render](https://render.com/) e escolha **New → Blueprint**.
-2. Conecte o GitHub e selecione `tallesmedeiros/daniels_5k_planner`, ou um fork seu com a mesma estrutura.
-3. Escolha a branch com a aplicação. Neste repositório, use `main`.
-4. Use **Blueprint Path: `render.yaml`**, da **raiz do repositório**.
-5. Confira `cadencia-studio-web` e `cadencia-studio-db` e preencha `ADMIN_EMAIL`, `ADMIN_NAME` e `ADMIN_PASSWORD`.
-6. Revise os valores e confirme a criação. **A configuração utiliza planos pagos**; consulte os preços apresentados no painel.
-7. Aguarde o deploy e abra a URL HTTPS exibida no serviço web.
-8. Verifique `/api/health`, login, cadastro e vínculo.
-
-| Configuração | Valor fornecido |
-|---|---|
-| Blueprint Path | `render.yaml` da raiz |
-| Root Directory | `cadencia`, definido por `rootDir: cadencia` |
-| Dockerfile e contexto | `./Dockerfile` e `.`, relativos à pasta do serviço |
-| Migração antes do deploy | `npm run migrate` |
-| Health check | `/api/health` |
-| Origem inicial | Obtida de `RENDER_EXTERNAL_URL` |
-| Deploy automático de código | Desativado (`autoDeployTrigger: off`) |
-
-**Há dois arquivos `render.yaml`:** o da raiz foi preparado para este repositório; `cadencia/render.yaml` serve ao pacote independente colocado na raiz de outro repositório. Apenas mudar o Blueprint Path não configura a pasta de execução.
-
-Após confirmar o primeiro login, remova `ADMIN_PASSWORD` das variáveis **do serviço no Render** e aplique a alteração. A conta já está no banco. Essa orientação difere do Compose, que exige a variável preenchida.
-
-Para domínio próprio, adicione-o no serviço, configure o DNS e defina `APP_ORIGIN=https://seu-dominio`, sem caminho. Use esse endereço para acessar o sistema. Para novas versões, revise as mudanças e execute o deploy manual pelo painel. A sincronização do Blueprint tem configuração própria de **Auto Sync**.
-
-📖 Consulte o [guia de publicação](cadencia/docs/PUBLICACAO.md), a [referência de Blueprints](https://render.com/docs/blueprint-spec) e a [documentação de subdiretórios](https://render.com/docs/monorepo-support).
-
-<a id="configuracao"></a>
-## ⚙️ Configuração e recuperação de senha
-
-| Variável | Finalidade |
-|---|---|
-| `POSTGRES_PASSWORD` | Senha do PostgreSQL criado pelo Compose. Use caracteres hexadecimais. |
-| `DATABASE_URL` | Conexão com PostgreSQL; fornecida pelo Compose ou Blueprint nesses modos. |
-| `DATABASE_SSL` | `disable` na conexão interna fornecida; `require` para banco externo com TLS e certificado válido. |
-| `NODE_ENV` | `development` localmente; `production` na hospedagem com HTTPS. |
-| `PORT` | Porta interna: 3000 no Compose; 10000 no Blueprint. |
-| `APP_ORIGIN` | Endereço completo do site, sem caminho: `http://localhost:3000` ou `https://seu-dominio`. |
-| `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | Dados do treinador inicial, criado somente se não houver usuários. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | Servidor de e-mail, porta e opção de TLS implícito. |
-| `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Credenciais e remetente autorizado para recuperação de senha. |
-
-Para habilitar e-mail, preencha as variáveis SMTP conforme seu provedor. Exemplo de formato:
-
-```dotenv
-SMTP_HOST=smtp.seu-provedor.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=seu-usuario
-SMTP_PASSWORD=SUA_CREDENCIAL_SMTP
-SMTP_FROM="Cadencia <contato@seudominio.com.br>"
-```
-
-Na porta 587, `SMTP_SECURE=false` permite negociar STARTTLS. Para TLS implícito na porta 465, o valor usual é `true`. Siga as exigências do provedor e teste a entrega.
-
-No Compose, aplique alterações do `.env` recriando o serviço:
-
-```bash
-docker compose up -d --force-recreate app
-```
-
-Sem SMTP, o treinador ainda pode gerar e entregar links de recuperação para atletas já vinculados. DNS e entrega de e-mail precisam ser verificados na instalação real.
-
-<a id="manutencao"></a>
-## 💾 Backups e atualizações
-
-### Faça uma cópia do banco
-
-Na pasta `cadencia/`, com o banco do Compose ativo:
-
-```bash
-mkdir -p "$HOME/cadencia-backups"
-chmod 700 "$HOME/cadencia-backups"
-umask 077
-docker compose exec -T db pg_dump -U cadencia -d cadencia -Fc > "$HOME/cadencia-backups/cadencia-$(date +%Y%m%d-%H%M%S).dump"
-```
-
-O arquivo fica fora do repositório. Confira o sucesso do comando e guarde outra cópia protegida fora do servidor. Preserve também `.env` e a configuração de hospedagem com acesso restrito. Exportar apenas um plano em JSON não substitui o backup do banco.
-
-Substitua `SEU_BACKUP.dump` pelo nome gerado para conferir sua leitura:
-
-```bash
-docker compose exec -T db pg_restore --list < "$HOME/cadencia-backups/SEU_BACKUP.dump"
-```
-
-Teste a restauração em **banco separado e vazio**, antes de precisar recuperar a instalação:
-
-```bash
-docker compose exec -T db createdb -U cadencia cadencia_restore_check
-docker compose exec -T db pg_restore -U cadencia -d cadencia_restore_check --no-owner --no-privileges --exit-on-error < "$HOME/cadencia-backups/SEU_BACKUP.dump"
-```
-
-O exemplo não substitui o banco ativo. Se o banco de verificação já existir, escolha outro nome vazio. Conferir a listagem é apenas uma etapa inicial; teste a restauração e inspecione os dados.
-
-No Render, use os mecanismos de backup/exportação disponíveis no plano. O Blueprint mantém o banco sem acesso público externo; consulte o [guia](cadencia/docs/PUBLICACAO.md) para operar pela conexão privada.
-
-### Atualize uma instalação com Docker
-
-Faça backup primeiro e confira as mudanças da versão. Na pasta `cadencia/`, em uma cópia na branch de implantação com upstream configurado:
-
-```bash
-git pull --ff-only
-docker compose up --build -d
-docker compose logs --tail=100 app
-```
-
-Se houver conflitos com alterações locais, revise-os antes de continuar. Na VPS, preserve `compose.override.yaml`; ele mantém o modo de produção nesses comandos.
-
-As migrações pendentes são aplicadas ao iniciar. Para atualizar das versões 1 ou 2, mantenha banco e histórico de migrações; a versão 3 acrescenta `003_training_load.sql`. Não apague volumes nem reescreva migrações antigas para atualizar. Reverter apenas o código não reverte alterações do banco.
-
-Confira `/api/health`, login, planos e atividades. Sem Docker, instale as dependências atualizadas, execute a migração com as variáveis carregadas e reinicie o processo. No Render, a migração integra o deploy configurado.
-
-<a id="problemas"></a>
-## 🆘 Solução de problemas
-
-| Situação | O que conferir |
-|---|---|
-| `docker compose` não é reconhecido | Instale o plugin Compose e confira se o Docker está ativo. |
-| `Permission denied` no Docker | Confira as permissões conforme a instalação da sua distribuição. |
-| Variável obrigatória ausente | Crie `.env` em `cadencia/` e preencha `POSTGRES_PASSWORD` e os dados da conta inicial. |
-| Porta 3000 ocupada | Pare o processo conflitante. Se mudar a porta publicada, ajuste também a origem fixada em `environment` no Compose. |
-| Login ou gravação falha por origem | Acesse exatamente `APP_ORIGIN`, incluindo protocolo, domínio e porta. Localmente, use `localhost`. |
-| Login falha por HTTP em produção | Use HTTPS e confira o proxy; os cookies de sessão são seguros nesse modo. |
-| Alterei `ADMIN_PASSWORD`, mas a senha não mudou | A variável serve apenas à criação inicial. Use recuperação de senha ou o procedimento administrativo documentado. |
-| `DATABASE_URL` ausente sem Docker | Carregue `.env` com `node --env-file=.env` ou use `npm run dev`. |
-| Falha de senha do banco após editar `.env` | O volume existente conserva a senha anterior; editar a variável não altera o usuário dentro do PostgreSQL. |
-| VPS continua em desenvolvimento | Confira `compose.override.yaml` e execute `docker compose up -d`. |
-| Render não encontra os arquivos da aplicação | Use `render.yaml` da raiz e `rootDir: cadencia`. |
-| Não consigo publicar | Confira pelo menos 2 semanas e 3 sessões de corrida/bicicleta em cada semana. |
-| Atleta não vê alterações | Use **Revisar e publicar**; salvar rascunho não atualiza a versão publicada. |
-| Carga indisponível | Confira duração, intensidade, data e avaliações válidas para a atividade. |
-| E-mail não chega | Confira SMTP, remetente autorizado e spam; teste no provedor real. |
-
-Para investigar no Docker:
-
-```bash
-docker compose ps
-docker compose logs --tail=100 app
-docker compose logs --tail=100 db
-```
-
-Ao abrir uma issue, informe resultado esperado, forma de instalação e erro sem senhas ou dados pessoais. Não publique `.env`, backups ou URLs com credenciais.
-
-<a id="python"></a>
-## 🐍 Daniels 5K Planner — gerador Python
-
-O gerador transforma um resultado de prova em **VDOT estimado**, zonas de ritmo e plano semanal para 5 km, retornando um `pandas.DataFrame`. Oferece seleção por fase, distribuição semanal, escalonamento de volume, descrições e um módulo de feedback para ajustes futuros.
-
-Aceita janelas a partir de **2 semanas** e mesociclos explícitos. Suas regras são próprias: o limite de 52 semanas citado anteriormente pertence à aplicação web.
-
-### Instalação e primeiro exemplo
-
-Tenha Python com suporte a ambientes virtuais; o exemplo foi verificado com Python 3.12. As dependências externas são **NumPy e pandas**.
-
-Na **pasta acima do repositório clonado**, aquela que contém `daniels_5k_planner/`, execute:
-
-```bash
-python3 -m venv .venv-cadencia
-source .venv-cadencia/bin/activate
-python -m pip install numpy pandas
-```
-
-O pacote está na própria raiz do repositório e não inclui configuração para `pip install .`. Crie `exemplo_5k.py` **ao lado da pasta `daniels_5k_planner/`**, e não dentro dela:
-
+## 🚀 Exemplo rápido
 ```python
 import daniels_5k_planner as d5k
 

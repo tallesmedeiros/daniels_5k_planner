@@ -7,6 +7,7 @@ import { randomToken, digest, safeEqual, hashPassword, verifyPassword, validPass
 import { normalizeDocument } from './validation.mjs';
 import { installV2, canPrescribe } from './v2.mjs';
 import { installV3 } from './v3.mjs';
+import { installV4 } from './v4.mjs';
 
 const COOKIE = 'cadencia_session';
 const dayMs = 86400000;
@@ -88,11 +89,15 @@ export async function createApp({ pool, config }) {
     if (req.body.version!==plan.version) throw failure(409,'O plano foi alterado em outro acesso. Recarregue antes de salvar.');
   }
   async function planPayload(row,athlete=false,canEdit=true) {
-    const loads=athlete?row.published_loads:await v2.snapshotLoads(row.athlete_id,row.document);
-    return {id:row.id,athleteId:row.athlete_id,athleteName:row.athlete_name,status:athlete?'published':row.status,
-      version:athlete?(row.published_version||row.version):row.version,
-      document:athlete?row.published_document:row.document,updatedAt:row.updated_at,
-      hasPublished:row.published_document!==null,publishedVersion:row.published_version,canEdit:!athlete&&canEdit,
+    const latest=await v4.latestPublication(row.id);
+    const historical=athlete&&row.published_document===null;
+    if(historical&&!latest)throw failure(404,'Plano não encontrado.');
+    const loads=athlete?(historical?latest.loads:row.published_loads):await v2.snapshotLoads(row.athlete_id,row.document);
+    return {id:row.id,athleteId:row.athlete_id,athleteName:row.athlete_name,status:athlete?(historical?'history':'published'):row.status,
+      version:athlete?(historical?latest.version:row.published_version||row.version):row.version,
+      document:athlete?(historical?latest.document:row.published_document):row.document,updatedAt:row.updated_at,
+      hasPublished:row.published_document!==null,hasExecutionHistory:!!latest,historicalPublication:historical,
+      publishedVersion:row.published_version||latest?.version||null,canEdit:!athlete&&canEdit,
       loadsFrozen:athlete,loads:loads?.sessions||null,loadContext:loads?{calculatedAt:loads.calculatedAt,metrics:loads.metrics,runBasis:loads.runBasis,bikeBasis:loads.bikeBasis}:null};
   }
   async function resetLink(userId) {
@@ -103,6 +108,7 @@ export async function createApp({ pool, config }) {
 
   const v2=installV2(app,{pool,config,library,authenticated,coach,csrf,limit,rateLimit,asyncRoute,startSession,identity});
   installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,v2});
+  const v4=await installV4(app,{pool,library,authenticated,csrf,limit,asyncRoute});
   app.get('/api/health',asyncRoute(async(_req,res)=>{await pool.query('SELECT 1');res.json({status:'ok'});}));
   app.get('/api/session',(req,res)=>res.json(req.user?identity(req.user,req.session.csrf_token):{user:null,smtpConfigured:!!mailer}));
   app.post('/api/auth/login',limit('login',50),asyncRoute(async(req,res)=>{
@@ -199,12 +205,20 @@ export async function createApp({ pool, config }) {
 
   app.get('/api/plans',authenticated,asyncRoute(async(req,res)=>{
     const isAthlete=req.user.role==='athlete';
-    const condition=isAthlete?'p.athlete_id=$1 AND (p.coach_id=$1 OR p.published_document IS NOT NULL)':'p.coach_id=$1 AND u.coach_id=$1';
+    const condition=isAthlete?'p.athlete_id=$1 AND (p.coach_id=$1 OR p.coach_id=u.coach_id)':'p.coach_id=$1 AND u.coach_id=$1';
     const {rows}=await pool.query(`SELECT p.*,u.name AS athlete_name FROM plans p JOIN users u ON u.id=p.athlete_id WHERE ${condition} ORDER BY p.updated_at DESC LIMIT 1000`,[req.user.id]);
-    res.json({plans:rows.map(row=>{
+    const plans=await Promise.all(rows.map(async row=>{
       const publishedView=isAthlete&&row.coach_id!==req.user.id;
-      return {id:row.id,name:(publishedView?row.published_document:row.document).name,athleteId:row.athlete_id,athleteName:row.athlete_name,status:publishedView?'published':row.status,version:publishedView?(row.published_version||row.version):row.version,updatedAt:row.updated_at,hasPublished:row.published_document!==null,canEdit:!publishedView&&canPrescribe(req.user)};
-    })});
+      const latest=await v4.latestPublication(row.id);
+      const historical=publishedView&&row.published_document===null;
+      if(historical&&!latest)return null;
+      return {id:row.id,name:(publishedView?(historical?latest.document:row.published_document):row.document).name,
+        athleteId:row.athlete_id,athleteName:row.athlete_name,status:publishedView?(historical?'history':'published'):row.status,
+        version:publishedView?(historical?latest.version:row.published_version||row.version):row.version,
+        updatedAt:row.updated_at,hasPublished:row.published_document!==null,hasExecutionHistory:!!latest,historicalPublication:historical,
+        canEdit:!publishedView&&canPrescribe(req.user)};
+    }));
+    res.json({plans:plans.filter(Boolean)});
   }));
   app.post('/api/plans',authenticated,v2.planner,csrf,asyncRoute(async(req,res)=>{
     const athlete=await ownedAthlete(req,req.body?.athleteId);
@@ -216,7 +230,7 @@ export async function createApp({ pool, config }) {
   app.get('/api/plans/:id',authenticated,asyncRoute(async(req,res)=>{
     if(req.user.role==='coach')return res.json({plan:await planPayload(await ownedPlan(req,req.params.id))});
     if(!uuid(req.params.id))throw failure(404,'Plano não encontrado.');
-    const {rows}=await pool.query('SELECT p.*,u.name AS athlete_name FROM plans p JOIN users u ON u.id=p.athlete_id WHERE p.id=$1 AND p.athlete_id=$2 AND (p.coach_id=$2 OR p.published_document IS NOT NULL)',[req.params.id,req.user.id]);
+    const {rows}=await pool.query('SELECT p.*,u.name AS athlete_name FROM plans p JOIN users u ON u.id=p.athlete_id WHERE p.id=$1 AND p.athlete_id=$2 AND (p.coach_id=$2 OR p.coach_id=u.coach_id)',[req.params.id,req.user.id]);
     if(!rows[0])throw failure(404,'Plano não encontrado.');
     const isOwn=rows[0].coach_id===req.user.id;
     res.json({plan:await planPayload(rows[0],!isOwn,isOwn&&canPrescribe(req.user))});
@@ -233,9 +247,16 @@ export async function createApp({ pool, config }) {
     const plan=await ownedPlan(req,req.params.id);version(req,plan);
     const document=normalizeDocument(plan.document,plan.athlete_name,{publish:true,templateIds});
     const loads=await v2.snapshotLoads(plan.athlete_id,document);
-    const {rows}=await pool.query("UPDATE plans SET document=$1,published_document=$1,published_loads=$6,status='published',version=version+1,published_version=version+1,updated_at=$2 WHERE id=$3 AND coach_id=$4 AND version=$5 RETURNING *",[JSON.stringify(document),new Date(),plan.id,req.user.id,req.body.version,JSON.stringify(loads)]);
-    if(!rows[0])throw failure(409,'O plano foi alterado em outro acesso. Recarregue antes de publicar.');
-    rows[0].athlete_name=plan.athlete_name;res.json({plan:await planPayload(rows[0])});
+    const client=await pool.connect();let published;
+    try {
+      await client.query('BEGIN');
+      const {rows}=await client.query("UPDATE plans SET document=$1,published_document=$1,published_loads=$6,status='published',version=version+1,published_version=version+1,updated_at=$2 WHERE id=$3 AND coach_id=$4 AND version=$5 RETURNING *",[JSON.stringify(document),new Date(),plan.id,req.user.id,req.body.version,JSON.stringify(loads)]);
+      if(!rows[0])throw failure(409,'O plano foi alterado em outro acesso. Recarregue antes de publicar.');
+      published=rows[0];
+      await v4.recordPublication(client,published);
+      await client.query('COMMIT');
+    } catch(error) {await client.query('ROLLBACK');throw error;} finally {client.release();}
+    published.athlete_name=plan.athlete_name;res.json({plan:await planPayload(published)});
   }));
   app.post('/api/plans/:id/unpublish',authenticated,v2.planner,csrf,asyncRoute(async(req,res)=>{
     const plan=await ownedPlan(req,req.params.id);version(req,plan);

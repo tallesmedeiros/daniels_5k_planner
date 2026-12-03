@@ -7,6 +7,7 @@ const RUN_ZONE_SPEED={E:0.75,M:0.90,T:1,I:1.08,R:1.18};
 const BIKE_ZONE_POWER={E:0.65,M:0.85,T:1,I:1.10,R:1.30};
 const HR_RATES={1:30,2:55,3:70,4:80,'5a':100,'5b':120,'5c':140};
 const finite=value=>typeof value==='number'&&Number.isFinite(value);
+const positiveDuration=value=>finite(value)&&value>0;
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const round=(value,digits=6)=>Number(value.toFixed(digits));
 const fail=message=>{throw Object.assign(new Error(message),{status:422});};
@@ -136,9 +137,26 @@ function durationFor(block,pace=null){
 export function estimatePlannedTss(session,metrics,{template,asOf}={}){
   validateAsOf(asOf);
   const sport=session?.sport??session?.custom?.sport??template?.sport??'run';
-  if(!['run','bike'].includes(sport))return unavailable('O planejador estruturado oferece corrida e ciclismo; registre outras modalidades no diário de atividades.',null,{source:'planned'});
+  if(!SPORTS.includes(sport))return unavailable('Modalidade não reconhecida para o planejamento.',null,{source:'planned'});
   let blocks;
   try{blocks=rawBlocks(session,template);}catch(error){return unavailable(error.message,null,{source:'planned'});}
+  if(sport==='strength'||sport==='other'){
+    const durations=blocks.map(block=>durationFor(block));
+    const knownDuration=durations.every(positiveDuration)?durations.reduce((sum,value)=>sum+value,0):null;
+    const lthr=threshold(metrics,'LTHR',asOf);
+    if(lthr.reason)return unavailable(lthr.reason,knownDuration,{basis:'LTHR',source:'planned'});
+    const segments=[];
+    for(const [index,block] of blocks.entries()){
+      const durationSeconds=durations[index];
+      if(!positiveDuration(durationSeconds))return unavailable('Musculação e outras modalidades precisam de duração explícita em todos os blocos.',null,{basis:'LTHR',source:'planned'});
+      const value=block.prescription==='hr'?midpoint(block.intensity?.hrMin,block.intensity?.hrMax,validHr):null;
+      const assumedEasy=block.assumedEasy===true;
+      if(value===null&&!assumedEasy)return unavailable('PSE não é convertida automaticamente em TSS. Para estimar carga cardiovascular, prescreva FC e registre LTHR.',knownDuration,{basis:'LTHR',source:'planned'});
+      segments.push({durationSeconds,value,assumedEasy,label:block.label});
+    }
+    const warnings=[...lthr.warnings,HR_WARNING,'Carga cardiovascular planejada por FC; não mede carga muscular ou mecânica. Pausas sem alvo são estimadas em zona 1.'];
+    return loadResult(hrBlocks(segments,lthr.value),{basis:'LTHR',method:'tss-hr-estimate-v1',referenceValue:lthr.value,warnings,source:'planned'});
+  }
   if(sport==='bike'){
     const ftp=threshold(metrics,'FTP',asOf);
     if(ftp.reason)return unavailable(ftp.reason,null,{basis:'FTP',source:'planned'});

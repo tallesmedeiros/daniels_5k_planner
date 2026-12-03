@@ -83,6 +83,11 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
       const current=object(rows[0].profile)?rows[0].profile:{};
       const profile={...current,...patch};
       if(patch.reviewDays)profile.reviewDays={...(current.reviewDays||{}),...patch.reviewDays};
+      // Older clients only send run/bike. Preserve strength under the row lock,
+      // without inventing availability for profiles that have never informed it.
+      if(object(patch.availability)&&!Object.hasOwn(patch.availability,'strength')&&object(current.availability)&&Object.hasOwn(current.availability,'strength')){
+        profile.availability={...patch.availability,strength:current.availability.strength};
+      }
       if(preference===undefined)await client.query('UPDATE users SET profile=$1 WHERE id=$2',[JSON.stringify(profile),userId]);
       else await client.query('UPDATE users SET profile=$1,coaching_preference=$2 WHERE id=$3',[JSON.stringify(profile),preference,userId]);
       await client.query('COMMIT');
@@ -96,7 +101,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
   }
   async function snapshotLoads(athleteId,document){
     const profile=await profileForId(athleteId);
-    const sessions={};
+    const sessions=Object.create(null);
     for(const list of Object.values(document.schedule||{}))for(const session of list){
       sessions[session.id]=loadFor(session,profile);
     }
@@ -172,7 +177,8 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
       else{
         if(!object(body.availability))throw fail(422,'Informe os dias disponíveis por modalidade.');
         const availability={};
-        for(const sport of ['run','bike']){
+        for(const sport of ['run','bike','strength']){
+          if(sport==='strength'&&!Object.hasOwn(body.availability,sport))continue;
           const days=body.availability[sport];
           if(!Array.isArray(days)||days.length>7||days.some(day=>!Number.isInteger(day)||day<1||day>7)||new Set(days).size!==days.length)throw fail(422,'Os dias disponíveis devem ser inteiros únicos entre 1 (segunda) e 7 (domingo).');
           availability[sport]=[...days].sort((a,b)=>a-b);

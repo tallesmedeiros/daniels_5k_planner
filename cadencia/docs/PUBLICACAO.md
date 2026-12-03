@@ -1,10 +1,10 @@
 # Publicar o Cadencia Studio na internet
 
-Guia atualizado em 30/11/2026 para a versão 3 independente do Cadencia Studio.
+Guia atualizado para a versão 4 independente do Cadencia Studio.
 
-O resultado esperado é um endereço HTTPS com cadastro independente de atletas e treinadores, conexão opcional por código, calendário de treinos, registro de atividades e acompanhamento de TSS, ATL, CTL e TSB. O treinador salva rascunhos e publica versões para seus atletas. Os dados ficam em PostgreSQL e podem ser acessados de outro computador ou celular.
+O resultado esperado é um endereço HTTPS com cadastro independente de atletas e treinadores, conexão opcional por código, calendário com várias sessões por dia e treinos combinados, registro de atividades e acompanhamento de TSS, ATL, CTL e TSB. A versão 4 acrescenta comparação entre prescrição e execução, retorno do atleta e comentários por sessão. O treinador salva rascunhos e publica versões para seus atletas; as publicações e seus registros de acompanhamento são preservados. Os dados ficam em PostgreSQL e podem ser acessados de outro computador ou celular.
 
-Consulte [FLUXOS_V3.md](FLUXOS_V3.md) para atividades, carga e evolução e [FLUXOS_V2.md](FLUXOS_V2.md) para cadastro, vínculo e planejamento. As fórmulas e hipóteses estão em [METODOLOGIA_CARGA.md](METODOLOGIA_CARGA.md) e [METODOLOGIA_APTIDAO.md](METODOLOGIA_APTIDAO.md).
+Consulte [FLUXOS_V4.md](FLUXOS_V4.md) para várias sessões, combinados, execução, retorno e comentários; [FLUXOS_V3.md](FLUXOS_V3.md) para atividades, carga e evolução; e [FLUXOS_V2.md](FLUXOS_V2.md) para os fluxos anteriores de cadastro, vínculo e planejamento. As fórmulas e hipóteses estão em [METODOLOGIA_CARGA.md](METODOLOGIA_CARGA.md) e [METODOLOGIA_APTIDAO.md](METODOLOGIA_APTIDAO.md).
 
 A demonstração anterior continua sendo um site separado. Os rascunhos daquela demonstração estão no navegador em que foram criados; eles não migram para o banco automaticamente. Exporte-os em JSON na demonstração para manter uma cópia antes de iniciar a transição.
 
@@ -14,7 +14,7 @@ A demonstração anterior continua sendo um site separado. Os rascunhos daquela 
 |---|---|---|
 | Código-fonte | Pasta `cadencia/` de `tallesmedeiros/daniels_5k_planner` no GitHub | Manter versões e fornecer o código web ao provedor, preservando o projeto Python. |
 | Aplicação Node.js | Serviço web no Render | Entregar a interface, autenticar usuários e aplicar as permissões. |
-| PostgreSQL | Banco gerenciado no Render | Guardar contas, vínculos, avaliações, preferências, bibliotecas particulares, planejamentos, atividades e bases de carga. |
+| PostgreSQL | Banco gerenciado no Render | Guardar contas, vínculos, avaliações, preferências, bibliotecas particulares, planejamentos, publicações, atividades, bases de carga, execuções, retornos e comentários. |
 | Domínio | Registrador de sua escolha | Dar um endereço próprio ao sistema, se desejar. |
 | SMTP | Provedor de e-mail de sua escolha | Enviar recuperação de senha, se configurado. |
 
@@ -75,7 +75,7 @@ npm ci
 npm test
 ```
 
-Faça um teste funcional com cadastro independente de atleta, código de vínculo e plano de duas semanas. Registre também os limiares LTP, LTHR e FTP aplicáveis, uma atividade realizada e confira a tela **Carga e evolução**. Use uma janela anônima para entrar como atleta. Não é preciso configurar SMTP para o treinador copiar e entregar o código manualmente.
+Faça um teste funcional com cadastro independente de atleta, código de vínculo e plano de duas semanas. Inclua duas sessões no mesmo dia, agrupe-as em um combinado e publique o plano. Registre também os limiares LTP, LTHR e FTP aplicáveis, uma atividade realizada e confira a tela **Carga e evolução**. Em **Execução e comentários**, selecione uma sessão cuja data já chegou, associe a atividade, registre o estado e preencha o retorno como atleta. Confira a comparação e responda com um comentário como treinador. Use uma janela anônima para separar os acessos. Não é preciso configurar SMTP para o treinador copiar e entregar o código manualmente ou usar os comentários.
 
 Para interromper sem apagar o banco:
 
@@ -211,15 +211,18 @@ O modo de produção exige HTTPS. O cookie de sessão não será usado em HTTP; 
 3. O treinador entra na própria conta e informa o nome e o e-mail do atleta para gerar o código de vínculo.
 4. O treinador copia o código e o entrega diretamente ao atleta correspondente. A geração não envia e-mail ou mensagem automaticamente.
 5. O atleta entra na conta cadastrada com o mesmo e-mail e insere o código. O código vale por sete dias e pode ser usado apenas uma vez.
-6. Após a conexão, o atleta preenche o perfil e os dias disponíveis para corrida e bicicleta.
+6. Após a conexão, o atleta preenche o perfil e os dias disponíveis para corrida, bicicleta e força. Pode marcar várias modalidades no mesmo dia; o treinador pode prescrever uma delas ou várias em sessões independentes.
 7. O treinador atualiza sua lista, abre o perfil do atleta e registra as avaliações de aptidão. Para os novos cálculos de carga, informe LTP para ritmo de corrida, LTHR para frequência cardíaca e FTP para ciclismo, conforme as modalidades utilizadas.
 8. O treinador cria um planejamento e alterna o calendário entre semana e mês. As disponibilidades aparecem indicadas por cor e texto.
 9. Em cada semana, escolhe o período de preparação. Na biblioteca, escolhe o tipo de treino e consulta as sessões e seus rótulos de nível.
-10. Adiciona ou personaliza as sessões. Se desejar reutilizá-las, salva uma cópia na biblioteca particular daquele atleta.
+10. Adiciona ou personaliza as sessões, incluindo várias no mesmo dia quando necessário. Para um combinado, define etapas, ordem e transição anterior a cada etapa. Se desejar reutilizar uma sessão, salva uma cópia na biblioteca particular daquele atleta.
 11. Salva o rascunho, revisa as semanas e publica o planejamento quando estiver completo.
 12. O atleta entra em outro navegador e confere a versão publicada.
 13. Em **Carga e evolução**, o atleta ou seu treinador registra uma atividade realizada, confere o método de carga e consulta os gráficos e a tabela.
 14. Seleciona um plano para visualizar a projeção de carga das sessões futuras, separada das atividades realizadas.
+15. Em **Execução e comentários**, escolhe a publicação e a sessão e associa atividades já registradas. Também pode criar uma atividade no painel e, em seguida, associá-la à sessão.
+16. O atleta informa o estado da execução e, opcionalmente, PSE, desconforto, dificuldade, cumprimento do objetivo e observações. O treinador pode ajustar estado e vínculos, mas não alterar o retorno do atleta.
+17. Atleta e treinador consultam a comparação e acrescentam comentários. Recarregam o painel para consultar novas respostas; esse recurso não envia notificações automaticamente.
 
 Contas de treinador também podem ser criadas pelo cadastro da interface. Cada treinador começa com seu próprio grupo vazio. Escolher esse papel não concede acesso a outros treinadores ou atletas.
 
@@ -227,15 +230,15 @@ Enquanto estiver sem treinador, o atleta pode organizar seus próprios planos. D
 
 Há duas ações diferentes: **salvar** conserva o trabalho em rascunho; **publicar** disponibiliza uma versão ao atleta. Depois da publicação, as edições só chegam ao atleta após publicar novamente. As estimativas de carga da versão publicada também são preservadas quando uma avaliação de aptidão é atualizada.
 
-O sistema permite rascunhos incompletos, mas exige pelo menos duas semanas e três sessões de corrida/bicicleta em cada semana para publicar. A retirada de publicação impede novas consultas daquele plano publicado e preserva o rascunho.
+O sistema permite rascunhos incompletos, mas exige pelo menos duas semanas e três sessões de corrida/bicicleta em cada semana para publicar. Musculação e outras modalidades podem ser prescritas manualmente, mas não substituem esse mínimo. Retirar a publicação encerra a publicação ativa e preserva o rascunho privado; o atleta mantém acesso ao histórico publicado para consultar execução e comentários.
 
-A versão atual admite uma sessão por dia. O editor aceita múltiplos blocos contínuos e intervalados. A disponibilidade é uma preferência visível para apoiar a decisão do treinador; alterar o perfil não desloca automaticamente sessões já planejadas.
+A versão 4 admite várias sessões por dia, com horário opcional e limite total de 28 sessões por semana. Combinados reúnem de 2 a 10 etapas na mesma semana e dia, cada uma com prescrição, carga e acompanhamento próprios; a transição não gera TSS automaticamente. O editor aceita múltiplos blocos contínuos e intervalados. Musculação e outras atividades usam duração e PSE ou frequência cardíaca. A disponibilidade é uma preferência visível para apoiar a decisão do treinador; alterar o perfil não desloca automaticamente sessões já planejadas.
 
 O aviso de reavaliação usa inicialmente 84 dias por métrica. O treinador pode mudar esse prazo no perfil. Esse valor é uma configuração do software, não uma regra fisiológica universal.
 
 ### Conferir as atividades e a evolução da carga
 
-A tela **Carga e evolução** funciona mesmo sem um planejamento. Tanto o atleta quanto seu treinador responsável podem registrar atividades realizadas de corrida, ciclismo, musculação e outras modalidades. O calendário de planejamento continua destinado a corrida e ciclismo.
+A tela **Carga e evolução** funciona mesmo sem um planejamento. Tanto o atleta quanto seu treinador responsável podem registrar atividades realizadas de corrida, ciclismo, musculação e outras modalidades. O calendário também passa a aceitar a prescrição manual dessas modalidades adicionais, preservando o mínimo semanal de corrida e ciclismo.
 
 Na corrida, ritmo e LTP fornecem uma estimativa de TSS; se o ritmo não for utilizável, frequência cardíaca e LTHR permitem uma alternativa. No ciclismo, o cálculo utiliza FTP, preferindo potência normalizada; potência média é indicada como estimativa. Musculação e outras atividades utilizam frequência cardíaca/LTHR. Os métodos por ritmo e frequência cardíaca não reproduzem exatamente os algoritmos proprietários rTSS/hrTSS.
 
@@ -244,6 +247,16 @@ Confira a data de cada avaliação: uma atividade utiliza os limiares disponíve
 ATL e CTL utilizam as recorrências diárias de 7 e 42 dias. TSB é CTL menos ATL do dia anterior. A base inicial padrão é zero antes do primeiro registro, com a limitação de representar somente o histórico disponível. O treinador ou atleta sem treinador pode informar uma base justificada; sua data representa o fim daquele dia.
 
 Uma atividade com carga indisponível não recebe zero e deixa os índices seguintes indeterminados. Dias sem atividade cadastrada recebem zero como hipótese de ausência de registro. A projeção considera somente datas futuras de um plano escolhido; planejamento passado não é execução. Consulte [FLUXOS_V3.md](FLUXOS_V3.md) para exemplos e limites de interpretação.
+
+### Conferir execução, retorno e comentários
+
+O acompanhamento exige uma versão publicada, inclusive para atletas sem treinador. A publicação selecionada determina a prescrição e a carga de referência; editar o rascunho ou republicar não altera os registros das versões anteriores. Uma nova publicação não herda automaticamente suas execuções. Planos próprios anteriores ao vínculo continuam privados ao atleta e somente para consulta.
+
+Na data do treino ou depois dela, o atleta ou treinador pode informar **Concluído**, **Parcialmente realizado**, **Substituído** ou **Não realizado**. **Ainda não informado** representa uma lacuna de registro, sem afirmar que houve falta. Comentários são permitidos também antes do treino. Somente o atleta pode preencher ou modificar seu retorno subjetivo.
+
+Associe uma ou mais atividades do mesmo atleta para comparar duração, distância, intensidade e carga. Uma atividade não pode ser atribuída a outra sessão lógica; versões da mesma sessão podem conservar o vínculo. Para uma modalidade diferente da prescrita, utilize **Substituído**. Marcar uma sessão como concluída sem atividade registra o estado, mas mantém as medidas realizadas indisponíveis.
+
+Salvar a atividade no diário e associá-la à sessão são ações distintas. A carga diária conta cada atividade uma única vez, independentemente do número de publicações em que sua sessão aparece. Corrigir uma atividade atualiza a comparação; excluí-la deixa seu vínculo identificado como indisponível. A prescrição publicada permanece preservada. Consulte [FLUXOS_V4.md](FLUXOS_V4.md) para os critérios de comparação, os campos de retorno e as permissões.
 
 ## 8. Configurar recuperação de senha por e-mail
 
@@ -300,11 +313,13 @@ Faça a verificação com dados de teste e duas contas de atleta diferentes.
 | Rascunho do treinador | Atleta vinculado não vê um plano de seu treinador que ainda não foi publicado. |
 | Publicação | Atleta vê a versão publicada do plano que lhe foi atribuído. |
 | Alteração posterior | Salvar rascunho alterado não muda o plano visível ao atleta até publicar novamente. |
+| Histórico de publicações | Republicar conserva a prescrição e o acompanhamento anteriores; a nova versão não herda a execução automaticamente. |
+| Retirada de publicação | Atleta consulta o histórico de execução e comentários; o rascunho continua privado. |
 | Isolamento | Atleta A não consulta planos de B, mesmo tentando usar diretamente um identificador de B na API. |
 | Edição pelo atleta vinculado | Tentativas de alterar planos de prescrição do treinador são recusadas no servidor. |
 | Atleta sem treinador | Consegue organizar seus próprios planos, sem acessar contas alheias. |
 | Código de vínculo | Só a conta com o e-mail destinatário aceita o código; uso repetido ou expirado é recusado. |
-| Disponibilidade | Alterações do atleta aparecem para seu treinador, separadas por corrida e bicicleta. |
+| Disponibilidade | Alterações do atleta aparecem para seu treinador, separadas por corrida, bicicleta e força. Marque as três no mesmo dia e confirme que é possível adicionar sessões de modalidades diferentes sem substituir as anteriores. |
 | Avaliações | Nova avaliação preserva o histórico e atualiza a referência atual conforme a data da avaliação. |
 | Biblioteca particular | Sessões salvas para um atleta não aparecem na conta de outro. |
 | Carga publicada | Atualizar a aptidão não muda a estimativa congelada na última publicação; o método anterior continua identificado nas publicações antigas. |
@@ -315,6 +330,15 @@ Faça a verificação com dados de teste e duas contas de atleta diferentes.
 | Histórico e projeção | Plano futuro aparece separado; plano passado não conta como realizado e vários planos não são somados. |
 | Evolução | Alterar a janela do gráfico não reinicia ATL/CTL; tabela e gráfico apresentam os mesmos valores. |
 | Regras do planejamento | Publicação com semana incompleta é recusada; mesociclos precisam fechar a duração. |
+| Várias sessões | Duas ou mais sessões no mesmo dia permanecem independentes, com horário opcional; o limite semanal de 28 é respeitado. |
+| Treino combinado | Etapas mantêm ordem e transições; mover ou remover etapas preserva um conjunto válido, sem carga agregada adicional. |
+| Modalidades complementares | Musculação/outras aceitam duração e PSE/FC, sem substituir as três sessões semanais de corrida/bicicleta. |
+| Execução | Ainda não informado, concluído, parcial, substituído e não realizado permanecem estados distintos; futuro não aceita registro de execução. |
+| Associação de atividades | Atividades próprias podem ser associadas; atribuir a mesma atividade a outra sessão é recusado. A carga diária não duplica. |
+| Comparação | Dados ausentes e métodos/modalidades não comparáveis aparecem identificados; status sozinho não gera medidas. |
+| Correção de atividade | Editar ou excluir atividade atualiza a comparação, preservando a prescrição publicada e indicando vínculos indisponíveis. |
+| Retorno do atleta | Atleta grava os campos opcionais; treinador consulta e comenta sem sobrescrever o relato. |
+| Comentários | Autor, papel e data/hora aparecem por publicação e sessão; texto não executa HTML e comentários futuros são permitidos. |
 | Concorrência | Salvar uma versão antiga em outra aba não sobrescreve silenciosamente uma versão mais recente. |
 | Recuperação de conta | Link funciona uma vez e permite definir uma nova senha. |
 | Telefone | Calendário, detalhes e navegação são legíveis e utilizáveis. |
@@ -357,13 +381,28 @@ docker compose exec -T db psql -U cadencia -d cadencia_restore_test -c '\dt'
 
 A listagem de tabelas é uma primeira conferência. Para verificar funcionalmente, use uma instalação de teste apontando para esse banco recuperado e compare as contas e os planos. O banco `cadencia_restore_test` precisa estar vazio; para repetir o exercício, use outro nome novo.
 
-A exportação JSON de um plano não substitui backup do PostgreSQL: ela não inclui todas as contas, avaliações, preferências, bibliotecas particulares, atividades realizadas, bases de carga, sessões de acesso e vínculos. [Documentação de pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) e [pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html).
+A exportação JSON de um plano não substitui backup do PostgreSQL: ela não inclui todas as contas, avaliações, preferências, bibliotecas particulares, atividades realizadas, bases de carga, publicações históricas, execuções, retornos, comentários, sessões de acesso e vínculos. [Documentação de pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) e [pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html).
 
 ## 12. Atualizar e voltar uma versão
 
 Antes de atualizar, salve uma cópia do banco se houver mudanças de dados ou migrações. Faça as alterações em uma branch, execute os testes em `cadencia/` e revise os arquivos. Mantenha o Blueprint externo da raiz coerente quando alterar a configuração de hospedagem.
 
-### Atualizar uma instalação das versões 1 ou 2 para a versão 3
+### Atualizar uma instalação da versão 3 para a versão 4
+
+1. Faça e confira um backup completo do PostgreSQL e conserve o código anterior e as variáveis da instalação.
+2. Valide a versão nova em uma instalação de teste, com banco próprio, usando os cenários da seção 10. Consulte [VALIDACAO.md](VALIDACAO.md) para os resultados e limites da verificação realizada no desenvolvimento.
+3. Publique o código da versão 4 no mesmo serviço, preservando as migrações `001`, `002` e `003`, e acrescente **`004_execution_feedback.sql`**. A migração cria tabelas de publicações, execuções, vínculos de atividades e comentários, sem apagar os planos existentes.
+4. Execute as migrações pelo procedimento habitual, com as variáveis carregadas. A inicialização da aplicação também aplica migrações pendentes.
+5. Confira login, atletas, avaliações, atividades e planos existentes. Planos antigos com uma sessão por dia continuam válidos.
+6. Confira o histórico recuperado da última publicação disponível dos planos v3. Na primeira inicialização da v4, os modelos dessas publicações são congelados a partir do catálogo instalado. Publicações anteriores já substituídas ou retiradas que não estejam mais no banco não podem ser reconstruídas.
+7. Com contas e dados de teste, publique um plano com várias sessões no mesmo dia e um combinado. Associe atividades, registre retorno como atleta e comentário como treinador. Confira as permissões, os conflitos de versão e a ausência de dupla contagem de carga.
+8. Edite o rascunho, republique e retire a publicação ativa. Confirme que a prescrição e o acompanhamento de cada versão permanecem acessíveis no histórico, enquanto o rascunho continua privado.
+
+Os planos continuam com `schema: 1`, acrescidos de campos opcionais de horário e combinado. Essa compatibilidade de leitura não garante que a v3 aceite planos novos com várias sessões no mesmo dia ou modalidades adicionais. Reverter somente o código não remove as tabelas novas nem converte esses documentos; valide a compatibilidade ou restaure o backup em outra instalação antes de voltar uma versão.
+
+Para partir diretamente da versão 1 ou 2, mantenha todas as migrações anteriores: a aplicação aplica as pendentes em ordem, incluindo `004_execution_feedback.sql`. Confira também os efeitos da transição histórica descrita abaixo.
+
+### Referência histórica: versões 1 ou 2 para a versão 3
 
 1. Faça e confira um backup do PostgreSQL.
 2. Preserve `DATABASE_URL`, `APP_ORIGIN` e as demais configurações da instalação existente.
@@ -407,6 +446,13 @@ Para uma operação maior, mantenha uma segunda instalação de homologação co
 | Senha da conta antiga não mudou com a variável inicial | Isso é esperado: use troca de senha, recuperação ou procedimento administrativo. |
 | Recuperação por e-mail não chega | Confira SMTP, autorização do remetente, spam e logs, sem publicar credenciais. |
 | Atleta entra, mas não encontra o plano | Confira o vínculo por código, a conta destinatária e a publicação do plano. |
+| Acompanhamento sem versão disponível | Publique o plano antes de registrar execução, inclusive para atleta independente. Publicações antigas já apagadas antes da v4 não podem ser reconstruídas. |
+| Não consigo registrar execução futura | Registro de execução e retorno ficam disponíveis na data da sessão; comentários são permitidos antes. |
+| Atividade recusada na associação | Confira proprietário, data e vínculo com outra sessão; para modalidade diferente, escolha Substituído. |
+| Concluído sem dados comparativos | Associe uma atividade com dados medidos. O status não cria duração, distância ou carga. |
+| Retorno indisponível para edição pelo treinador | É esperado: somente o atleta modifica seu relato; o treinador pode responder por comentário. |
+| Execução anterior não aparece após republicar | Selecione a publicação anterior no painel; a nova versão não herda registros automaticamente. |
+| Comentário novo não aparece imediatamente | Recarregue o painel; não há atualização em tempo real nem notificação automática desse recurso. |
 | Código não funciona | Confira o e-mail da conta, o prazo de sete dias e se o código já foi utilizado. Gere outro quando necessário. |
 | Carga indisponível | Confira LTP/LTHR/FTP conforme o método, a data da avaliação e os dados de duração/intensidade. Para uma atividade, a avaliação precisa ser da mesma data ou anterior. |
 | ATL/CTL deixam de aparecer após uma data | Procure atividade com carga indisponível; corrija os dados ou informe nova base justificada. Dados ausentes não são convertidos em zero. |
@@ -421,7 +467,7 @@ Logs do Render e do servidor podem conter detalhes técnicos úteis. Antes de co
 
 ## 14. O que esta entrega não integra
 
-Este pacote implementa planejamento manual, avaliações de aptidão, atividades realizadas, TSS, gráficos de ATL/CTL/TSB e publicação entre treinador e atleta, além do planejamento próprio de quem está sem treinador. O motor Python `daniels_5k_planner`, integração com Intervals.icu/relógios, cobrança de assinaturas e envio automático de treinos não fazem parte dessa instalação.
+Este pacote implementa planejamento manual com várias sessões por dia e combinados, avaliações de aptidão, atividades realizadas, TSS, gráficos de ATL/CTL/TSB e publicação entre treinador e atleta, além do planejamento próprio de quem está sem treinador. A versão 4 acrescenta comparação entre prescrito e realizado, retorno do atleta, comentários por sessão e histórico das publicações. O motor Python `daniels_5k_planner`, integração com Intervals.icu/relógios, cobrança de assinaturas e envio automático de treinos não fazem parte dessa instalação. Os comentários não incluem notificações por e-mail/push ou atualização em tempo real.
 
 Os rótulos de nível são editoriais. O método de potência normalizada usa a fórmula pública de TSS a partir dos valores informados; potência média, planejamento, ritmo e frequência cardíaca produzem estimativas identificadas. Não há reprodução exata dos algoritmos proprietários rTSS/hrTSS. ATL, CTL e TSB são índices de carga, sem diagnóstico de excesso de treinamento ou garantia de prontidão. A geração automática de planos completos continua fora do escopo. Consulte a metodologia para os detalhes e as hipóteses de cada cálculo.
 

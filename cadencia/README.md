@@ -1,14 +1,25 @@
-# Cadencia Studio — versão 3
+# Cadencia Studio — versão 4.0.1
 
 Aplicação de planejamento de treinos e acompanhamento de carga, com cadastro independente de atletas e treinadores, vínculo por código e dados armazenados em PostgreSQL. A interface, a API e o banco são preparados para hospedagem independente.
 
-Comece pelo [guia de publicação](docs/PUBLICACAO.md). Consulte [FLUXOS_V3.md](docs/FLUXOS_V3.md) para registro de atividades, TSS e gráficos de evolução; [FLUXOS_V2.md](docs/FLUXOS_V2.md) descreve cadastro, vínculo, calendário e biblioteca. As metodologias estão em [METODOLOGIA_APTIDAO.md](docs/METODOLOGIA_APTIDAO.md) e [METODOLOGIA_CARGA.md](docs/METODOLOGIA_CARGA.md).
+Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendário, execução e comentários estão em [FLUXOS_V4.md](docs/FLUXOS_V4.md). Consulte [FLUXOS_V3.md](docs/FLUXOS_V3.md) para registro de atividades, TSS e gráficos de evolução; [FLUXOS_V2.md](docs/FLUXOS_V2.md) descreve cadastro, vínculo, calendário e biblioteca. As metodologias estão em [METODOLOGIA_APTIDAO.md](docs/METODOLOGIA_APTIDAO.md) e [METODOLOGIA_CARGA.md](docs/METODOLOGIA_CARGA.md).
+
+## Novidades da versão 4
+
+- Várias sessões por dia, com horário opcional, e treinos combinados com etapas ordenadas e transições. A inclusão pelo dia permite escolher diretamente a modalidade.
+- Prescrição de musculação e outras modalidades por duração e PSE/FC. O mínimo de publicação continua sendo três sessões de corrida/bicicleta por semana.
+- Comparação entre treino publicado e atividades realizadas, com duração, distância, intensidade e carga; estados concluído, parcial, substituído, não realizado e ainda não informado.
+- Retorno exclusivo do atleta com PSE, desconforto, dificuldade, cumprimento do objetivo e observações.
+- Comentários por sessão/publicação, com autor e data, acessíveis ao atleta e ao treinador responsável.
+- Histórico das publicações e prevenção de dupla associação de atividades.
+
+Consulte o [guia da versão 4](docs/FLUXOS_V4.md) para uso, permissões, limites e atualização.
 
 ## Funcionalidades
 
 - Cadastro de atleta ou treinador com e-mail e senha. O atleta pode começar sem treinador e vincular uma conta depois.
 - Código pessoal de vínculo, gerado pelo treinador para o e-mail do atleta, com validade de sete dias e uso único.
-- Calendário semanal e mensal com disponibilidade de corrida e bicicleta informada pelo atleta e período de preparação definido por semana.
+- Calendário semanal e mensal com disponibilidade independente de corrida, bicicleta e força, informada pelo atleta, e período de preparação definido por semana. Uma preferência não impede acrescentar outra sessão no mesmo dia.
 - Biblioteca organizada por tipo de treino, com rótulos de nível e indicação da origem da classificação.
 - Editor de múltiplos blocos para personalizar sessões contínuas e intervaladas, incluindo aquecimento, estímulos, recuperações e desaquecimento.
 - Biblioteca particular de sessões do atleta, separada da biblioteca geral.
@@ -40,7 +51,7 @@ ATL usa a recorrência diária de 7 dias; CTL, a de 42 dias. TSB corresponde à 
 
 A projeção utiliza somente as sessões futuras de um plano escolhido. Treinos planejados no passado não se tornam atividades realizadas automaticamente. Dias sem registros são considerados sem carga conhecida; uma atividade existente com carga indisponível interrompe a determinação dos índices até que os dados sejam corrigidos ou uma nova base justificada seja informada.
 
-Um plano publicado conserva seus treinos e a carga registrada naquela publicação. Publicações antigas mantêm o método anterior identificado; ele não é renomeado para TSS. Novos cálculos utilizam a metodologia da versão 3. O calendário continua destinado a corrida e ciclismo; musculação e outras modalidades entram no registro de atividades realizadas.
+Um plano publicado conserva seus treinos e a carga registrada naquela publicação. Publicações antigas mantêm o método anterior identificado; ele não é renomeado para TSS. Novos cálculos utilizam a metodologia da versão 3. O calendário agora também permite prescrever musculação e outras modalidades. A carga por FC representa esforço cardiovascular; PSE não é convertida automaticamente em TSS.
 
 Os rótulos de nível dos modelos gerais são editoriais. O gerador Python `daniels_5k_planner`, sincronização com relógios/Intervals.icu e cobrança de assinaturas não estão integrados nesta versão.
 
@@ -67,9 +78,9 @@ docker compose down
 
 O volume `cadencia_db` guarda o banco local. Não use `docker compose down -v` se precisar preservar esses dados.
 
-## Atualizar uma instalação das versões 1 ou 2
+## Atualizar uma instalação das versões 1, 2 ou 3
 
-Faça um backup e conserve as variáveis de ambiente da instalação. Publique o código novo no mesmo serviço e execute as migrações com `npm run migrate` antes da nova versão iniciar. As migrações adicionais mantêm usuários, avaliações e planos existentes. A versão 3 acrescenta a migração `003_training_load.sql`; não substitua nem reescreva `001` ou `002`.
+Faça um backup e conserve as variáveis de ambiente da instalação. Publique o código novo no mesmo serviço e execute as migrações com `npm run migrate` antes da nova versão iniciar. As migrações adicionais mantêm usuários, avaliações e planos existentes. A versão 4 acrescenta `004_execution_feedback.sql`, após as migrações anteriores. Não substitua nem reescreva migrações já aplicadas. A última publicação existente é recuperada; versões históricas já descartadas na v3 não podem ser reconstruídas. Consulte [FLUXOS_V4.md](docs/FLUXOS_V4.md).
 
 Na configuração Render fornecida, a etapa de migração já faz parte do deploy. Consulte o procedimento detalhado de atualização no [guia](docs/PUBLICACAO.md). Instalações vindas da versão 1 passam também a oferecer cadastro público de novas contas. Confira o isolamento entre treinadores, as atividades e as cargas históricas após atualizar.
 
