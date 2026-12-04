@@ -1,8 +1,22 @@
-# Cadencia Studio — versão 4.4.0
+# Cadencia Studio — versão 4.5.0
 
 Aplicação de planejamento de treinos e acompanhamento de carga, com cadastro independente de atletas e treinadores, vínculo por código e dados armazenados em PostgreSQL. A interface, a API e o banco são preparados para hospedagem independente.
 
 Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendário, execução e comentários estão em [FLUXOS_V4.md](docs/FLUXOS_V4.md). Consulte [FLUXOS_V3.md](docs/FLUXOS_V3.md) para registro de atividades, TSS e gráficos de evolução; [FLUXOS_V2.md](docs/FLUXOS_V2.md) descreve cadastro, vínculo, calendário e biblioteca. As metodologias estão em [METODOLOGIA_APTIDAO.md](docs/METODOLOGIA_APTIDAO.md) e [METODOLOGIA_CARGA.md](docs/METODOLOGIA_CARGA.md).
+
+## ✨ Novidades da versão 4.5 — próxima semana assistida
+
+O treinador pode abrir um planejamento salvo e selecionar **Gerar próxima semana**. O assistente usa o histórico realizado que o treinador pode consultar, a fase do planejamento, a disponibilidade atual por modalidade e os dias em que o atleta costuma treinar. Ele apresenta uma proposta com volumes, carga calculável, justificativas e limitações.
+
+1. **Salve o rascunho** antes de solicitar a análise.
+2. Selecione uma semana futura disponível no período do plano e examine a proposta.
+3. Confira os dados anteriores, as sessões sugeridas e os avisos. Se a semana já tiver sessões, a substituição exige confirmação adicional.
+4. Confirme a revisão e aplique a proposta **ao rascunho**.
+5. Ajuste as sessões no calendário e utilize **Revisar e publicar** quando estiver satisfeito.
+
+A geração não publica treinos e não altera o histórico realizado. Nesta primeira versão, o ponto de partida é manter ou reduzir a dose observada; progressões adicionais ficam a cargo do treinador. A análise exige pelo menos duas semanas completas com duas atividades em cada uma na janela de referência, disponibilidade informada e histórico recente da modalidade. A proposta expira se os dados usados na análise mudarem. Sem histórico ou disponibilidade suficiente, o sistema explica o que falta em vez de inventar uma semana. Corrida e ciclismo são tratados separadamente; disponibilidade de natação não equivale a suporte à prescrição automática dessa modalidade.
+
+Os indicadores ajudam a comparar o diário e a proposta; não diagnosticam sobrecarga nem garantem prevenção de lesões. Os critérios e as fontes estão em [METODOLOGIA_SEMANA_ASSISTIDA.md](docs/METODOLOGIA_SEMANA_ASSISTIDA.md).
 
 ## 🧭 Novidades da versão 4.4
 
