@@ -4,3 +4,4 @@
 
 .profile-legacy-settings{margin-top:18px;border:1px solid var(--line);border-radius:8px;padding:14px}.profile-legacy-settings summary{cursor:pointer;font-size:15px;font-weight:550}.profile-legacy-settings[open] summary{margin-bottom:12px}.profile-legacy-settings .form-grid{margin-top:14px}
 .availability-table{min-width:420px}.profile-strength-toggle{margin-top:14px}.availability-check input:disabled{opacity:.45}
+.profile-estimate-note{font-size:13px;line-height:1.5;color:#775018;background:#fff4dc;border-radius:6px;padding:8px 10px;margin:10px 0}.profile-provenance{font-size:13px;line-height:1.5;margin:12px 0;overflow-wrap:anywhere}.profile-provenance summary{cursor:pointer;font-weight:600}.profile-provenance ul{padding-left:20px;margin:8px 0}.profile-provenance li+li{margin-top:5px}

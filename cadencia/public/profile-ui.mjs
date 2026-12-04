@@ -1,11 +1,12 @@
 /** Athlete preferences and assessment history. Server remains the authority. */
+import { renderProfileAvatar } from './profile-appearance.mjs';
 const METRICS = ['LTP', 'LTHR', 'VDOT', 'FTP', 'CP', 'CS'];
 const LABELS = { LTP: 'Ritmo de limiar · corrida', LTHR: 'FC de limiar · corrida e outros', VDOT: 'VDOT · corrida', FTP: 'FTP · ciclismo', CP: 'Potência crítica · ciclismo', CS: 'Velocidade crítica · corrida' };
 const UNITS = { LTP: 's/km', LTHR: 'bpm', VDOT: '', FTP: 'W', CP: 'W', CS: 'm/s' };
 const DAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
-const AVAILABILITY_SPORTS = { run: 'Corrida', bike: 'Bicicleta', strength: 'Força / musculação' };
+const AVAILABILITY_SPORTS = { run: 'Corrida', bike: 'Ciclismo', swim: 'Natação', strength: 'Força / musculação' };
 const LEVELS = { beginner: 'Iniciante', intermediate: 'Intermediário', advanced: 'Avançado' };
-const METHOD_LABELS = { manual: 'Ajuste manual', race: 'Resultado de corrida', critical: 'Modelo de esforços', ftp20: 'Potência média de 20 minutos' };
+const METHOD_LABELS = { manual: 'Ajuste manual', race: 'Resultado de corrida', critical: 'Modelo de esforços', ftp20: 'Potência média de 20 minutos', 'training-estimate': 'Estimativa de treino aceita após revisão' };
 const METHODS = { LTP: ['manual'], LTHR: ['manual'], VDOT: ['race', 'manual'], FTP: ['ftp20', 'manual'], CP: ['critical', 'manual'], CS: ['critical', 'manual'] };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = value => Number.isFinite(Number(value)) ? Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—';
@@ -34,7 +35,17 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Pa
 const input = (label, name, value = '', attrs = '', help = '') => `<div class="field"><label for="pf-${esc(name)}">${esc(label)}</label><input id="pf-${esc(name)}" name="${esc(name)}" value="${esc(value)}" ${attrs}>${help ? `<small>${esc(help)}</small>` : ''}</div>`;
 const select = (label, name, value, options) => `<div class="field"><label for="pf-${esc(name)}">${esc(label)}</label><select id="pf-${esc(name)}" name="${esc(name)}">${options.map(([key, text]) => `<option value="${esc(key)}" ${key === value ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></div>`;
 const textArea = (label, name, value, help = '') => `<div class="field full"><label for="pf-${esc(name)}">${esc(label)}</label><textarea id="pf-${esc(name)}" name="${esc(name)}" maxlength="2000">${esc(value)}</textarea>${help ? `<small>${esc(help)}</small>` : ''}</div>`;
-const header = (title, subtitle) => `<header class="dialog-head"><div><h2 id="dialog-title">${esc(title)}</h2><p class="subtle">${esc(subtitle)}</p></div><button type="button" class="icon-btn" data-action="close" aria-label="Fechar perfil">×</button></header>`;
+const header = (title, subtitle, person) => `<header class="dialog-head"><div class="person-with-avatar">${person ? renderProfileAvatar(person, { size: 'medium', decorative: true }) : ''}<div><h2 id="dialog-title">${esc(title)}</h2><p class="subtle">${esc(subtitle)}</p></div></div><button type="button" class="icon-btn" data-action="close" aria-label="Fechar perfil">×</button></header>`;
+
+function assessmentProvenance(assessment) {
+  if (!assessment) return '';
+  const estimated = assessment.method === 'training-estimate';
+  const warnings = Array.isArray(assessment.details?.warnings) ? assessment.details.warnings.filter(value => typeof value === 'string').slice(0, 12) : [];
+  if (!estimated && !warnings.length) return '';
+  const details = assessment.details || {};
+  const count = Number.isInteger(details.eligibleSessions) ? `${details.eligibleSessions} sessões elegíveis${Number.isInteger(details.eligibleDays) ? ` em ${details.eligibleDays} dias` : ''}` : '';
+  return `${estimated ? '<p class="profile-estimate-note">Estimativa derivada de treinos, aceita após revisão. Não é uma medição laboratorial.</p>' : ''}<details class="profile-provenance"><summary>Procedência e limitações</summary>${count ? `<p class="subtle">Base de análise: ${esc(count)}.${Number.isInteger(details.algorithmVersion) ? ` Algoritmo: versão ${details.algorithmVersion}.` : ''}</p>` : ''}${warnings.length ? `<ul>${warnings.map(warning => `<li>${esc(warning)}</li>`).join('')}</ul>` : ''}</details>`;
+}
 
 function statusDisplay(alert, assessment) {
   if (!assessment) return { css: 'missing', label: 'Avaliação pendente', text: 'Ainda não há uma avaliação registrada.' };
@@ -53,7 +64,7 @@ function metricCard(metric, data, canManageFitness) {
     const seconds = Math.round(1000 / Number(assessment.value));
     secondary = `<span class="profile-pace">${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min/km</span>`;
   }
-  return `<article class="profile-metric"><div class="profile-card-head"><h3>${esc(LABELS[metric])}</h3><span class="assessment-status ${status.css}">${esc(status.label)}</span></div><div class="profile-metric-value">${assessment ? metricValueLabel(metric, assessment.value) : '—'} <small>${esc(unit)}</small></div>${secondary}<p class="subtle">${assessment ? `Avaliada em ${dateLabel(assessment.assessedAt)} · ${esc(METHOD_LABELS[assessment.method] || assessment.method)}` : 'Sem medida disponível'}</p><p class="profile-card-note">${esc(status.text)}</p>${canManageFitness ? `<button type="button" class="btn small" data-profile-action="assess" data-metric="${metric}">${assessment ? 'Nova avaliação / ajuste' : 'Registrar avaliação'}</button>` : ''}</article>`;
+  return `<article class="profile-metric"><div class="profile-card-head"><h3>${esc(LABELS[metric])}</h3><span class="assessment-status ${status.css}">${esc(status.label)}</span></div><div class="profile-metric-value">${assessment ? metricValueLabel(metric, assessment.value) : '—'} <small>${esc(unit)}</small></div>${secondary}<p class="subtle">${assessment ? `Avaliada em ${dateLabel(assessment.assessedAt)} · ${esc(METHOD_LABELS[assessment.method] || assessment.method)}` : 'Sem medida disponível'}</p><p class="profile-card-note">${esc(status.text)}</p>${assessmentProvenance(assessment)}${canManageFitness ? `<button type="button" class="btn small" data-profile-action="assess" data-metric="${metric}">${assessment ? 'Nova avaliação / ajuste' : 'Registrar avaliação'}</button>` : ''}</article>`;
 }
 
 function availabilityTable(availability, editable) {
@@ -71,14 +82,18 @@ function renderPreferences(profile, editable) {
   const strengthControl = strengthInformed
     ? '<input type="hidden" name="strengthSpecified" value="true"><p class="subtle profile-hint">Disponibilidade de musculação informada. Para indicar nenhum dia, desmarque todos os dias dessa coluna.</p>'
     : '<label class="check-label profile-strength-toggle"><input type="checkbox" name="strengthSpecified"><span>Informar também minha disponibilidade de força / musculação</span></label><p class="subtle profile-hint">Musculação ainda não informada. Marque a opção acima para preencher a coluna; nenhum dia marcado passa a indicar que você não tem disponibilidade para essa modalidade.</p>';
-  return `<section class="profile-section"><h3>Minha disponibilidade</h3><p class="subtle">Esses dias ficam visíveis no calendário do treinador. Você pode marcar corrida, bicicleta e musculação no mesmo dia: são preferências independentes para planejar uma ou mais sessões. Alterar preferências não move nem bloqueia treinos.</p><form id="profile-preferences"><div class="profile-inline-fields">${select('Nível de experiência', 'level', profile.level || 'beginner', Object.entries(LEVELS))}</div><label class="check-label"><input type="checkbox" name="availabilitySpecified" ${specified ? 'checked' : ''}><span>Informar meus dias disponíveis</span></label>${strengthControl}${availabilityTable(profile.availability ?? null, true)}<p class="subtle profile-hint">Marque todas as modalidades e dias em que pode treinar. Desmarcar a opção “Informar meus dias disponíveis” remove toda a disponibilidade informada.</p>${textArea('Observações sobre a disponibilidade', 'notes', profile.notes || '', 'Exemplo: disponível após as 18h; sábado pela manhã.')}<div class="profile-form-actions"><button type="submit" class="btn primary">Salvar preferências</button><span class="profile-form-feedback" role="status"></span></div></form></section>`;
+  const swimControl = Array.isArray(profile.availability?.swim)
+    ? '<input type="hidden" name="swimSpecified" value="true"><p class="subtle profile-hint">Disponibilidade de natação informada. Para indicar nenhum dia, desmarque todos os dias dessa coluna.</p>'
+    : '<label class="check-label"><input type="checkbox" name="swimSpecified"><span>Informar também minha disponibilidade de natação</span></label><p class="subtle profile-hint">Natação ainda não informada. Marque a opção acima para preencher a coluna; nenhum dia marcado passa a indicar que você não tem disponibilidade para essa modalidade.</p>';
+  return `<section class="profile-section"><h3>Minha disponibilidade</h3><p class="subtle">Esses dias ficam visíveis no calendário do treinador. Você pode marcar corrida, ciclismo, natação e musculação no mesmo dia: são preferências independentes para planejar uma ou mais sessões. Alterar preferências não move nem bloqueia treinos.</p><form id="profile-preferences"><div class="profile-inline-fields">${select('Nível de experiência', 'level', profile.level || 'beginner', Object.entries(LEVELS))}</div><label class="check-label"><input type="checkbox" name="availabilitySpecified" ${specified ? 'checked' : ''}><span>Informar meus dias disponíveis</span></label>${swimControl}${strengthControl}${availabilityTable(profile.availability ?? null, true)}<p class="subtle profile-hint">Marque todas as modalidades e dias em que pode treinar. Desmarcar a opção “Informar meus dias disponíveis” remove toda a disponibilidade informada.</p>${textArea('Observações sobre a disponibilidade', 'notes', profile.notes || '', 'Exemplo: disponível após as 18h; sábado pela manhã.')}<div class="profile-form-actions"><button type="submit" class="btn primary">Salvar preferências</button><span class="profile-form-feedback" role="status"></span></div></form></section>`;
 }
 
-/** Omitting strength preserves a legacy unknown value; an empty array is explicit. */
+/** Omitting optional sports preserves a legacy unknown value; an empty array is explicit. */
 export function profilePreferencesPayload(form) {
   const availability = form.has('availabilitySpecified') ? {
     run: form.getAll('runDays').map(Number),
     bike: form.getAll('bikeDays').map(Number),
+    ...(form.has('swimSpecified') ? { swim: form.getAll('swimDays').map(Number) } : {}),
     ...(form.has('strengthSpecified') ? { strength: form.getAll('strengthDays').map(Number) } : {}),
   } : null;
   return { level: form.get('level'), notes: form.get('notes') || '', availability };
@@ -87,16 +102,16 @@ export function profilePreferencesPayload(form) {
 /** Availability is informational; controls only distinguish omitted from explicit days. */
 export function bindAvailabilityControls(preferences) {
   const availabilityToggle = preferences.elements.availabilitySpecified;
-  const strengthToggle = preferences.elements.strengthSpecified;
+  const optionalToggles = ['swim', 'strength'].map(sport => [sport, preferences.elements[`${sport}Specified`]]).filter(([, control]) => control);
   const updateAvailability = () => {
-    strengthToggle.disabled = !availabilityToggle.checked;
-    const strengthSpecified = strengthToggle.type === 'hidden' || strengthToggle.checked;
-    preferences.querySelectorAll('[name="runDays"],[name="bikeDays"],[name="strengthDays"]').forEach(input => {
-      input.disabled = !availabilityToggle.checked || (input.name === 'strengthDays' && !strengthSpecified);
+    for (const [, control] of optionalToggles) control.disabled = !availabilityToggle.checked;
+    const enabled = Object.fromEntries(optionalToggles.map(([sport, control]) => [`${sport}Days`, control.type === 'hidden' || control.checked]));
+    preferences.querySelectorAll('[name="runDays"],[name="bikeDays"],[name="swimDays"],[name="strengthDays"]').forEach(input => {
+      input.disabled = !availabilityToggle.checked || enabled[input.name] === false;
     });
   };
   availabilityToggle.addEventListener('change', updateAvailability);
-  strengthToggle.addEventListener('change', updateAvailability);
+  for (const [, control] of optionalToggles) control.addEventListener('change', updateAvailability);
   updateAvailability();
 }
 
@@ -115,13 +130,13 @@ function renderHistory(assessments = []) {
     }
     return String(b.createdAt).localeCompare(String(a.createdAt));
   }).slice(0, 100);
-  return `<section class="profile-section"><h3>Histórico de avaliações</h3><p class="subtle">Resultados anteriores são preservados. A referência atual usa a avaliação mais recente por data de avaliação.</p><div class="profile-history">${rows.map(item => `<article><div><strong>${esc(LABELS[item.metric] || item.metric)}</strong><span>${metricValueLabel(item.metric, item.value)} ${esc(metricUnitLabel(item.metric, item.unit))}</span></div><p class="subtle">${dateLabel(item.assessedAt)} · ${esc(METHOD_LABELS[item.method] || item.method)}${item.recordedByName ? ` · registrado por ${esc(item.recordedByName)}` : ''}</p>${item.notes ? `<p>${esc(item.notes)}</p>` : ''}</article>`).join('')}</div>${assessments.length > 100 ? '<p class="subtle">Exibindo as 100 avaliações mais recentes.</p>' : ''}</section>`;
+  return `<section class="profile-section"><h3>Histórico de avaliações</h3><p class="subtle">Resultados anteriores são preservados. A referência atual usa a avaliação mais recente por data de avaliação.</p><div class="profile-history">${rows.map(item => `<article><div><strong>${esc(LABELS[item.metric] || item.metric)}</strong><span>${metricValueLabel(item.metric, item.value)} ${esc(metricUnitLabel(item.metric, item.unit))}</span></div><p class="subtle">${dateLabel(item.assessedAt)} · ${esc(METHOD_LABELS[item.method] || item.method)}${item.recordedByName ? ` · registrado por ${esc(item.recordedByName)}` : ''}</p>${assessmentProvenance(item)}${item.notes ? `<p>${esc(item.notes)}</p>` : ''}</article>`).join('')}</div>${assessments.length > 100 ? '<p class="subtle">Exibindo as 100 avaliações mais recentes.</p>' : ''}</section>`;
 }
 
 /** No global role assumptions: callers pass visible controls, API enforces access. */
 export function renderProfile(data, permissions = {}) {
   const profile = data.profile || {};
-  return `${header(profile.name || 'Perfil do atleta', profile.email || 'Preferências e avaliações de aptidão')}<div class="dialog-body profile-content" data-profile-view="overview"><div id="profile-error" class="error-summary" role="alert"></div><section class="profile-section profile-first"><div class="profile-section-head"><h3>Aptidão e avaliações</h3><span class="profile-association">${profile.coachId ? 'Atleta acompanhado' : 'Sem treinador vinculado'}</span></div><p class="subtle">LTP, LTHR e FTP são referências para o TSS conforme a modalidade. VDOT, velocidade crítica e potência crítica continuam disponíveis para acompanhar a aptidão. Novas avaliações atualizam cálculos seguintes; atividades já registradas preservam suas referências e cargas.</p><div class="profile-metrics">${METRICS.map(metric => metricCard(metric, data, permissions.canManageFitness)).join('')}</div></section>${renderPreferences(profile, permissions.canEditPreferences)}${permissions.canManageFitness ? renderSettings(profile) : ''}${renderHistory(data.assessments)}</div><footer class="dialog-foot"><p class="subtle">Disponibilidade, aptidão e histórico em um só lugar.</p><button type="button" class="btn" data-action="close">Fechar perfil</button></footer>`;
+  return `${header(profile.name || 'Perfil do atleta', profile.email || 'Preferências e avaliações de aptidão', profile)}<div class="dialog-body profile-content" data-profile-view="overview"><div id="profile-error" class="error-summary" role="alert"></div><section class="profile-section profile-first"><div class="profile-section-head"><h3>Aptidão e avaliações</h3><span class="profile-association">${profile.coachId ? 'Atleta acompanhado' : 'Sem treinador vinculado'}</span></div><p class="subtle">LTP, LTHR e FTP são referências para o TSS conforme a modalidade. VDOT, velocidade crítica e potência crítica continuam disponíveis para acompanhar a aptidão. Novas avaliações atualizam cálculos seguintes; atividades já registradas preservam suas referências e cargas.</p><div class="profile-metrics">${METRICS.map(metric => metricCard(metric, data, permissions.canManageFitness)).join('')}</div></section>${renderPreferences(profile, permissions.canEditPreferences)}${permissions.canManageFitness ? renderSettings(profile) : ''}${renderHistory(data.assessments)}</div><footer class="dialog-foot"><p class="subtle">Disponibilidade, aptidão e histórico em um só lugar.</p><button type="button" class="btn" data-action="close">Fechar perfil</button></footer>`;
 }
 
 export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged = async () => {}, onDirtyChange = () => {} }) {

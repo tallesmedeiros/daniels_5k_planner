@@ -55,7 +55,7 @@ function fixture(preferences = { run: [1], bike: [1], strength: [1] }) {
     document, location: { search: '' }, URLSearchParams, crypto: { randomUUID },
     requestAnimationFrame: callback => callback(), setTimeout: () => 0, clearTimeout() {},
     window: { addEventListener() {}, scrollTo() {} },
-    createProfileUI: () => ({}), createLoadUI: () => ({}), createExecutionUI: () => ({}), createAdherenceUI: () => ({}), createStravaUI: () => ({}), createDeviceIntegrationsUI: () => ({}),
+    createPlanManagementUI: () => ({}), createFitnessWorkflowUI: () => ({}), renderFitnessCalendarTests: () => '', createProfileUI: () => ({}), createLoadUI: () => ({}), createExecutionUI: () => ({}), createAdherenceUI: () => ({}), createStravaUI: () => ({}), createDeviceIntegrationsUI: () => ({}),
     messages,
   });
   vm.runInContext(source + `
@@ -107,8 +107,11 @@ test('Adicionar sessão permite corrida, bike e musculação no mesmo dia sem su
     assert.ok(weekly.includes(session.id));
     assert.ok(monthly.includes(session.id));
   }
-  assert.match(weekly, /corrida, bike e musculação/);
-  assert.match(monthly, /corrida, bike e musculação/);
+  for (const html of [weekly, monthly]) {
+    assert.match(html, /aria-label="Disponível · corrida, ciclismo e musculação/);
+    for (const sport of ['run', 'bike', 'strength']) assert.match(html, new RegExp(`data-availability-sport="${sport}"`));
+    assert.doesNotMatch(html.replace(/<[^>]*>/g, ''), /Disponível · corrida/);
+  }
 });
 
 test('Adicionar no mês conserva semana e dia escolhidos ao montar bicicleta', async () => {
@@ -141,9 +144,17 @@ test('preferências vazias não bloqueiam sessão e força legada não produz av
   const f = fixture({ run: [], bike: [] });
   await addManual(f, 'strength');
   assert.equal(f.app.availabilityAt(1, 1, 'strength'), null);
-  assert.match(f.app.renderDay(1), /Não informada: musculação/);
+  assert.match(f.app.renderDay(1), /Não informada: natação e musculação/);
   assert.doesNotMatch(f.app.renderDay(1), /Sessão fora da preferência/);
   await addManual(f, 'bike');
   assert.equal(f.app.state.schedule[1].length, 2);
   assert.match(f.app.renderDay(1), /Sessão fora da preferência informada/);
+});
+
+test('disponibilidade de natação usa o emoji nos calendários semanal e mensal', () => {
+  const f = fixture({ run: [1], bike: [1], swim: [1], strength: [1] });
+  for (const html of [f.app.renderDay(1), f.app.renderMonth()]) {
+    assert.match(html, /data-availability-sport="swim"[^>]*>🏊<\/span>/);
+    assert.match(html, /aria-label="Disponível · corrida, ciclismo, natação e musculação"/);
+  }
 });
