@@ -235,6 +235,27 @@ test(`Cadastro, vínculo, aptidão e biblioteca v2 (${mode})`, async t => {
     assert.deepEqual((await profile(solo,solo.user.id)).profile.availability,availability);
   });
 
+  await t.test('natação é independente, validada e preservada nas atualizações de clientes antigos', async()=>{
+    const swimmer=await register('swim-availability@example.test');
+    const initial={run:[1],bike:[1],swim:[1,3,7],strength:[1]};
+    success(await send(swimmer,'put','/api/profile',{availability:initial}));
+    assert.deepEqual((await profile(swimmer,swimmer.user.id)).profile.availability,initial);
+    for(const swim of [null,'segunda',2,true,{},[1,1],[0],[8],[1.5],['2'],[null]]){
+      rejected(await send(swimmer,'put','/api/profile',{availability:{run:[],bike:[],swim}}),[422]);
+    }
+    assert.deepEqual((await profile(swimmer,swimmer.user.id)).profile.availability,initial);
+    const legacy={run:[2],bike:[4]};
+    success(await send(swimmer,'put','/api/profile',{availability:legacy}));
+    assert.deepEqual((await profile(swimmer,swimmer.user.id)).profile.availability,{...legacy,swim:[1,3,7],strength:[1]});
+    success(await send(swimmer,'put','/api/profile',{availability:{...legacy,swim:[]}}));
+    success(await send(swimmer,'put','/api/profile',{availability:legacy}));
+    assert.deepEqual((await profile(swimmer,swimmer.user.id)).profile.availability,{...legacy,swim:[],strength:[1]});
+    success(await send(swimmer,'put','/api/profile',{availability:null}));
+    success(await send(swimmer,'put','/api/profile',{availability:legacy}));
+    assert.deepEqual((await profile(swimmer,swimmer.user.id)).profile.availability,legacy);
+    rejected(await send(otherCoach,'get',`/api/athletes/${swimmer.user.id}/profile`),[403,404]);
+  });
+
   await t.test('avaliações são calculadas no servidor e mudanças manuais exigem justificativa', async()=>{
     const ftp=success(await send(owner,'post','/api/assessments/estimate',{metric:'FTP',method:'ftp20',meanPower20min:300,value:999}));
     closeTo(ftp.value,285);

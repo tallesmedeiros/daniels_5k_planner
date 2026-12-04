@@ -4,6 +4,7 @@ import { validateSession } from '../public/validation.mjs';
 import { calculateAssessment, assessmentStatus } from '../public/fitness.mjs';
 import { decorateCatalog } from '../public/catalog.mjs';
 import { estimatePlannedTss } from '../public/training-load.mjs';
+import { normalizeAppearance, publicAppearance, installProfileAppearance } from './profile-appearance.mjs';
 
 const METRICS=['VDOT','FTP','CP','CS','LTP','LTHR'];
 const TYPES=['easy','long','tempo','interval','fartlek','repetition'];
@@ -20,6 +21,7 @@ const serializePersonal=row=>({id:row.id,name:row.name,type:row.type,levels:row.
 export const canPrescribe=user=>user?.role==='coach'||(user?.role==='athlete'&&!user.coach_id);
 
 export function installV2(app,{pool,config,library,authenticated,coach,csrf,limit,rateLimit,asyncRoute,startSession,identity}) {
+  installProfileAppearance(app,{pool,authenticated,csrf,asyncRoute});
   const globalSessions=decorateCatalog(library.sessions);
   const templates=new Map(globalSessions.map(session=>[session.id,session]));
 
@@ -41,7 +43,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
   }
   function profileFields(user){
     const p=object(user.profile)?user.profile:{};
-    return {athleteId:user.id,name:user.name,email:user.email,coachId:user.coach_id||null,
+    return {athleteId:user.id,name:user.name,email:user.email,coachId:user.coach_id||null,appearance:publicAppearance(p.appearance),
       coachingPreference:user.coach_id?'coach':user.coaching_preference||'solo',
       level:LEVELS.includes(p.level)?p.level:'beginner',availability:p.availability??null,notes:p.notes||'',
       runBasis:p.runBasis==='CS'?'CS':'VDOT',bikeBasis:p.bikeBasis==='CP'?'CP':'FTP',
@@ -83,10 +85,12 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
       const current=object(rows[0].profile)?rows[0].profile:{};
       const profile={...current,...patch};
       if(patch.reviewDays)profile.reviewDays={...(current.reviewDays||{}),...patch.reviewDays};
-      // Older clients only send run/bike. Preserve strength under the row lock,
+      // Older clients only send run/bike. Preserve optional sports under the row lock,
       // without inventing availability for profiles that have never informed it.
-      if(object(patch.availability)&&!Object.hasOwn(patch.availability,'strength')&&object(current.availability)&&Object.hasOwn(current.availability,'strength')){
-        profile.availability={...patch.availability,strength:current.availability.strength};
+      if(object(patch.availability)&&object(current.availability)){
+        for(const sport of ['strength','swim']){
+          if(!Object.hasOwn(patch.availability,sport)&&Object.hasOwn(current.availability,sport))profile.availability={...profile.availability,[sport]:current.availability[sport]};
+        }
       }
       if(preference===undefined)await client.query('UPDATE users SET profile=$1 WHERE id=$2',[JSON.stringify(profile),userId]);
       else await client.query('UPDATE users SET profile=$1,coaching_preference=$2 WHERE id=$3',[JSON.stringify(profile),preference,userId]);
@@ -114,9 +118,10 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     if(!object(body))throw fail(422,'Informe os dados do cadastro.');
     if(!['athlete','coach'].includes(body.role))throw fail(422,'Escolha conta de atleta ou treinador.');
     if(body.coachingPreference!==undefined&&!['solo','coach'].includes(body.coachingPreference))throw fail(422,'Escolha treinar por conta própria ou com treinador.');
+    const appearance=normalizeAppearance(body.appearance);
     const name=personName(body.name),email=emailAddress(body.email),encoded=await hashPassword(body.password);
     try{
-      const {rows}=await pool.query('INSERT INTO users(id,name,email,password_hash,role,coaching_preference) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,name,email,role,coach_id,coaching_preference',[randomUUID(),name,email,encoded,body.role,body.role==='athlete'?(body.coachingPreference||'solo'):'solo']);
+      const {rows}=await pool.query('INSERT INTO users(id,name,email,password_hash,role,coaching_preference,profile) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,name,email,role,coach_id,coaching_preference,profile',[randomUUID(),name,email,encoded,body.role,body.role==='athlete'?(body.coachingPreference||'solo'):'solo',JSON.stringify({appearance})]);
       res.status(201).json(await startSession(res,rows[0]));
     }catch(error){if(error.code==='23505')throw fail(409,'Este e-mail já possui uma conta. Entre ou recupere sua senha.');throw error;}
   }));
@@ -128,7 +133,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     }
     const own=await userById(req.user.id);
     let assigned=null;
-    if(own.coach_id){const user=await userById(own.coach_id);assigned={id:user.id,name:user.name};}
+    if(own.coach_id){const user=await userById(own.coach_id);assigned={id:user.id,name:user.name,appearance:publicAppearance(user.profile?.appearance)};}
     const {rows}=await pool.query('SELECT c.id,c.expires_at,u.name AS coach_name FROM connection_codes c JOIN users u ON u.id=c.coach_id WHERE c.email=$1 AND c.used_at IS NULL AND c.expires_at>$2 AND u.active=TRUE ORDER BY c.created_at DESC LIMIT 100',[own.email,new Date()]);
     res.json({coach:assigned,pending:rows.map(row=>({id:row.id,coachName:row.coach_name,expiresAt:row.expires_at})),issued:[]});
   }));
@@ -155,7 +160,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
       if(!rows[0])throw fail(400,'Código inválido, expirado ou destinado a outra conta.');
       const trainer=await client.query("SELECT id FROM users WHERE id=$1 AND role='coach' AND active=TRUE",[rows[0].coach_id]);
       if(!trainer.rowCount)throw fail(400,'Código indisponível. Solicite outro ao treinador.');
-      const result=await client.query("UPDATE users SET coach_id=$1,coaching_preference='coach' WHERE id=$2 AND role='athlete' AND coach_id IS NULL AND active=TRUE RETURNING id,name,email,role,coach_id,coaching_preference",[rows[0].coach_id,req.user.id]);
+      const result=await client.query("UPDATE users SET coach_id=$1,coaching_preference='coach' WHERE id=$2 AND role='athlete' AND coach_id IS NULL AND active=TRUE RETURNING id,name,email,role,coach_id,coaching_preference,profile",[rows[0].coach_id,req.user.id]);
       if(!result.rowCount)throw fail(409,'A conta já está vinculada a um treinador.');
       updated=result.rows[0];
       await client.query('COMMIT');
@@ -177,8 +182,8 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
       else{
         if(!object(body.availability))throw fail(422,'Informe os dias disponíveis por modalidade.');
         const availability={};
-        for(const sport of ['run','bike','strength']){
-          if(sport==='strength'&&!Object.hasOwn(body.availability,sport))continue;
+        for(const sport of ['run','bike','swim','strength']){
+          if(['strength','swim'].includes(sport)&&!Object.hasOwn(body.availability,sport))continue;
           const days=body.availability[sport];
           if(!Array.isArray(days)||days.length>7||days.some(day=>!Number.isInteger(day)||day<1||day>7)||new Set(days).size!==days.length)throw fail(422,'Os dias disponíveis devem ser inteiros únicos entre 1 (segunda) e 7 (domingo).');
           availability[sport]=[...days].sort((a,b)=>a-b);

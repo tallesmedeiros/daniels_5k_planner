@@ -1,0 +1,9 @@
+.availability-icons{display:inline-flex;align-items:center;justify-content:flex-start;gap:.2rem;flex-wrap:wrap;min-height:1.6rem;vertical-align:middle}
+.availability-sport{font-size:1.18rem;line-height:1.35}
+.availability-unknown,.availability-none{display:inline-flex;align-items:center;justify-content:center;min-width:1rem;font-size:.85rem;font-weight:700;color:var(--muted,#58636c)}
+.availability-unknown{border:1px solid currentColor;border-radius:50%;font-size:.7rem;line-height:1rem;width:1rem;height:1rem}
+.availability-legend{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem 1rem;margin:.6rem 0 .85rem;font-size:.78rem;color:var(--muted,#58636c)}
+.availability-legend>span{white-space:nowrap}
+.availability-legend-label{font-weight:700}
+.availability-legend small{flex-basis:100%;font-size:inherit}
+@media(max-width:680px){.availability-icons{gap:.08rem}.availability-sport{font-size:1.05rem}.availability-legend{gap:.3rem .65rem}}

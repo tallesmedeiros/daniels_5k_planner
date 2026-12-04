@@ -82,6 +82,20 @@ test('coach profile preserves six review settings and identifies old selectors a
   assert.match(html, /sem conversão automática de VDOT ou velocidade crítica/);
 });
 
+test('perfil mantém avatar e identifica estimativa de treino e limitações também no histórico', () => {
+  const data = profileData();
+  data.profile.appearance = { kind: 'avatar', avatar: 'cyclist', color: 'amber' };
+  const estimated = { metric: 'VDOT', value: 48, unit: 'pontos', method: 'training-estimate', assessedAt: '2026-11-30', details: { eligibleSessions: 4, eligibleDays: 3, algorithmVersion: 1, warnings: ['Esforço máximo precisa ser confirmado.', '<script>unsafe</script>'] } };
+  data.metrics.VDOT = estimated; data.assessments.push(estimated);
+  const html = renderProfile(data);
+  assert.match(html, /avatar-amber/); assert.match(html, /🚴/);
+  assert.equal((html.match(/Estimativa de treino aceita após revisão/g) || []).length, 2);
+  assert.equal((html.match(/Não é uma medição laboratorial/g) || []).length, 2);
+  assert.match(html, /4 sessões elegíveis em 3 dias/); assert.match(html, /Algoritmo: versão 1/);
+  assert.match(html, /Esforço máximo precisa ser confirmado/);
+  assert.match(html, /&lt;script&gt;unsafe/); assert.doesNotMatch(html, /<script>/);
+});
+
 test('same-date assessment history uses server sequence without losing bigint precision', () => {
   const data = profileData();
   data.assessments = [

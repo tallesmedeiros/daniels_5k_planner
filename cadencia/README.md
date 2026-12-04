@@ -1,8 +1,19 @@
-# Cadencia Studio — versão 4.3.0
+# Cadencia Studio — versão 4.4.0
 
 Aplicação de planejamento de treinos e acompanhamento de carga, com cadastro independente de atletas e treinadores, vínculo por código e dados armazenados em PostgreSQL. A interface, a API e o banco são preparados para hospedagem independente.
 
 Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendário, execução e comentários estão em [FLUXOS_V4.md](docs/FLUXOS_V4.md). Consulte [FLUXOS_V3.md](docs/FLUXOS_V3.md) para registro de atividades, TSS e gráficos de evolução; [FLUXOS_V2.md](docs/FLUXOS_V2.md) descreve cadastro, vínculo, calendário e biblioteca. As metodologias estão em [METODOLOGIA_APTIDAO.md](docs/METODOLOGIA_APTIDAO.md) e [METODOLOGIA_CARGA.md](docs/METODOLOGIA_CARGA.md).
+
+## 🧭 Novidades da versão 4.4
+
+- **Gerenciar planejamentos:** os cartões do painel exibem **Editar planejamento** e **Excluir planejamento**. A exclusão exige confirmação, remove o plano e seu histórico associado, mas preserva as atividades realizadas e suas cargas.
+- **Aptidão com ações diretas:** a caixa do calendário permite **inserir um valor**, **examinar estimativas dos treinos** ou **agendar um teste**. O treinador atual gerencia as avaliações; atletas independentes gerenciam as próprias.
+- **Estimativas com procedência:** VDOT e FTP podem receber sugestões quando há pelo menos três sessões elegíveis em dias diferentes nos últimos 56 dias e um esforço compatível com o método. A aceitação exige revisão do esforço e justificativa. Sem dados adequados, o sistema explica a indisponibilidade. Sugestões não são medições laboratoriais.
+- **Testes no calendário:** seis protocolos de campo para corrida e ciclismo, com instruções e fontes. O agendamento não cria avaliação automaticamente; a conclusão exige um resultado registrado. Os testes também aparecem em uma agenda própria, inclusive fora das datas do plano. Consulte [protocolos, regras e limitações](docs/PROTOCOLOS_AVALIACAO.md).
+- **Disponibilidade visual:** 🏃 corrida, 🚴 ciclismo, 🏊 natação e 🏋️ musculação no calendário semanal e mensal, com legenda e descrições acessíveis. O atleta pode selecionar várias modalidades no mesmo dia.
+- **Reconhecimento dos usuários:** foto ou avatar opcional no cadastro de atleta e treinador, com alteração posterior em **Minha conta → Alterar foto / avatar**. A foto é ajustada no navegador para 256 × 256 pixels; não depende de serviço externo.
+
+O cálculo de sugestões usa registros locais e arquivos enviados ao Cadencia. Atividades de integrações externas não são convertidas em avaliações permanentes neste fluxo, para conservar as regras de remoção dos dados dos provedores. CP, CS, LTP e LTHR usam registro de avaliação ou teste específico. Natação e musculação têm disponibilidade no calendário, mas ainda não possuem métricas de aptidão próprias neste catálogo.
 
 ## ⌚ Novidades da versão 4.3
 
@@ -108,7 +119,7 @@ O volume `cadencia_db` guarda o banco local. Não use `docker compose down -v` s
 
 ## Atualizar uma instalação anterior
 
-Faça um backup e conserve as variáveis de ambiente da instalação. Publique o código novo no mesmo serviço e execute as migrações com `npm run migrate` antes da nova versão iniciar. As migrações adicionais mantêm usuários, avaliações e planos existentes. A versão 4 acrescenta `004_execution_feedback.sql`; a versão 4.1 acrescenta `005_session_adherence.sql` para associação e análise automática, após as migrações anteriores. A versão 4.2 acrescenta `006_strava.sql` para a integração opcional, que permanece desabilitada por padrão. A versão 4.3 acrescenta `007_device_integrations.sql` para as conexões e filtros. Não substitua nem reescreva migrações já aplicadas. A última publicação existente é recuperada; versões históricas já descartadas na v3 não podem ser reconstruídas. Consulte [FLUXOS_V4.md](docs/FLUXOS_V4.md).
+Faça um backup e conserve as variáveis de ambiente da instalação. Publique o código novo no mesmo serviço e execute as migrações com `npm run migrate` antes da nova versão iniciar. As migrações adicionais mantêm usuários, avaliações e planos existentes. A versão 4 acrescenta `004_execution_feedback.sql`; a versão 4.1 acrescenta `005_session_adherence.sql` para associação e análise automática, após as migrações anteriores. A versão 4.2 acrescenta `006_strava.sql` para a integração opcional, que permanece desabilitada por padrão. A versão 4.3 acrescenta `007_device_integrations.sql` para as conexões e filtros. A versão 4.4 acrescenta `008_fitness_tests.sql` para agendamentos de avaliação; fotos e avatares utilizam o perfil existente. Não substitua nem reescreva migrações já aplicadas. A última publicação existente é recuperada; versões históricas já descartadas na v3 não podem ser reconstruídas. Consulte [FLUXOS_V4.md](docs/FLUXOS_V4.md).
 
 Na configuração Render fornecida, a etapa de migração já faz parte do deploy. Consulte o procedimento detalhado de atualização no [guia](docs/PUBLICACAO.md). Instalações vindas da versão 1 passam também a oferecer cadastro público de novas contas. Confira o isolamento entre treinadores, as atividades e as cargas históricas após atualizar.
 

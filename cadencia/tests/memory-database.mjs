@@ -21,7 +21,7 @@ export function createMemoryPool() {
       // Match the actual driver's civil-date semantics without changing rows in storage.
       if(result?.rows)result.rows=result.rows.map(row=>{
         const copy={...row};
-        for(const key of ['assessed_at','performed_on'])if(row[key] instanceof Date)copy[key]=new Date(row[key].getUTCFullYear(),row[key].getUTCMonth(),row[key].getUTCDate());
+        for(const key of ['assessed_at','performed_on','scheduled_on'])if(row[key] instanceof Date)copy[key]=new Date(row[key].getUTCFullYear(),row[key].getUTCMonth(),row[key].getUTCDate());
         return copy;
       });
       return result;
