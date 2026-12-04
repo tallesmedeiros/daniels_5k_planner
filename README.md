@@ -1,8 +1,8 @@
 # 🏃‍♂️🚴 Cadencia — Studio de treinamento
 
-Este repositório contém o **Cadencia Studio 4.0.1**, site de planejamento e acompanhamento de treinos, e o gerador Python Daniels 5K Planner.
+Este repositório contém o **Cadencia Studio 4.1.0**, site de planejamento e acompanhamento de treinos, e o gerador Python Daniels 5K Planner.
 
-O **Cadencia Studio 4.0.1** é uma aplicação web para atletas e treinadores de corrida e ciclismo. Organize a preparação em semanas e mesociclos, personalize treinos por blocos, registre atividades realizadas e acompanhe **TSS, ATL, CTL e TSB** pelo navegador.
+O **Cadencia Studio 4.1.0** é uma aplicação web para atletas e treinadores de corrida e ciclismo. Organize a preparação em semanas e mesociclos, personalize treinos por blocos, registre atividades realizadas e acompanhe **TSS, ATL, CTL e TSB** pelo navegador.
 
 Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de planos de corrida para 5 km. Os dois componentes têm usos e instalações próprios.
 
@@ -37,6 +37,7 @@ Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de 
 - **Editor visual por blocos:** combine aquecimento, estímulos, recuperações e desaquecimento, usando tempo ou distância e orientações de execução.
 - **Prescrição de intensidade:** zonas, ritmo, percepção subjetiva de esforço (PSE), frequência cardíaca ou potência, conforme a modalidade.
 - **Rascunho e publicação:** prepare alterações e publique uma versão quando estiver pronta para o atleta.
+- **Aderência automática à prescrição:** nota de 0 a 100 por sessão, com critérios, cobertura dos dados e cores por faixa; resumos semanais e mensais no painel.
 - **Avaliações com histórico:** registre VDOT, FTP, potência crítica, velocidade crítica e limiares, com data, método e justificativa.
 
 ### 🏃 Para atletas
@@ -44,6 +45,7 @@ Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de 
 - **Comece com ou sem treinador:** enquanto estiver sem vínculo, organize seus próprios planos e avaliações.
 - **Consulte seus treinos:** veja a versão publicada pelo treinador e as orientações de cada sessão.
 - **Informe sua disponibilidade:** marque corrida, bicicleta e força independentemente em cada dia; é possível selecionar várias modalidades juntas.
+- **Importe seu treino:** arquivos TCX, GPX ou JSON do Cadencia; a análise começa ao salvar e fica visível para atleta e treinador.
 - **Registre atividades realizadas:** corrida, ciclismo, musculação e outras modalidades, mesmo sem um plano cadastrado.
 - **Acompanhe sua carga:** gráficos interativos e tabelas mostram o histórico e a projeção de um plano futuro.
 - **Reutilize sessões:** sem treinador, salve e reutilize modelos na sua biblioteca particular. Após o vínculo, essa biblioteca é gerida pelo treinador.
@@ -67,7 +69,7 @@ Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de 
 | Atividades realizadas | Corrida, ciclismo, musculação e outras modalidades. |
 | Disponibilidade | Corrida, bicicleta e força independentes por dia; marcar duas modalidades permite prescrever uma delas ou ambas. |
 | Reavaliação | Prazo inicial de **84 dias**, configurável por métrica. |
-| Dispositivos e plataformas | Garmin, Polar, Strava e Intervals.icu ainda não integrados. O registro de atividades é manual. |
+| Dispositivos e plataformas | Importação de arquivos TCX/GPX/JSON e registro manual. Sincronização direta com Garmin, Polar, Strava e Intervals.icu e leitura de FIT ainda não implementadas. |
 | Geração na interface | Planejamento pela biblioteca e pelo editor. O gerador Python não está integrado à interface. |
 | Outros recursos | Cobrança de assinaturas, diário de sono/estresse e agenda de competições ainda não implementados. |
 
@@ -85,7 +87,7 @@ Depois de instalar, abra o endereço do sistema no navegador. No ambiente local,
 5. Use **Criar plano**, defina semanas e mesociclos e adicione sessões da **Biblioteca**.
 6. Ajuste os blocos e as orientações. Use **Salvar rascunho** enquanto estiver trabalhando.
 7. Confira todas as semanas e selecione **Revisar e publicar**.
-8. Acompanhe os registros em **Carga e evolução**.
+8. Acompanhe os registros em **Carga e evolução**, as notas em **Execução e comentários** e os resumos de aderência no painel inicial.
 
 ### Sou atleta
 
@@ -93,7 +95,7 @@ Depois de instalar, abra o endereço do sistema no navegador. No ambiente local,
 2. Se tiver treinador, use **Inserir código do treinador** com a conta do mesmo e-mail informado por ele. O código vale por **7 dias** e tem uso único.
 3. Se preferir treinar sem treinador, use **Criar plano** e monte suas semanas pela **Biblioteca**.
 4. Consulte o **Calendário** e leia as orientações de cada sessão.
-5. Depois de treinar, registre a atividade em **Carga e evolução**.
+5. Depois de treinar, use **Carga e evolução → Importar arquivo** ou registre a atividade manualmente. A associação automática usa modalidade e data; escolha a sessão quando houver ambiguidade.
 6. Consulte seu histórico e os indicadores ao longo das semanas.
 
 > 📝 **Salvar e publicar são ações diferentes.** Alterar um rascunho não muda o que o atleta vê. Publique novamente para disponibilizar a nova versão.
@@ -140,7 +142,7 @@ A aplicação usa **JavaScript, Node.js 24.x, Express e PostgreSQL**. Os arquivo
 
 A versão 4 permite várias sessões por dia, treinos combinados com etapas e transições e prescrição de musculação/outras modalidades. O atleta associa atividades realizadas à sessão publicada, informa conclusão, PSE e desconforto e troca comentários com o treinador. A comparação preserva a prescrição original e identifica estimativas e dados ausentes.
 
-Consulte o [guia completo dos novos fluxos](cadencia/docs/FLUXOS_V4.md). A atualização usa a migração aditiva `004_execution_feedback.sql`; faça backup antes de instalar.
+Consulte o [guia completo dos novos fluxos](cadencia/docs/FLUXOS_V4.md). A atualização usa as migrações aditivas `004_execution_feedback.sql` e `005_session_adherence.sql`; faça backup antes de instalar. A importação e o índice de aderência estão descritos em [FLUXOS_ADERENCIA.md](cadencia/docs/FLUXOS_ADERENCIA.md).
 
 ## Publicar o site Cadencia
 

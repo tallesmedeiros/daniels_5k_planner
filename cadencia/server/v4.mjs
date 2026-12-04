@@ -40,7 +40,7 @@ function normalizeFeedback(raw) {
 }
 
 /** Published prescriptions and their execution are intentionally separate from drafts. */
-export async function installV4(app,{pool,library,authenticated,csrf,limit,asyncRoute}) {
+export async function installV4(app,{pool,library,authenticated,csrf,limit,asyncRoute,v5}) {
   const templates=new Map(library.sessions.map(session=>[session.id,session]));
   function freezePrescriptions(document) {
     const prescriptions=Object.create(null);
@@ -105,7 +105,8 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
     const sessions=[];
     for(const [week,list] of Object.entries(publication.document.schedule||{}))for(const session of list) {
       const execution=executionMap.get(session.id);
-      const activityIds=execution?linkRows.filter(row=>row.execution_id===execution.id).map(row=>row.activity_id):[];
+      const automaticActivityIds=execution?[]:await v5.automaticIds(pool,planId,publication.version,session.id);
+      const activityIds=execution?linkRows.filter(row=>row.execution_id===execution.id).map(row=>row.activity_id):automaticActivityIds;
       const linked=activityIds.map(id=>activityMap.get(id)).filter(Boolean);
       const missingActivityCount=activityIds.length-linked.length;
       const prescription=ownValue(publication.prescriptions,session.id)||{name:'Prescrição indisponível',unavailable:true};
@@ -113,7 +114,8 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
       const date=shiftDate(publication.document.start,(Number(week)-1)*7+session.day-1);
       sessions.push({id:session.id,week:Number(week),date,session,prescription,plannedLoad,
         canRecord:permissions.canRecord&&date<=today,
-        execution:serializeExecution(execution,activityIds),
+        execution:serializeExecution(execution,activityIds),automaticActivityIds,
+        analysis:await v5.analyze(pool,planId,publication,session.id,{persist:false}),
         comparison:buildSessionComparison(prescription,plannedLoad,linked,{missingActivityCount}),
         comments:commentRows.filter(row=>row.session_id===session.id).map(serializeComment)});
     }
@@ -187,6 +189,7 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
         const remaining=await client.query('SELECT execution_id FROM execution_activities WHERE activity_id=$1 LIMIT 1',[id]);
         if(!remaining.rows.length)await client.query('DELETE FROM activity_assignments WHERE activity_id=$1',[id]);
       }
+      await v5.manualExecutionSaved(client,plan.id,publication.version,session.id,body.activityIds);
       await client.query('COMMIT');
     } catch(error) {
       await client.query('ROLLBACK');

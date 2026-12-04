@@ -6,6 +6,13 @@ const DAY=86400000;
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const finite=value=>typeof value==='number'&&Number.isFinite(value);
+function validMeasure(key,value){
+  if(!finite(value))return false;
+  if(['averageHeartRate','heartRate'].includes(key))return value>=20&&value<=260;
+  if(key==='paceSecondsPerKm')return value>0&&value<=36000;
+  if(['normalizedPowerWatts','averagePowerWatts','powerWatts'].includes(key))return value>=0&&value<=3000;
+  return true;
+}
 const fail=(status,message)=>Object.assign(Error(message),{status});
 const todayBR=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const dateString=value=>value instanceof Date?`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`:String(value).slice(0,10);
@@ -23,7 +30,7 @@ function normalizedInput(raw){
     input.distanceMeters=raw.distanceMeters;
   }
   for(const key of ['paceSecondsPerKm','normalizedPowerWatts','averagePowerWatts','averageHeartRate']){
-    if(raw[key]!==undefined&&raw[key]!==null){if(!finite(raw[key]))throw fail(422,'As medidas da atividade devem ser números finitos.');input[key]=raw[key];}
+    if(raw[key]!==undefined&&raw[key]!==null){if(!validMeasure(key,raw[key]))throw fail(422,'Confira os limites das medidas: FC 20–260 bpm, potência 0–3.000 W e ritmo positivo.');input[key]=raw[key];}
   }
   if(raw.paceReliable!==undefined){if(typeof raw.paceReliable!=='boolean')throw fail(422,'Informe se o ritmo é confiável.');input.paceReliable=raw.paceReliable;}
   if(raw.blocks!==undefined){
@@ -31,11 +38,35 @@ function normalizedInput(raw){
     input.blocks=raw.blocks.map(block=>{
       if(!object(block)||!finite(block.durationSeconds)||block.durationSeconds<=0||block.durationSeconds>86400)throw fail(422,'Cada bloco precisa de uma duração positiva válida.');
       const result={durationSeconds:block.durationSeconds};
-      for(const key of ['paceSecondsPerKm','powerWatts','heartRate'])if(block[key]!==undefined&&block[key]!==null){if(!finite(block[key]))throw fail(422,'As medidas dos blocos devem ser números finitos.');result[key]=block[key];}
+      for(const key of ['paceSecondsPerKm','powerWatts','heartRate'])if(block[key]!==undefined&&block[key]!==null){if(!validMeasure(key,block[key]))throw fail(422,'Confira os limites das medidas dos blocos: FC 20–260 bpm, potência 0–3.000 W e ritmo positivo.');result[key]=block[key];}
+      if(block.distanceMeters!==undefined){if(!finite(block.distanceMeters)||block.distanceMeters<0||block.distanceMeters>2000000)throw fail(422,'Distância inválida no bloco.');result.distanceMeters=block.distanceMeters;}
+      if(block.kind!==undefined){if(!['work','recovery','warmup','cooldown'].includes(block.kind))throw fail(422,'Tipo de bloco realizado inválido.');result.kind=block.kind;}
       return result;
     });
     if(Math.abs(input.blocks.reduce((sum,block)=>sum+block.durationSeconds,0)-input.durationSeconds)>1)throw fail(422,'A soma dos blocos deve corresponder à duração da atividade (tolerância de 1 segundo).');
   }
+  if(raw.distanceEstimated!==undefined){if(typeof raw.distanceEstimated!=='boolean')throw fail(422,'Indicador de distância estimada inválido.');input.distanceEstimated=raw.distanceEstimated;}
+  if(raw.startedAt!==undefined){if(typeof raw.startedAt!=='string'||raw.startedAt.length>40||!Number.isFinite(Date.parse(raw.startedAt)))throw fail(422,'Horário inicial inválido.');input.startedAt=new Date(raw.startedAt).toISOString();}
+  if(raw.source!==undefined){
+    if(!object(raw.source)||!['tcx','gpx','json'].includes(raw.source.format)||typeof raw.source.fileName!=='string'||raw.source.fileName.length>200)throw fail(422,'Origem do arquivo inválida.');
+    input.source={format:raw.source.format,fileName:raw.source.fileName};
+  }
+  if(raw.importWarnings!==undefined){if(!Array.isArray(raw.importWarnings)||raw.importWarnings.length>20||raw.importWarnings.some(x=>typeof x!=='string'||x.length>300))throw fail(422,'Avisos de importação inválidos.');input.importWarnings=raw.importWarnings;}
+  if(raw.samples!==undefined){
+    if(!Array.isArray(raw.samples)||raw.samples.length<2||raw.samples.length>20000)throw fail(422,'A série temporal aceita entre 2 e 20.000 amostras.');
+    let previousTime=-1,previousDistance=-1;
+    input.samples=raw.samples.map(sample=>{
+      if(!object(sample)||!finite(sample.elapsedSeconds)||sample.elapsedSeconds<0||sample.elapsedSeconds<=previousTime||sample.elapsedSeconds>input.durationSeconds)throw fail(422,'As amostras precisam de tempos crescentes dentro da duração da atividade.');
+      previousTime=sample.elapsedSeconds;const result={elapsedSeconds:sample.elapsedSeconds};
+      if(sample.distanceMeters!==undefined&&sample.distanceMeters!==null){if(!finite(sample.distanceMeters)||sample.distanceMeters<0||sample.distanceMeters<previousDistance||sample.distanceMeters>2000000||(input.distanceMeters!==undefined&&sample.distanceMeters>input.distanceMeters+1))throw fail(422,'A distância acumulada deve ser crescente e compatível com o total.');previousDistance=sample.distanceMeters;result.distanceMeters=sample.distanceMeters;}
+      if(sample.heartRate!==undefined&&sample.heartRate!==null){if(!finite(sample.heartRate)||sample.heartRate<20||sample.heartRate>260)throw fail(422,'A FC das amostras deve ficar entre 20 e 260 bpm.');result.heartRate=sample.heartRate;}
+      if(sample.gapBefore!==undefined){if(typeof sample.gapBefore!=='boolean')throw fail(422,'Indicador de interrupção da série inválido.');result.gapBefore=sample.gapBefore;}
+      return result;
+    });
+    const first=input.samples[0],last=input.samples.at(-1);
+    if(input.distanceMeters!==undefined&&first.elapsedSeconds===0&&last.elapsedSeconds===input.durationSeconds&&first.distanceMeters===0&&finite(last.distanceMeters)&&Math.abs(last.distanceMeters-input.distanceMeters)>1)throw fail(422,'A distância final da série completa deve corresponder à distância total (tolerância de 1 metro).');
+  }
+  if(input.distanceMeters!==undefined&&input.blocks?.every(b=>finite(b.distanceMeters))&&Math.abs(input.blocks.reduce((sum,b)=>sum+b.distanceMeters,0)-input.distanceMeters)>1)throw fail(422,'A soma das distâncias dos blocos deve corresponder à distância total (tolerância de 1 metro).');
   return input;
 }
 function activityDate(value){if(!validDate(value)||value>todayBR())throw fail(422,'Informe uma data de realização válida, de 2000 até hoje.');return value;}
@@ -60,7 +91,7 @@ function aggregate(items,dateOf,loadOf,countName){
   return [...dates.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 
-export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,v2}){
+export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,v2,v5}){
   const templates=new Map(library.sessions.map(t=>[t.id,t]));
   async function calculated(athlete,body){
     if(!object(body))throw fail(422,'Informe os dados da atividade.');
@@ -74,8 +105,8 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
     if(from!==null){values.push(from);clause=' AND performed_on >= $3';}
     return (await pool.query(`SELECT * FROM activities WHERE athlete_id=$1 AND deleted_at IS NULL AND performed_on <= $2${clause} ORDER BY performed_on DESC,created_at DESC,id DESC`,values)).rows;
   }
-  async function missingOrConflict(athleteId,id){
-    const {rows}=await pool.query('SELECT id FROM activities WHERE id=$1 AND athlete_id=$2 AND deleted_at IS NULL',[id,athleteId]);
+  async function missingOrConflict(athleteId,id,client=pool){
+    const {rows}=await client.query('SELECT id FROM activities WHERE id=$1 AND athlete_id=$2 AND deleted_at IS NULL',[id,athleteId]);
     throw fail(rows[0]?409:404,rows[0]?'A atividade foi alterada em outro acesso. Recarregue antes de salvar.':'Atividade não encontrada.');
   }
   async function accessiblePlans(req,athlete){
@@ -93,26 +124,42 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
     const athlete=await v2.authorizeAthlete(req,req.params.id);
     res.json((await calculated(athlete,req.body)).load);
   }));
+  async function writeActivity(work){
+    const client=await pool.connect();
+    try{await client.query('BEGIN');const result=await work(client);await client.query('COMMIT');return result;}
+    catch(error){await client.query('ROLLBACK');if(error.code==='23505')throw fail(409,'A atividade foi alterada em outro acesso. Atualize e tente novamente.');throw error;}finally{client.release();}
+  }
   app.post('/api/athletes/:id/activities',authenticated,csrf,limit('activity-save',200),asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id),name=personName(req.body?.name),data=await calculated(athlete,req.body);
-    const {rows}=await pool.query('INSERT INTO activities(id,athlete_id,recorded_by,updated_by,name,performed_on,sport,input,load,thresholds) VALUES($1,$2,$3,$3,$4,$5,$6,$7,$8,$9) RETURNING *',[randomUUID(),athlete.id,req.user.id,name,data.performedOn,data.input.sport,JSON.stringify(data.input),JSON.stringify(data.load),JSON.stringify(data.thresholds)]);
-    res.status(201).json({activity:serialize(rows[0])});
+    const result=await writeActivity(async client=>{
+      const {rows}=await client.query('INSERT INTO activities(id,athlete_id,recorded_by,updated_by,name,performed_on,sport,input,load,thresholds) VALUES($1,$2,$3,$3,$4,$5,$6,$7,$8,$9) RETURNING *',[randomUUID(),athlete.id,req.user.id,name,data.performedOn,data.input.sport,JSON.stringify(data.input),JSON.stringify(data.load),JSON.stringify(data.thresholds)]);
+      const analysis=await v5.activitySaved(client,rows[0],{sessionTarget:req.body.sessionTarget,user:req.user});
+      return {activity:serialize(rows[0]),analysis};
+    });
+    res.status(201).json(result);
   }));
   app.put('/api/athletes/:id/activities/:activityId',authenticated,csrf,limit('activity-save',200),asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id),id=req.params.activityId;
     if(!UUID.test(id))throw fail(404,'Atividade não encontrada.');
     const version=requestedVersion(req.body?.version),name=personName(req.body?.name),data=await calculated(athlete,req.body);
-    const {rows}=await pool.query('UPDATE activities SET name=$1,performed_on=$2,sport=$3,input=$4,load=$5,thresholds=$6,updated_by=$7,updated_at=$8,version=version+1 WHERE id=$9 AND athlete_id=$10 AND version=$11 AND deleted_at IS NULL RETURNING *',[name,data.performedOn,data.input.sport,JSON.stringify(data.input),JSON.stringify(data.load),JSON.stringify(data.thresholds),req.user.id,new Date(),id,athlete.id,version]);
-    if(!rows[0])await missingOrConflict(athlete.id,id);
-    res.json({activity:serialize(rows[0])});
+    const result=await writeActivity(async client=>{
+      const {rows}=await client.query('UPDATE activities SET name=$1,performed_on=$2,sport=$3,input=$4,load=$5,thresholds=$6,updated_by=$7,updated_at=$8,version=version+1 WHERE id=$9 AND athlete_id=$10 AND version=$11 AND deleted_at IS NULL RETURNING *',[name,data.performedOn,data.input.sport,JSON.stringify(data.input),JSON.stringify(data.load),JSON.stringify(data.thresholds),req.user.id,new Date(),id,athlete.id,version]);
+      if(!rows[0])await missingOrConflict(athlete.id,id,client);
+      const analysis=await v5.activitySaved(client,rows[0],{sessionTarget:req.body.sessionTarget,user:req.user});
+      return {activity:serialize(rows[0]),analysis};
+    });
+    res.json(result);
   }));
   app.delete('/api/athletes/:id/activities/:activityId',authenticated,csrf,asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id),id=req.params.activityId;
     if(!UUID.test(id))throw fail(404,'Atividade não encontrada.');
     const version=requestedVersion(req.body?.version);
-    const {rows}=await pool.query('UPDATE activities SET deleted_at=$1,updated_at=$1,updated_by=$2,version=version+1 WHERE id=$3 AND athlete_id=$4 AND version=$5 AND deleted_at IS NULL RETURNING id',[new Date(),req.user.id,id,athlete.id,version]);
-    if(!rows[0])await missingOrConflict(athlete.id,id);
-    res.json({ok:true});
+    const result=await writeActivity(async client=>{
+      const {rows}=await client.query('UPDATE activities SET deleted_at=$1,updated_at=$1,updated_by=$2,version=version+1 WHERE id=$3 AND athlete_id=$4 AND version=$5 AND deleted_at IS NULL RETURNING id',[new Date(),req.user.id,id,athlete.id,version]);
+      if(!rows[0])await missingOrConflict(athlete.id,id,client);
+      return {ok:true,analyses:await v5.visibleAnalyses(client,await v5.activityDeleted(client,id),req.user)};
+    });
+    res.json(result);
   }));
   app.put('/api/athletes/:id/training-baseline',authenticated,csrf,asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id,{write:true}),body=req.body;

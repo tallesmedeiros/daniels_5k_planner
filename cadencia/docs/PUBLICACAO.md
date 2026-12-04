@@ -1,12 +1,14 @@
 # Publicar o Cadencia Studio na internet
 
-Guia atualizado para a versão 4 independente do Cadencia Studio.
+Guia atualizado para a versão 4.1 independente do Cadencia Studio.
 
 O resultado esperado é um endereço HTTPS com cadastro independente de atletas e treinadores, conexão opcional por código, calendário com várias sessões por dia e treinos combinados, registro de atividades e acompanhamento de TSS, ATL, CTL e TSB. A versão 4 acrescenta comparação entre prescrição e execução, retorno do atleta e comentários por sessão. O treinador salva rascunhos e publica versões para seus atletas; as publicações e seus registros de acompanhamento são preservados. Os dados ficam em PostgreSQL e podem ser acessados de outro computador ou celular.
 
 Consulte [FLUXOS_V4.md](FLUXOS_V4.md) para várias sessões, combinados, execução, retorno e comentários; [FLUXOS_V3.md](FLUXOS_V3.md) para atividades, carga e evolução; e [FLUXOS_V2.md](FLUXOS_V2.md) para os fluxos anteriores de cadastro, vínculo e planejamento. As fórmulas e hipóteses estão em [METODOLOGIA_CARGA.md](METODOLOGIA_CARGA.md) e [METODOLOGIA_APTIDAO.md](METODOLOGIA_APTIDAO.md).
 
 A demonstração anterior continua sendo um site separado. Os rascunhos daquela demonstração estão no navegador em que foram criados; eles não migram para o banco automaticamente. Exporte-os em JSON na demonstração para manter uma cópia antes de iniciar a transição.
+
+A versão 4.1 adiciona importação TCX/GPX/JSON, associação automática, índice de aderência por sessão e resumos semanais/mensais. Aplique também `005_session_adherence.sql`, mantendo as migrações anteriores. Consulte [FLUXOS_ADERENCIA.md](FLUXOS_ADERENCIA.md) para testar um upload, conferir uma nota parcial e resolver duas sessões candidatas.
 
 ## 1. Entender a instalação
 
