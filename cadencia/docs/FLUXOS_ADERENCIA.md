@@ -1,6 +1,6 @@
 # Aderência automática à prescrição — versão 4.1
 
-O **índice de aderência à prescrição** compara cada sessão publicada com a atividade realizada e apresenta uma nota de 0 a 100, uma faixa de cor, a cobertura dos dados e os critérios considerados. Atleta e treinador consultam o mesmo resultado.
+O **índice de aderência à prescrição** compara cada sessão publicada com a atividade realizada e apresenta uma nota de 0 a 100, uma faixa de cor, a cobertura dos dados e os critérios considerados. Atleta e treinador consultam o resultado das atividades compartilháveis. Dados recebidos pela API Strava e seus indicadores derivados ficam restritos ao próprio atleta; veja [STRAVA.md](STRAVA.md).
 
 O índice mede concordância com as instruções registradas. Não é uma correlação estatística de Pearson, uma medida de qualidade fisiológica do treino ou uma recomendação de intensidade. A fórmula e suas limitações estão em [METODOLOGIA_ADERENCIA.md](METODOLOGIA_ADERENCIA.md).
 
@@ -23,7 +23,7 @@ Se fechar a seleção de sessão antes de concluir, a atividade continua salva. 
 - TCX pode conter distância, FC, pontos temporais e voltas. GPX fornece posição e horário; FC só é usada se estiver presente nas extensões do arquivo.
 - O tempo decorrido preserva pausas e lacunas. Um intervalo sem medições não recebe uma FC ou um ritmo inventados.
 - A data da atividade usa o calendário de **America/Sao_Paulo**. Confira a data na prévia, especialmente para atividades próximas da meia-noite.
-- Arquivos FIT não são lidos nesta versão. Exporte a atividade como TCX no aplicativo de origem. Não há sincronização direta com Garmin, Polar ou Strava.
+- Arquivos FIT não são lidos nesta versão. Exporte a atividade como TCX no aplicativo de origem. Não há sincronização direta com Garmin ou Polar. A integração Strava da versão 4.2 exige autorização específica e configuração, e vem desabilitada; veja [STRAVA.md](STRAVA.md).
 - JSON aceita um objeto com `name`, `performedOn` e `input`, ou o mesmo objeto envolvido em `activity`. O servidor valida todas as medidas, mesmo quando o arquivo já passou pela prévia.
 
 Exemplo mínimo de JSON de uma atividade realizada:

@@ -1,3 +1,4 @@
+import {canReadActivity,isPrivateActivity,activitySource,purgePrivateActivity,PRIVATE_ACTIVITY_NOTICE} from './activity-access.mjs';
 import {randomUUID} from 'node:crypto';
 import {personName} from './security.mjs';
 import {calculateActivityTss,estimatePlannedTss,buildTrainingSeries} from '../public/training-load.mjs';
@@ -19,7 +20,7 @@ const dateString=value=>value instanceof Date?`${value.getFullYear()}-${String(v
 const validDate=value=>{if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||Number(value.slice(0,4))<2000)return false;const d=new Date(`${value}T12:00:00Z`);return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===value;};
 const dateTime=value=>Date.parse(`${value}T12:00:00Z`);
 const shiftDay=(value,days)=>new Date(dateTime(value)+days*DAY).toISOString().slice(0,10);
-const serialize=row=>({id:row.id,athleteId:row.athlete_id,name:row.name,performedOn:dateString(row.performed_on),sport:row.sport,input:row.input,load:row.load,thresholds:row.thresholds,version:row.version,recordedBy:row.recorded_by,updatedBy:row.updated_by,createdAt:row.created_at,updatedAt:row.updated_at});
+const serialize=row=>({id:row.id,athleteId:row.athlete_id,name:row.name,performedOn:dateString(row.performed_on),sport:row.sport,input:row.input,load:row.load,thresholds:row.thresholds,version:row.version,recordedBy:row.recorded_by,updatedBy:row.updated_by,createdAt:row.created_at,updatedAt:row.updated_at,...activitySource(row)});
 
 function normalizedInput(raw){
   if(!object(raw)||!['run','bike','strength','other'].includes(raw.sport))throw fail(422,'Escolha uma modalidade válida para a atividade.');
@@ -100,10 +101,10 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
     const load=calculateActivityTss(input,thresholds,{asOf:performedOn});
     return {performedOn,input,thresholds,load};
   }
-  async function activityRows(id,{from=null,to=todayBR()}={}){
+  async function activityRows(id,{from=null,to=todayBR()}={},viewer){
     const values=[id,to];let clause='';
     if(from!==null){values.push(from);clause=' AND performed_on >= $3';}
-    return (await pool.query(`SELECT * FROM activities WHERE athlete_id=$1 AND deleted_at IS NULL AND performed_on <= $2${clause} ORDER BY performed_on DESC,created_at DESC,id DESC`,values)).rows;
+    return (await pool.query(`SELECT * FROM activities WHERE athlete_id=$1 AND deleted_at IS NULL AND performed_on <= $2${clause} ORDER BY performed_on DESC,created_at DESC,id DESC`,values)).rows.filter(row=>canReadActivity(viewer,row));
   }
   async function missingOrConflict(athleteId,id,client=pool){
     const {rows}=await client.query('SELECT id FROM activities WHERE id=$1 AND athlete_id=$2 AND deleted_at IS NULL',[id,athleteId]);
@@ -118,7 +119,7 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
 
   app.get('/api/athletes/:id/activities',authenticated,asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id),range=dateRange(req.query);
-    res.json({activities:(await activityRows(athlete.id,range)).map(serialize)});
+    res.json({activities:(await activityRows(athlete.id,range,req.user)).map(serialize)});
   }));
   app.post('/api/athletes/:id/activities/estimate',authenticated,limit('activity-estimate',200),asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id);
@@ -141,9 +142,12 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
   app.put('/api/athletes/:id/activities/:activityId',authenticated,csrf,limit('activity-save',200),asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id),id=req.params.activityId;
     if(!UUID.test(id))throw fail(404,'Atividade não encontrada.');
+    const existing=(await pool.query('SELECT * FROM activities WHERE id=$1 AND athlete_id=$2 AND deleted_at IS NULL',[id,athlete.id])).rows[0];
+    if(!canReadActivity(req.user,existing))throw fail(404,'Atividade não encontrada.');
+    if(isPrivateActivity(existing))throw fail(403,'Atividades do Strava são sincronizadas com a origem. Edite a atividade no Strava.');
     const version=requestedVersion(req.body?.version),name=personName(req.body?.name),data=await calculated(athlete,req.body);
     const result=await writeActivity(async client=>{
-      const {rows}=await client.query('UPDATE activities SET name=$1,performed_on=$2,sport=$3,input=$4,load=$5,thresholds=$6,updated_by=$7,updated_at=$8,version=version+1 WHERE id=$9 AND athlete_id=$10 AND version=$11 AND deleted_at IS NULL RETURNING *',[name,data.performedOn,data.input.sport,JSON.stringify(data.input),JSON.stringify(data.load),JSON.stringify(data.thresholds),req.user.id,new Date(),id,athlete.id,version]);
+      const {rows}=await client.query('UPDATE activities SET name=$1,performed_on=$2,sport=$3,input=$4,load=$5,thresholds=$6,updated_by=$7,updated_at=$8,version=version+1 WHERE id=$9 AND athlete_id=$10 AND version=$11 AND deleted_at IS NULL AND source_provider IS NULL RETURNING *',[name,data.performedOn,data.input.sport,JSON.stringify(data.input),JSON.stringify(data.load),JSON.stringify(data.thresholds),req.user.id,new Date(),id,athlete.id,version]);
       if(!rows[0])await missingOrConflict(athlete.id,id,client);
       const analysis=await v5.activitySaved(client,rows[0],{sessionTarget:req.body.sessionTarget,user:req.user});
       return {activity:serialize(rows[0]),analysis};
@@ -153,8 +157,11 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
   app.delete('/api/athletes/:id/activities/:activityId',authenticated,csrf,asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id),id=req.params.activityId;
     if(!UUID.test(id))throw fail(404,'Atividade não encontrada.');
+    const existing=(await pool.query('SELECT * FROM activities WHERE id=$1 AND athlete_id=$2 AND deleted_at IS NULL',[id,athlete.id])).rows[0];
+    if(!canReadActivity(req.user,existing))throw fail(404,'Atividade não encontrada.');
     const version=requestedVersion(req.body?.version);
     const result=await writeActivity(async client=>{
+      if(isPrivateActivity(existing)){await purgePrivateActivity(client,id,{version});return {ok:true,analyses:[],message:'Dados importados excluídos do Cadencia. A atividade original permanece no Strava.'};}
       const {rows}=await client.query('UPDATE activities SET deleted_at=$1,updated_at=$1,updated_by=$2,version=version+1 WHERE id=$3 AND athlete_id=$4 AND version=$5 AND deleted_at IS NULL RETURNING id',[new Date(),req.user.id,id,athlete.id,version]);
       if(!rows[0])await missingOrConflict(athlete.id,id,client);
       return {ok:true,analyses:await v5.visibleAnalyses(client,await v5.activityDeleted(client,id),req.user)};
@@ -169,7 +176,7 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
   }));
   app.get('/api/athletes/:id/training-load',authenticated,asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id),{from,to,today}=dateRange(req.query,{defaults:true,maxDays:730});
-    const [rows,plans]=await Promise.all([activityRows(athlete.id,{to:to<today?to:today}),accessiblePlans(req,athlete)]);
+    const [rows,plans]=await Promise.all([activityRows(athlete.id,{to:to<today?to:today},req.user),accessiblePlans(req,athlete)]);
     const activities=rows.map(serialize),dailyActual=aggregate(activities,a=>a.performedOn,a=>a.load,'activityCount');
     const planOptions=plans.map(p=>({id:p.id,name:viewedDocument(req,p).name}));
     const planned=[];let selectedPlan=null;
@@ -188,7 +195,7 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
     const dailyPlanned=aggregate(planned,item=>item.date,item=>item.load,'sessionCount');
     const baseline=object(athlete.profile?.trainingBaseline)?athlete.profile.trainingBaseline:null;
     const series=buildTrainingSeries({from,to,today,dailyActual,dailyPlanned,baseline});
-    const warnings=[...(series.warnings||[])];
+    const warnings=[...(series.warnings||[])];if(req.user.id!==athlete.id)warnings.push(PRIVATE_ACTIVITY_NOTICE);
     if(!selectedPlan&&to>today)warnings.push('Nenhum plano selecionado para a projeção; os dias futuros sem sessão informada usam carga zero.');
     res.json({...series,athlete:{id:athlete.id,name:athlete.name},activities:activities.filter(a=>a.performedOn>=from&&a.performedOn<=to),baseline:series.baseline??baseline,configuredBaseline:baseline,canRecord:true,canManageBaseline:req.user.role==='coach'||!athlete.coach_id,planOptions,selectedPlanId:selectedPlan?.id||null,methods:[...new Set([...activities.map(a=>a.load?.method),...planned.map(p=>p.load?.method)].filter(Boolean))],warnings});
   }));

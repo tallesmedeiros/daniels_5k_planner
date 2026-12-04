@@ -1,8 +1,8 @@
 # 🏃‍♂️🚴 Cadencia — Studio de treinamento
 
-Este repositório contém o **Cadencia Studio 4.1.0**, site de planejamento e acompanhamento de treinos, e o gerador Python Daniels 5K Planner.
+Este repositório contém o **Cadencia Studio 4.2.0**, site de planejamento e acompanhamento de treinos, e o gerador Python Daniels 5K Planner.
 
-O **Cadencia Studio 4.1.0** é uma aplicação web para atletas e treinadores de corrida e ciclismo. Organize a preparação em semanas e mesociclos, personalize treinos por blocos, registre atividades realizadas e acompanhe **TSS, ATL, CTL e TSB** pelo navegador.
+O **Cadencia Studio 4.2.0** é uma aplicação web para atletas e treinadores de corrida e ciclismo. Organize a preparação em semanas e mesociclos, personalize treinos por blocos, registre atividades realizadas e acompanhe **TSS, ATL, CTL e TSB** pelo navegador.
 
 Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de planos de corrida para 5 km. Os dois componentes têm usos e instalações próprios.
 
@@ -69,7 +69,7 @@ Este repositório também reúne o **Daniels 5K Planner**, um gerador Python de 
 | Atividades realizadas | Corrida, ciclismo, musculação e outras modalidades. |
 | Disponibilidade | Corrida, bicicleta e força independentes por dia; marcar duas modalidades permite prescrever uma delas ou ambas. |
 | Reavaliação | Prazo inicial de **84 dias**, configurável por métrica. |
-| Dispositivos e plataformas | Importação de arquivos TCX/GPX/JSON e registro manual. Sincronização direta com Garmin, Polar, Strava e Intervals.icu e leitura de FIT ainda não implementadas. |
+| Dispositivos e plataformas | Importação TCX/GPX/JSON e registro manual. Integração Strava implementada, **desabilitada até autorização específica e configuração**; consulte o [guia](cadencia/docs/STRAVA.md). Garmin, Polar, Intervals.icu e FIT ainda não integrados. |
 | Geração na interface | Planejamento pela biblioteca e pelo editor. O gerador Python não está integrado à interface. |
 | Outros recursos | Cobrança de assinaturas, diário de sono/estresse e agenda de competições ainda não implementados. |
 
@@ -137,6 +137,12 @@ Sem dados suficientes, a carga fica **indisponível**, em vez de zero. Sem base 
 | **Render** | Hospedar usando serviços gerenciados | Contas GitHub e Render; recursos de hospedagem pagos |
 
 A aplicação usa **JavaScript, Node.js 24.x, Express e PostgreSQL**. Os arquivos de Docker e Render utilizam PostgreSQL **17**. Consulte [package.json](cadencia/package.json) para as dependências.
+
+## 🔗 Conexão com o Strava
+
+A versão 4.2 acrescenta um painel do atleta para autorizar acesso ao Strava, receber novas atividades automaticamente e escolher histórico de **1, 2, 3 ou 6 meses**. A fila evita duplicações, renova tokens e permite desconectar com remoção dos dados sincronizados.
+
+**A integração permanece desabilitada:** o uso de histórico e indicadores depende de autorização específica do Strava, ainda não obtida para esta instalação. Os testes usam dados simulados. Nesta implementação, dados da API e indicadores derivados ficam visíveis somente ao próprio atleta. Consulte [configuração e condições de ativação](cadencia/docs/STRAVA.md).
 
 ## 🆕 Prescrição, execução e retorno
 

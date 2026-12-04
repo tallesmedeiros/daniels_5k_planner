@@ -9,6 +9,9 @@ import { installV2, canPrescribe } from './v2.mjs';
 import { installV3 } from './v3.mjs';
 import { installV4 } from './v4.mjs';
 import { installV5 } from './v5.mjs';
+import { createStravaClient } from './strava-client.mjs';
+import { createStravaSync } from './strava-sync.mjs';
+import { installStrava } from './strava.mjs';
 
 const COOKIE = 'cadencia_session';
 const dayMs = 86400000;
@@ -18,7 +21,7 @@ const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).cat
 const uuid = value => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 const validToken = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 
-export async function createApp({ pool, config }) {
+export async function createApp({ pool, config, stravaFetch }) {
   if (!pool || !config?.origin) throw Error('createApp exige pool e config.origin.');
   const app = express();
   const directory = fileURLToPath(new URL('../public/', import.meta.url));
@@ -111,6 +114,10 @@ export async function createApp({ pool, config }) {
   const v5=installV5(app,{pool,authenticated,csrf,limit,asyncRoute,v2});
   installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,v2,v5});
   const v4=await installV4(app,{pool,library,authenticated,csrf,limit,asyncRoute,v5});
+  const stravaClient=createStravaClient({config, ...(stravaFetch ? {fetchImpl:stravaFetch} : {})});
+  const stravaSync=createStravaSync({pool,config,v2,v5,client:stravaClient});
+  installStrava(app,{pool,config,authenticated,csrf,limit,asyncRoute,sync:stravaSync,client:stravaClient});
+  app.locals.stravaSync=stravaSync;
   app.get('/api/health',asyncRoute(async(_req,res)=>{await pool.query('SELECT 1');res.json({status:'ok'});}));
   app.get('/api/session',(req,res)=>res.json(req.user?identity(req.user,req.session.csrf_token):{user:null,smtpConfigured:!!mailer}));
   app.post('/api/auth/login',limit('login',50),asyncRoute(async(req,res)=>{

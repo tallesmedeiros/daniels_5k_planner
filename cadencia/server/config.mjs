@@ -14,6 +14,16 @@ export function loadConfig(env = process.env) {
   if (!['disable', 'require'].includes(sslMode)) throw Error('DATABASE_SSL deve ser disable ou require.');
   const port = Number(env.PORT || 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('PORT inválida.');
+  const flag = name => {
+    if (env[name] !== undefined && env[name] !== '' && !['true','false'].includes(env[name])) throw Error(`${name} deve ser true ou false.`);
+    return env[name] === 'true';
+  };
+  const tokenKey = env.STRAVA_TOKEN_KEY || '';
+  if (tokenKey && !/^[a-f0-9]{64}$/i.test(tokenKey)) throw Error('STRAVA_TOKEN_KEY deve conter 64 caracteres hexadecimais.');
+  const webhookToken = env.STRAVA_WEBHOOK_TOKEN || '', verifyToken = env.STRAVA_VERIFY_TOKEN || '';
+  if ([webhookToken,verifyToken].some(value => value && !/^[A-Za-z0-9_-]{43,128}$/.test(value))) throw Error('Os tokens de webhook Strava devem ter de 43 a 128 caracteres seguros aleatórios.');
+  const clientId = env.STRAVA_CLIENT_ID || '', subscriptionId = env.STRAVA_SUBSCRIPTION_ID || '';
+  if ([clientId,subscriptionId].some(value => value && !/^\d{1,20}$/.test(value))) throw Error('Os identificadores Strava devem ser numéricos.');
   return {
     origin, production, port,
     databaseUrl: env.DATABASE_URL,
@@ -23,6 +33,12 @@ export function loadConfig(env = process.env) {
     adminEmail: env.ADMIN_EMAIL,
     adminName: env.ADMIN_NAME || 'Treinador',
     adminPassword: env.ADMIN_PASSWORD,
+    strava: {
+      enabled: flag('STRAVA_ENABLED'), usageApproved: flag('STRAVA_USAGE_APPROVED'),
+      clientId, clientSecret: env.STRAVA_CLIENT_SECRET || '', tokenKey,
+      webhookToken, verifyToken, subscriptionId,
+      apiBase: 'https://www.strava.com/api/v3', workerIntervalMs: 5000,
+    },
     smtp: env.SMTP_HOST && env.SMTP_FROM ? {
       host: env.SMTP_HOST,
       port: Number(env.SMTP_PORT || 587),

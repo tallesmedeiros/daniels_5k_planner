@@ -1,10 +1,19 @@
-# Cadencia Studio — versão 4.1.0
+# Cadencia Studio — versão 4.2.0
 
 Aplicação de planejamento de treinos e acompanhamento de carga, com cadastro independente de atletas e treinadores, vínculo por código e dados armazenados em PostgreSQL. A interface, a API e o banco são preparados para hospedagem independente.
 
 Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendário, execução e comentários estão em [FLUXOS_V4.md](docs/FLUXOS_V4.md). Consulte [FLUXOS_V3.md](docs/FLUXOS_V3.md) para registro de atividades, TSS e gráficos de evolução; [FLUXOS_V2.md](docs/FLUXOS_V2.md) descreve cadastro, vínculo, calendário e biblioteca. As metodologias estão em [METODOLOGIA_APTIDAO.md](docs/METODOLOGIA_APTIDAO.md) e [METODOLOGIA_CARGA.md](docs/METODOLOGIA_CARGA.md).
 
-## Novidades da versão 4.1
+## 🔗 Novidades da versão 4.2
+
+- Painel Strava exclusivo do atleta, com autorização individual e desconexão.
+- Recebimento automático por notificações e histórico opcional de **1, 2, 3 ou 6 meses**.
+- Fila persistente, renovação de tokens e prevenção de atividades duplicadas.
+- Dados obtidos pela API e seus indicadores visíveis apenas ao próprio atleta.
+
+**A integração vem desabilitada.** O uso de histórico e indicadores depende de autorização específica do Strava, ainda não obtida para esta instalação. A autorização individual do atleta não substitui essa condição. Consulte [STRAVA.md](docs/STRAVA.md) para configuração, restrições e operação; os testes usam dados simulados.
+
+## Recursos da versão 4.1
 
 - Importação de atividades TCX/GPX/JSON, com séries temporais de ritmo e FC quando presentes.
 - Índice automático de aderência de 0 a 100, detalhamento por critérios e cobertura de dados; intervalos e recuperações confrontados em ordem.
@@ -89,7 +98,7 @@ O volume `cadencia_db` guarda o banco local. Não use `docker compose down -v` s
 
 ## Atualizar uma instalação anterior
 
-Faça um backup e conserve as variáveis de ambiente da instalação. Publique o código novo no mesmo serviço e execute as migrações com `npm run migrate` antes da nova versão iniciar. As migrações adicionais mantêm usuários, avaliações e planos existentes. A versão 4 acrescenta `004_execution_feedback.sql`; a versão 4.1 acrescenta `005_session_adherence.sql` para associação e análise automática, após as migrações anteriores. Não substitua nem reescreva migrações já aplicadas. A última publicação existente é recuperada; versões históricas já descartadas na v3 não podem ser reconstruídas. Consulte [FLUXOS_V4.md](docs/FLUXOS_V4.md).
+Faça um backup e conserve as variáveis de ambiente da instalação. Publique o código novo no mesmo serviço e execute as migrações com `npm run migrate` antes da nova versão iniciar. As migrações adicionais mantêm usuários, avaliações e planos existentes. A versão 4 acrescenta `004_execution_feedback.sql`; a versão 4.1 acrescenta `005_session_adherence.sql` para associação e análise automática, após as migrações anteriores. A versão 4.2 acrescenta `006_strava.sql` para a integração opcional, que permanece desabilitada por padrão. Não substitua nem reescreva migrações já aplicadas. A última publicação existente é recuperada; versões históricas já descartadas na v3 não podem ser reconstruídas. Consulte [FLUXOS_V4.md](docs/FLUXOS_V4.md).
 
 Na configuração Render fornecida, a etapa de migração já faz parte do deploy. Consulte o procedimento detalhado de atualização no [guia](docs/PUBLICACAO.md). Instalações vindas da versão 1 passam também a oferecer cadastro público de novas contas. Confira o isolamento entre treinadores, as atividades e as cargas históricas após atualizar.
 

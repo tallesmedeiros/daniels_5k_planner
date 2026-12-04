@@ -1,3 +1,4 @@
+import {canReadActivity,activitySource,PRIVATE_ACTIVITY_NOTICE} from './activity-access.mjs';
 import { analyzeSessionAdherence } from '../public/session-adherence.mjs';
 
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -9,7 +10,7 @@ const todayBR=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',
 const dateString=x=>x instanceof Date?`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`:String(x).slice(0,10);
 const shift=(date,days)=>new Date(Date.parse(date+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
 const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
-const serialize=row=>({id:row.id,athleteId:row.athlete_id,name:row.name,performedOn:dateString(row.performed_on),sport:row.sport,input:row.input,load:row.load,thresholds:row.thresholds,version:row.version,recordedBy:row.recorded_by,updatedBy:row.updated_by,createdAt:row.created_at,updatedAt:row.updated_at});
+const serialize=row=>({id:row.id,athleteId:row.athlete_id,name:row.name,performedOn:dateString(row.performed_on),sport:row.sport,input:row.input,load:row.load,thresholds:row.thresholds,version:row.version,recordedBy:row.recorded_by,updatedBy:row.updated_by,createdAt:row.created_at,updatedAt:row.updated_at,...activitySource(row)});
 function slots(publication){
   const result=[];
   for(const [week,list] of Object.entries(publication.document.schedule||{}))for(const session of list)result.push({session,date:shift(publication.document.start,(Number(week)-1)*7+session.day-1)});
@@ -29,20 +30,23 @@ export function aggregateAdherence(sessions){
 
 /** Automatic results never assert completion or change athlete feedback. */
 export function installV5(app,{pool,authenticated,csrf,limit,asyncRoute,v2}){
-  async function automaticIds(client,planId,version,sessionId){
-    return (await client.query('SELECT activity_id FROM automatic_activity_matches WHERE plan_id=$1 AND publication_version=$2 AND session_id=$3 ORDER BY created_at,activity_id',[planId,version,sessionId])).rows.map(row=>row.activity_id);
+  async function automaticIds(client,planId,version,sessionId,viewer){
+    const ids=(await client.query('SELECT activity_id FROM automatic_activity_matches WHERE plan_id=$1 AND publication_version=$2 AND session_id=$3 ORDER BY created_at,activity_id',[planId,version,sessionId])).rows.map(row=>row.activity_id);
+    if(!viewer)return ids;
+    const visible=[];for(const id of ids){const row=(await client.query('SELECT * FROM activities WHERE id=$1',[id])).rows[0];if(canReadActivity(viewer,row))visible.push(id);}return visible;
   }
-  async function analyze(client,planId,publication,sessionId,{persist=false}={}){
+  async function analyze(client,planId,publication,sessionId,{persist=false,viewer}={}){
     if(persist)await client.query('SELECT id FROM plans WHERE id=$1 FOR UPDATE',[planId]);
     const slot=slots(publication).find(s=>s.session.id===sessionId);
     if(!slot)return null;
     const execution=(await client.query('SELECT * FROM session_executions WHERE plan_id=$1 AND publication_version=$2 AND session_id=$3',[planId,publication.version,sessionId])).rows[0];
     const ids=execution?(await client.query('SELECT activity_id FROM execution_activities WHERE execution_id=$1 ORDER BY activity_id',[execution.id])).rows.map(row=>row.activity_id):await automaticIds(client,planId,publication.version,sessionId);
-    const activities=[];let missingActivityCount=0;
-    for(const id of ids){const row=(await client.query('SELECT * FROM activities WHERE id=$1',[id])).rows[0];if(!row||row.deleted_at)missingActivityCount++;else activities.push(serialize(row));}
+    const activities=[],visibleIds=[];let missingActivityCount=0,hidden=false;
+    for(const id of ids){const row=(await client.query('SELECT * FROM activities WHERE id=$1',[id])).rows[0];if(viewer&&!canReadActivity(viewer,row)){hidden=true;continue;}visibleIds.push(id);if(!row||row.deleted_at)missingActivityCount++;else activities.push(serialize(row));}
     activities.sort((a,b)=>(a.input?.startedAt||a.performedOn+' '+String(a.createdAt)).localeCompare(b.input?.startedAt||b.performedOn+' '+String(b.createdAt))||a.id.localeCompare(b.id));
     const prescription=own(publication.prescriptions,sessionId)||{sport:slot.session.sport,unavailable:true};
-    const result={...analyzeSessionAdherence(prescription,own(publication.loads?.sessions,sessionId),activities,{status:execution?.status,missingActivityCount}),activityIds:ids,automatic:!execution&&ids.length>0};
+    const result={...analyzeSessionAdherence(prescription,own(publication.loads?.sessions,sessionId),hidden?[]:activities,{status:hidden?undefined:execution?.status,missingActivityCount:hidden?0:missingActivityCount}),activityIds:visibleIds,automatic:!hidden&&!execution&&visibleIds.length>0};
+    if(viewer?.role==='coach')result.warnings.push(PRIVATE_ACTIVITY_NOTICE);
     // Empty untouched sessions are not stored as if an upload had been evaluated.
     if(persist&&(ids.length||execution)){
       const now=new Date();
@@ -85,15 +89,15 @@ export function installV5(app,{pool,authenticated,csrf,limit,asyncRoute,v2}){
     for(const key of matches)result.push({planId:key.plan_id,publicationVersion:key.publication_version,sessionId:key.session_id,analysis:await analyzeKey(client,key)});
     return result;
   }
-  async function summaryEvidence(client,planId,current,slot,publications){
+  async function summaryEvidence(client,planId,current,slot,publications,viewer){
     for(const publication of publications){
       const historical=slots(publication).find(s=>s.session.id===slot.session.id&&s.date===slot.date&&s.session.sport===slot.session.sport);
       if(!historical)continue;
       const explicit=(await client.query('SELECT id FROM session_executions WHERE plan_id=$1 AND publication_version=$2 AND session_id=$3',[planId,publication.version,slot.session.id])).rows[0];
-      const ids=await automaticIds(client,planId,publication.version,slot.session.id);
-      if(explicit||ids.length)return {publication,analysis:await analyze(client,planId,publication,slot.session.id,{persist:false})};
+      const ids=await automaticIds(client,planId,publication.version,slot.session.id,viewer);
+      if(explicit||ids.length)return {publication,analysis:await analyze(client,planId,publication,slot.session.id,{persist:false,viewer})};
     }
-    return {publication:current,analysis:await analyze(client,planId,current,slot.session.id,{persist:false})};
+    return {publication:current,analysis:await analyze(client,planId,current,slot.session.id,{persist:false,viewer})};
   }
   async function canReadKey(client,key,user){
     if(!user)return false;
@@ -104,7 +108,12 @@ export function installV5(app,{pool,authenticated,csrf,limit,asyncRoute,v2}){
   }
   async function visibleAnalyses(client,items,user){
     const result=[];
-    for(const item of items)if(await canReadKey(client,{plan_id:item.planId},user))result.push(item);
+    for(const item of items)if(await canReadKey(client,{plan_id:item.planId},user)){
+      if(user.role==='coach'){
+        const publication=(await client.query('SELECT * FROM plan_publications WHERE plan_id=$1 AND version=$2',[item.planId,item.publicationVersion])).rows[0];
+        result.push({...item,analysis:publication?await analyze(client,item.planId,publication,item.sessionId,{persist:false,viewer:user}):null});
+      }else result.push(item);
+    }
     return result;
   }
   async function activitySaved(client,activity,{sessionTarget,user}={}){
@@ -157,7 +166,7 @@ export function installV5(app,{pool,authenticated,csrf,limit,asyncRoute,v2}){
     try{
       await client.query('BEGIN');
       activity=(await client.query('SELECT * FROM activities WHERE id=$1 AND athlete_id=$2 AND deleted_at IS NULL FOR UPDATE',[req.params.activityId,athlete.id])).rows[0];
-      if(!activity)throw fail(404,'Atividade não encontrada.');
+      if(!canReadActivity(req.user,activity))throw fail(404,'Atividade não encontrada.');
       if(activity.version!==req.body.version)throw fail(409,'A atividade foi alterada. Atualize antes de analisar.');
       analysis=await activitySaved(client,activity,{sessionTarget:req.body.sessionTarget,user:req.user});
       await client.query('COMMIT');
@@ -178,14 +187,14 @@ export function installV5(app,{pool,authenticated,csrf,limit,asyncRoute,v2}){
         const history=[publication,...(await pool.query('SELECT * FROM plan_publications WHERE plan_id=$1 AND version<$2 ORDER BY version DESC',[plan.id,publication.version])).rows];
         for(const slot of slots(publication)){
           if(slot.date<from||slot.date>to||slot.date>today)continue;
-          const evidence=await summaryEvidence(pool,plan.id,publication,slot,history),analysis=evidence.analysis;
+          const evidence=await summaryEvidence(pool,plan.id,publication,slot,history,req.user),analysis=evidence.analysis;
           sessions.push({planId:plan.id,publicationVersion:evidence.publication.version,activePublicationVersion:publication.version,historicalEvidence:evidence.publication.version!==publication.version,sessionId:slot.session.id,date:slot.date,name:own(evidence.publication.prescriptions,slot.session.id)?.name||'Sessão prescrita',score:analysis?.score??null,coveragePercent:analysis?.coveragePercent??0,confidence:analysis?.confidence,band:analysis?.band});
         }
       }
       sessions.sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name));
       athletes.push({athleteId:user.id,name:user.name,...aggregateAdherence(sessions),sessions});
     }
-    res.json({period,from,to,today,summary:aggregateAdherence(athletes.flatMap(a=>a.sessions)),athletes});
+    res.json({period,from,to,today,summary:aggregateAdherence(athletes.flatMap(a=>a.sessions)),athletes,...(req.user.role==='coach'?{notice:PRIVATE_ACTIVITY_NOTICE}:{})});
   }));
   return {activitySaved,activityDeleted,refreshActivity,visibleAnalyses,manualExecutionSaved,analyze,automaticIds};
 }

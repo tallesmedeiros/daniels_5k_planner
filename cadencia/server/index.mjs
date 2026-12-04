@@ -2,7 +2,7 @@ import { createApp } from './app.mjs';
 import { createPool, migrate, bootstrapAdmin } from './database.mjs';
 import { loadConfig } from './config.mjs';
 
-let pool,server,cleanup;
+let pool,server,cleanup,stravaSync;
 try {
   const config=loadConfig();
   pool=createPool(config);
@@ -10,6 +10,8 @@ try {
   const created=await bootstrapAdmin(pool,config);
   if(created)console.log('Treinador inicial criado. Remova ADMIN_PASSWORD das variáveis de ambiente após confirmar o acesso.');
   const app=await createApp({pool,config});
+  stravaSync=app.locals.stravaSync;
+  stravaSync?.start();
   server=app.listen(config.port,'0.0.0.0',()=>console.log(`Cadencia disponível na porta ${config.port}.`));
   // Expired authentication material is regularly removed; live plans are never touched.
   cleanup=setInterval(async()=>{
@@ -26,5 +28,5 @@ try {
   console.error('Não foi possível iniciar o Cadencia:',error.message);
   await pool?.end();process.exitCode=1;
 }
-async function shutdown(){clearInterval(cleanup);if(server)await new Promise(resolve=>server.close(resolve));await pool?.end();process.exit(0);}
+async function shutdown(){clearInterval(cleanup);if(server)await new Promise(resolve=>server.close(resolve));await stravaSync?.stop();await pool?.end();process.exit(0);}
 process.once('SIGTERM',shutdown);process.once('SIGINT',shutdown);
