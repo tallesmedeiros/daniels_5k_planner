@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-const suites=['api','v2-api','v3-api','v4-api','v5-api','strava-auth','strava-sync','strava-privacy','strava-integration','device-integrations','device-flow','device-sync','import-policy','plan-management','profile-appearance-api','fitness-workflow'];
+const suites=['api','v2-api','v3-api','v4-api','v5-api','strava-auth','strava-sync','strava-privacy','strava-integration','device-integrations','device-flow','device-sync','import-policy','plan-management','profile-appearance-api','fitness-workflow','week-planner-api'];
 const child=spawn(process.execPath,['--test',...suites.map(name=>`tests/${name}.test.mjs`)],{
   stdio:'inherit',env:{...process.env,CADENCIA_TEST_POSTGRES:'1'},
 });
