@@ -12,6 +12,10 @@ import { installV5 } from './v5.mjs';
 import { createStravaClient } from './strava-client.mjs';
 import { createStravaSync } from './strava-sync.mjs';
 import { installStrava } from './strava.mjs';
+import { createPolarClient } from './polar-client.mjs';
+import { createGarminClient } from './garmin-client.mjs';
+import { createDeviceSync } from './device-sync.mjs';
+import { installDeviceIntegrations } from './device-integrations.mjs';
 
 const COOKIE = 'cadencia_session';
 const dayMs = 86400000;
@@ -21,7 +25,7 @@ const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).cat
 const uuid = value => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 const validToken = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 
-export async function createApp({ pool, config, stravaFetch }) {
+export async function createApp({ pool, config, stravaFetch, polarFetch, garminFetch }) {
   if (!pool || !config?.origin) throw Error('createApp exige pool e config.origin.');
   const app = express();
   const directory = fileURLToPath(new URL('../public/', import.meta.url));
@@ -46,7 +50,9 @@ export async function createApp({ pool, config, stravaFetch }) {
     if (!['GET','HEAD','OPTIONS'].includes(req.method) && req.headers.origin !== config.origin) return next(failure(403,'Origem da requisição não autorizada.'));
     next();
   });
-  app.use(express.json({limit:'2mb',strict:true}));
+  app.use(express.json({limit:'2mb',strict:true,verify:(req,_res,buffer)=>{
+    if(req.originalUrl.startsWith('/integrations/polar/webhook/'))req.rawBody=Buffer.from(buffer);
+  }}));
 
   // Every limiter uses an atomic, persistent counter. Windows are intentionally
   // keyed by UTC epoch, so process restarts do not reset abuse protection.
@@ -118,6 +124,10 @@ export async function createApp({ pool, config, stravaFetch }) {
   const stravaSync=createStravaSync({pool,config,v2,v5,client:stravaClient});
   installStrava(app,{pool,config,authenticated,csrf,limit,asyncRoute,sync:stravaSync,client:stravaClient});
   app.locals.stravaSync=stravaSync;
+  const deviceClients={polar:createPolarClient({config,...(polarFetch?{fetchImpl:polarFetch}:{})}),garmin:createGarminClient({config,...(garminFetch?{fetchImpl:garminFetch}:{})})};
+  const deviceSync=createDeviceSync({pool,config,v2,v5,clients:deviceClients});
+  installDeviceIntegrations(app,{pool,config,authenticated,csrf,limit,asyncRoute,sync:deviceSync,clients:deviceClients});
+  app.locals.deviceSync=deviceSync;
   app.get('/api/health',asyncRoute(async(_req,res)=>{await pool.query('SELECT 1');res.json({status:'ok'});}));
   app.get('/api/session',(req,res)=>res.json(req.user?identity(req.user,req.session.csrf_token):{user:null,smtpConfigured:!!mailer}));
   app.post('/api/auth/login',limit('login',50),asyncRoute(async(req,res)=>{

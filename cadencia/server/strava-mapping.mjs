@@ -8,6 +8,19 @@ export function stravaHistoryWindow(months,now=new Date()){
  const end=new Date(now),start=new Date(now),day=start.getUTCDate();start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()-months);const last=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();start.setUTCDate(Math.min(day,last));
  return {months,after:Math.floor(start.valueOf()/1000),before:Math.floor(end.valueOf()/1000),page:1};
 }
+export function stravaImportMetadata(activity){
+ const kind=typeof activity?.sport_type==='string'?activity.sport_type:typeof activity?.type==='string'?activity.type:'';
+ let category='unknown';
+ if(['Run','TrailRun','VirtualRun'].includes(kind))category=kind==='VirtualRun'||activity.trainer===true?'run_indoor':'run';
+ else if(['Ride','VirtualRide','MountainBikeRide','GravelRide','EBikeRide','EMountainBikeRide'].includes(kind))category=kind==='VirtualRide'||activity.trainer===true?'bike_indoor':'bike';
+ else if(['WeightTraining','Crossfit'].includes(kind))category='strength';
+ else if(kind==='Swim')category='swim';
+ else if(kind.trim())category='other';
+ // Strava reports a model name, not a stable individual hardware identifier.
+ const model=typeof activity?.device_name==='string'?activity.device_name.trim().slice(0,100):'';
+ const deviceId=model?'model:'+model:null,deviceName=model?model+' (modelo)':null;
+ return {category,deviceId,deviceName};
+}
 export function mapStravaActivity(activity,streams={}){
  if(!activity||typeof activity!=='object')fail('Atividade Strava inválida.');
  const externalId=stravaActivityId(activity),duration=activity.elapsed_time;
@@ -15,7 +28,8 @@ export function mapStravaActivity(activity,streams={}){
  const start=new Date(activity.start_date);if(!Number.isFinite(start.valueOf())||start.getUTCFullYear()<2000)fail('Data da atividade Strava inválida.');
  const kind=activity.sport_type||activity.type;
  const sport=['Run','TrailRun','VirtualRun'].includes(kind)?'run':['Ride','VirtualRide','MountainBikeRide','GravelRide','EBikeRide','EMountainBikeRide'].includes(kind)?'bike':['WeightTraining','Crossfit'].includes(kind)?'strength':'other';
- const warnings=[],input={sport,durationSeconds:duration,startedAt:start.toISOString(),source:{format:'strava',fileName:'Strava'},paceReliable:true};
+ const metadata=stravaImportMetadata(activity);
+ const warnings=[],input={sport,durationSeconds:duration,startedAt:start.toISOString(),source:{format:'strava',fileName:'Strava',...metadata},paceReliable:true};
  if(positive(activity.distance)&&activity.distance<=2000000)input.distanceMeters=activity.distance;
  if(sport==='run'&&positive(input.distanceMeters))input.paceSecondsPerKm=duration*1000/input.distanceMeters;
  if(finite(activity.average_heartrate)&&activity.average_heartrate>=20&&activity.average_heartrate<=260)input.averageHeartRate=activity.average_heartrate;
@@ -40,5 +54,5 @@ export function mapStravaActivity(activity,streams={}){
  if(activity.moving_time!==undefined&&activity.moving_time<duration)warnings.push('O tempo utilizado inclui as pausas; o tempo em movimento não substitui o tempo decorrido.');
  input.importWarnings=warnings;
  const performedOn=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(start);
- return {externalId,name:typeof activity.name==='string'&&activity.name.trim()?activity.name.trim().slice(0,100):'Atividade do Strava',performedOn,input,warnings};
+ return {externalId,name:typeof activity.name==='string'&&activity.name.trim()?activity.name.trim().slice(0,100):'Atividade do Strava',performedOn,input,warnings,...metadata};
 }

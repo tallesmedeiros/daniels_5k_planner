@@ -1,10 +1,20 @@
-# Cadencia Studio — versão 4.2.0
+# Cadencia Studio — versão 4.3.0
 
 Aplicação de planejamento de treinos e acompanhamento de carga, com cadastro independente de atletas e treinadores, vínculo por código e dados armazenados em PostgreSQL. A interface, a API e o banco são preparados para hospedagem independente.
 
 Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendário, execução e comentários estão em [FLUXOS_V4.md](docs/FLUXOS_V4.md). Consulte [FLUXOS_V3.md](docs/FLUXOS_V3.md) para registro de atividades, TSS e gráficos de evolução; [FLUXOS_V2.md](docs/FLUXOS_V2.md) descreve cadastro, vínculo, calendário e biblioteca. As metodologias estão em [METODOLOGIA_APTIDAO.md](docs/METODOLOGIA_APTIDAO.md) e [METODOLOGIA_CARGA.md](docs/METODOLOGIA_CARGA.md).
 
-## 🔗 Novidades da versão 4.2
+## ⌚ Novidades da versão 4.3
+
+- Polar AccessLink v3: autorização, notificações assinadas, importação em fila e desconexão. Requer cadastro do aplicativo e configuração; começa desabilitado.
+- Preferências do atleta para escolher a plataforma por modalidade, separando corrida/ciclismo indoor, e os dispositivos que podem fornecer atividades.
+- Filtros aplicados também ao Strava. Escolher uma única plataforma por modalidade evita receber cópias de fontes diferentes; a opção Todas pode importar essas cópias.
+- Compartilhamento dos dados Polar com treinador mediante consentimento explícito; registros sincronizados são somente leitura.
+- Garmin: cliente OAuth PKCE oficial preparado, com testes. **Transferência de atividades pendente da documentação técnica do aplicativo no portal Garmin**, explicitamente indisponível na interface.
+
+Consulte [INTEGRACOES.md](docs/INTEGRACOES.md). O adaptador Polar v3 recupera somente atividades enviadas após o registro na aplicação e ainda disponíveis nos últimos 30 dias; não oferece histórico prévio de seis meses. A migração aditiva é `007_device_integrations.sql`, aplicada após as anteriores.
+
+## Recursos da versão 4.2
 
 - Painel Strava exclusivo do atleta, com autorização individual e desconexão.
 - Recebimento automático por notificações e histórico opcional de **1, 2, 3 ou 6 meses**.
@@ -98,7 +108,7 @@ O volume `cadencia_db` guarda o banco local. Não use `docker compose down -v` s
 
 ## Atualizar uma instalação anterior
 
-Faça um backup e conserve as variáveis de ambiente da instalação. Publique o código novo no mesmo serviço e execute as migrações com `npm run migrate` antes da nova versão iniciar. As migrações adicionais mantêm usuários, avaliações e planos existentes. A versão 4 acrescenta `004_execution_feedback.sql`; a versão 4.1 acrescenta `005_session_adherence.sql` para associação e análise automática, após as migrações anteriores. A versão 4.2 acrescenta `006_strava.sql` para a integração opcional, que permanece desabilitada por padrão. Não substitua nem reescreva migrações já aplicadas. A última publicação existente é recuperada; versões históricas já descartadas na v3 não podem ser reconstruídas. Consulte [FLUXOS_V4.md](docs/FLUXOS_V4.md).
+Faça um backup e conserve as variáveis de ambiente da instalação. Publique o código novo no mesmo serviço e execute as migrações com `npm run migrate` antes da nova versão iniciar. As migrações adicionais mantêm usuários, avaliações e planos existentes. A versão 4 acrescenta `004_execution_feedback.sql`; a versão 4.1 acrescenta `005_session_adherence.sql` para associação e análise automática, após as migrações anteriores. A versão 4.2 acrescenta `006_strava.sql` para a integração opcional, que permanece desabilitada por padrão. A versão 4.3 acrescenta `007_device_integrations.sql` para as conexões e filtros. Não substitua nem reescreva migrações já aplicadas. A última publicação existente é recuperada; versões históricas já descartadas na v3 não podem ser reconstruídas. Consulte [FLUXOS_V4.md](docs/FLUXOS_V4.md).
 
 Na configuração Render fornecida, a etapa de migração já faz parte do deploy. Consulte o procedimento detalhado de atualização no [guia](docs/PUBLICACAO.md). Instalações vindas da versão 1 passam também a oferecer cadastro público de novas contas. Confira o isolamento entre treinadores, as atividades e as cargas históricas após atualizar.
 

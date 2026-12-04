@@ -44,7 +44,7 @@ export function renderStravaPanel(data, {role = null, loading = false, busy = fa
     ${connected || data.status === 'reauthorize' ? confirmingDisconnect ? `<div class="strava-disconnect-confirm" role="group" aria-label="Confirmar desconexão"><p><strong>Desconectar e excluir os dados importados do Strava?</strong></p><p>Isso interrompe novos recebimentos e exclui do Cadencia as atividades importadas pela conexão e os indicadores derivados delas. As atividades no Strava, seus planos e os registros manuais permanecem.</p><div class="button-group"><button class="btn danger" type="button" data-strava-action="confirm-disconnect" ${inactive ? 'disabled' : ''}>Desconectar e excluir</button><button class="btn" type="button" data-strava-action="cancel-disconnect" ${inactive ? 'disabled' : ''}>Cancelar</button></div></div>` : `<button class="btn small" type="button" data-strava-action="disconnect" ${inactive ? 'disabled' : ''}>Desconectar</button>` : ''}
   `}</section>`;
 }
-export function createStravaUI({api, onRender = () => {}, onChanged = async () => {}, navigate = url => globalThis.location.assign(url)}) {
+export function createStravaUI({api, canImport = () => true, onRender = () => {}, onChanged = async () => {}, navigate = url => globalThis.location.assign(url)}) {
   let data = null, role = null, loading = false, busy = false, error = '', notice = '', confirmingDisconnect = false, generation = 0;
   function reset() {generation++;data=null;role=null;loading=false;busy=false;error='';notice='';confirmingDisconnect=false;}
   function setCallback(value) {notice=stravaCallbackNotice(value);}
@@ -61,6 +61,7 @@ export function createStravaUI({api, onRender = () => {}, onChanged = async () =
   async function changed(ticket) {if(ticket!==generation||role!=='athlete')return;try{await onChanged();}catch{if(ticket===generation)notice+=' Atualize o painel para conferir as atividades.';}}
   async function importHistory(months) {
     if(!ready()||!data.connected)return;
+    if(!canImport()){error='Salve ou descarte suas escolhas de importação antes de importar do Strava.';onRender();return;}
     if(!MONTHS.includes(months)){error='Escolha 1, 2, 3 ou 6 meses.';onRender();return;}
     const ticket=++generation;busy=true;error='';onRender();
     try {await api('/api/integrations/strava/history',{method:'POST',body:{months}});if(ticket!==generation)return;notice='Importação solicitada. Use Atualizar status para acompanhar.';await changed(ticket);if(ticket===generation)await refresh({render:false});}
@@ -71,6 +72,7 @@ export function createStravaUI({api, onRender = () => {}, onChanged = async () =
     const panel=root.querySelector('#strava-panel');if(!panel||role!=='athlete')return;
     panel.querySelector('#strava-connect-form')?.addEventListener('submit',async event=>{
       event.preventDefault();if(!ready()||data.connected||data.remoteRevocationPending)return;
+      if(!canImport()){error='Salve ou descarte suas escolhas de importação antes de conectar o Strava.';onRender();return;}
       const form=event.currentTarget,months=Number(form.elements.historyMonths.value);
       if(![0,...MONTHS].includes(months)||form.elements.historyMonths.value===''){error='Escolha somente novos treinos ou um período de 1, 2, 3 ou 6 meses.';onRender();return;}
       if(!form.elements.consent.checked){error='Confirme sua autorização antes de conectar.';onRender();return;}

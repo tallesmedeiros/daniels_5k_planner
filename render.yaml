@@ -34,6 +34,11 @@ services:
         value: "false"
       - key: STRAVA_USAGE_APPROVED
         value: "false"
+      - key: POLAR_ENABLED
+        value: "false"
+      - key: GARMIN_ENABLED
+        value: "false"
+      # Polar/Garmin: configuração e disponibilidade em docs/INTEGRACOES.md.
       # Credenciais Strava opcionais: adicione no painel conforme docs/STRAVA.md.
       # No primeiro deploy, APP_ORIGIN usa RENDER_EXTERNAL_URL automaticamente.
       # Ao adotar domínio próprio, defina APP_ORIGIN no painel do serviço.

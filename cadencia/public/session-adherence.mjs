@@ -70,8 +70,10 @@ function actualData(records) {
   for(const record of records){
     const input=record.input||{},duration=input.durationSeconds,offset=time;
     if(!positive(duration))return null;
-    const samples=Array.isArray(input.samples)?input.samples:[];
-    const blocks=Array.isArray(input.blocks)?input.blocks:[];
+    // Some provider series use recording time without locating paused periods.
+    // Keep those samples for inspection but do not align them to prescribed intervals.
+    const samples=input.timelineReliable===false?[]:Array.isArray(input.samples)?input.samples:[];
+    const blocks=input.timelineReliable===false?[]:Array.isArray(input.blocks)?input.blocks:[];
     if(blocks.some(b=>finite(b.distanceMeters)&&positive(b.paceSecondsPerKm)&&input.paceReliable!==false&&(b.distanceMeters===0||Math.abs(b.durationSeconds*1000/b.distanceMeters-b.paceSecondsPerKm)>b.paceSecondsPerKm*.01)))return null;
     if(positive(input.distanceMeters)&&blocks.length&&blocks.every(b=>finite(b.distanceMeters)&&b.distanceMeters>=0)){
       const summed=blocks.reduce((n,b)=>n+b.distanceMeters,0);

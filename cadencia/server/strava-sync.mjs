@@ -3,6 +3,7 @@ import {encryptToken,decryptToken,isStravaEnabled} from './strava-client.mjs';
 import {mapStravaActivity,stravaActivityId,stravaHistoryWindow} from './strava-mapping.mjs';
 import {calculateActivityTss} from '../public/training-load.mjs';
 import {purgePrivateActivity} from './activity-access.mjs';
+import {getImportPreferences,shouldImportActivity,recordIntegrationDevice} from './import-policy.mjs';
 
 const failure=(status,message)=>Object.assign(Error(message),{status});
 const date=x=>x instanceof Date?x:new Date(x);
@@ -80,6 +81,7 @@ export function createStravaSync({pool,config,v2,v5,client,now=()=>new Date()}){
    const rows=(await db.query("SELECT id FROM activities WHERE athlete_id=$1 AND source_provider='strava' ORDER BY id FOR UPDATE",[athleteId])).rows;
    for(const row of rows)await purgePrivateActivity(db,row.id,{forgetMapping:true});
    await db.query('DELETE FROM strava_imports WHERE athlete_id=$1',[athleteId]);
+   await db.query("DELETE FROM integration_devices WHERE athlete_id=$1 AND provider='strava'",[athleteId]);
    await db.query('DELETE FROM strava_oauth_states WHERE athlete_id=$1',[athleteId]);
    const generation=conn.generation+1;
    if(revoke&&conn.refresh_token)await enqueue(db,athleteId,'revoke',{refreshToken:conn.refresh_token},generation,`revoke:${athleteId}:${conn.generation}`);
@@ -103,6 +105,9 @@ export function createStravaSync({pool,config,v2,v5,client,now=()=>new Date()}){
    const conn=await connection(db,job.athlete_id,{lock:true});if(!conn||conn.status!=='connected'||conn.generation!==job.generation)return;
    const athlete=(await db.query('SELECT * FROM users WHERE id=$1 AND active=TRUE',[job.athlete_id])).rows[0];if(!athlete)return;
    const previous=(await db.query('SELECT * FROM strava_imports WHERE athlete_id=$1 AND strava_activity_id=$2',[job.athlete_id,externalId])).rows[0];if(previous?.deleted||Number(previous?.last_event_time||0)>eventTime&&eventTime>0)return;
+   await recordIntegrationDevice(db,athlete.id,'strava',mapped.deviceId,mapped.deviceName);
+   // Preferences govern new imports. Existing mirrors continue receiving corrections.
+   if(!previous?.activity_id){const preferences=await getImportPreferences(db,athlete.id);if(!shouldImportActivity(preferences.document,{provider:'strava',category:mapped.category,deviceId:mapped.deviceId}).allowed)return;}
    const thresholds=await v2.metricsAt(athlete,mapped.performedOn),load=calculateActivityTss(mapped.input,thresholds,{asOf:mapped.performedOn});
    let saved;
    if(previous?.activity_id){
