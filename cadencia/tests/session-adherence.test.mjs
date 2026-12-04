@@ -189,3 +189,11 @@ test('explicit short track gaps are unknown recording, not evidence of stationar
     assert.ok(result.warnings.some(w=>w.includes('marcadas no arquivo')));
   }
 });
+
+test('provider recording timeline without pause positions cannot prove interval execution',()=>{
+  const activity=intervalActivity();activity.input.timelineReliable=false;
+  const result=analyzeSessionAdherence(interval(),frozen,[activity]);
+  assert.equal(result.confidence,'partial');assert.ok(result.score<100);
+  assert.equal(component(result,'intervals').score,null);
+  assert.equal(component(result,'recoveries').score,null);
+});

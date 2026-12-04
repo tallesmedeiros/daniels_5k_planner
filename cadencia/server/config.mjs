@@ -24,6 +24,12 @@ export function loadConfig(env = process.env) {
   if ([webhookToken,verifyToken].some(value => value && !/^[A-Za-z0-9_-]{43,128}$/.test(value))) throw Error('Os tokens de webhook Strava devem ter de 43 a 128 caracteres seguros aleatórios.');
   const clientId = env.STRAVA_CLIENT_ID || '', subscriptionId = env.STRAVA_SUBSCRIPTION_ID || '';
   if ([clientId,subscriptionId].some(value => value && !/^\d{1,20}$/.test(value))) throw Error('Os identificadores Strava devem ser numéricos.');
+  const deviceConfig=provider=>{
+    const prefix=provider.toUpperCase(),key=env[prefix+'_TOKEN_KEY']||'',webhook=env[prefix+'_WEBHOOK_TOKEN']||'';
+    if(key&&!/^[a-f0-9]{64}$/i.test(key))throw Error(`${prefix}_TOKEN_KEY deve conter 64 caracteres hexadecimais.`);
+    if(webhook&&!/^[A-Za-z0-9_-]{43,128}$/.test(webhook))throw Error(`${prefix}_WEBHOOK_TOKEN deve conter de 43 a 128 caracteres seguros.`);
+    return {enabled:flag(prefix+'_ENABLED'),clientId:env[prefix+'_CLIENT_ID']||'',clientSecret:env[prefix+'_CLIENT_SECRET']||'',tokenKey:key,webhookToken:webhook,webhookSecret:env[prefix+'_WEBHOOK_SECRET']||''};
+  };
   return {
     origin, production, port,
     databaseUrl: env.DATABASE_URL,
@@ -33,6 +39,8 @@ export function loadConfig(env = process.env) {
     adminEmail: env.ADMIN_EMAIL,
     adminName: env.ADMIN_NAME || 'Treinador',
     adminPassword: env.ADMIN_PASSWORD,
+    polar:deviceConfig('polar'),
+    garmin:deviceConfig('garmin'),
     strava: {
       enabled: flag('STRAVA_ENABLED'), usageApproved: flag('STRAVA_USAGE_APPROVED'),
       clientId, clientSecret: env.STRAVA_CLIENT_SECRET || '', tokenKey,

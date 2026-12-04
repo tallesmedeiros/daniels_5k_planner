@@ -55,7 +55,7 @@ function fixture(preferences = { run: [1], bike: [1], strength: [1] }) {
     document, location: { search: '' }, URLSearchParams, crypto: { randomUUID },
     requestAnimationFrame: callback => callback(), setTimeout: () => 0, clearTimeout() {},
     window: { addEventListener() {}, scrollTo() {} },
-    createProfileUI: () => ({}), createLoadUI: () => ({}), createExecutionUI: () => ({}), createAdherenceUI: () => ({}), createStravaUI: () => ({}),
+    createProfileUI: () => ({}), createLoadUI: () => ({}), createExecutionUI: () => ({}), createAdherenceUI: () => ({}), createStravaUI: () => ({}), createDeviceIntegrationsUI: () => ({}),
     messages,
   });
   vm.runInContext(source + `

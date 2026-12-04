@@ -1,4 +1,4 @@
-import {canReadActivity,isPrivateActivity,activitySource,purgePrivateActivity,PRIVATE_ACTIVITY_NOTICE} from './activity-access.mjs';
+import {canReadActivity,isImportedActivity,activitySource,purgeImportedActivity,PRIVATE_ACTIVITY_NOTICE} from './activity-access.mjs';
 import {randomUUID} from 'node:crypto';
 import {personName} from './security.mjs';
 import {calculateActivityTss,estimatePlannedTss,buildTrainingSeries} from '../public/training-load.mjs';
@@ -144,7 +144,7 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
     if(!UUID.test(id))throw fail(404,'Atividade não encontrada.');
     const existing=(await pool.query('SELECT * FROM activities WHERE id=$1 AND athlete_id=$2 AND deleted_at IS NULL',[id,athlete.id])).rows[0];
     if(!canReadActivity(req.user,existing))throw fail(404,'Atividade não encontrada.');
-    if(isPrivateActivity(existing))throw fail(403,'Atividades do Strava são sincronizadas com a origem. Edite a atividade no Strava.');
+    if(isImportedActivity(existing))throw fail(403,'Atividades sincronizadas são espelhos da origem. Edite a atividade na plataforma que a registrou.');
     const version=requestedVersion(req.body?.version),name=personName(req.body?.name),data=await calculated(athlete,req.body);
     const result=await writeActivity(async client=>{
       const {rows}=await client.query('UPDATE activities SET name=$1,performed_on=$2,sport=$3,input=$4,load=$5,thresholds=$6,updated_by=$7,updated_at=$8,version=version+1 WHERE id=$9 AND athlete_id=$10 AND version=$11 AND deleted_at IS NULL AND source_provider IS NULL RETURNING *',[name,data.performedOn,data.input.sport,JSON.stringify(data.input),JSON.stringify(data.load),JSON.stringify(data.thresholds),req.user.id,new Date(),id,athlete.id,version]);
@@ -161,7 +161,7 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
     if(!canReadActivity(req.user,existing))throw fail(404,'Atividade não encontrada.');
     const version=requestedVersion(req.body?.version);
     const result=await writeActivity(async client=>{
-      if(isPrivateActivity(existing)){await purgePrivateActivity(client,id,{version});return {ok:true,analyses:[],message:'Dados importados excluídos do Cadencia. A atividade original permanece no Strava.'};}
+      if(isImportedActivity(existing)){if(req.user.id!==athlete.id)throw fail(403,'Somente o atleta pode excluir uma atividade sincronizada.');await purgeImportedActivity(client,id,{version});return {ok:true,analyses:[],message:'Dados importados excluídos do Cadencia. A atividade original permanece na plataforma de origem.'};}
       const {rows}=await client.query('UPDATE activities SET deleted_at=$1,updated_at=$1,updated_by=$2,version=version+1 WHERE id=$3 AND athlete_id=$4 AND version=$5 AND deleted_at IS NULL RETURNING id',[new Date(),req.user.id,id,athlete.id,version]);
       if(!rows[0])await missingOrConflict(athlete.id,id,client);
       return {ok:true,analyses:await v5.visibleAnalyses(client,await v5.activityDeleted(client,id),req.user)};

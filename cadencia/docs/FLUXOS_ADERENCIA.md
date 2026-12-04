@@ -23,7 +23,8 @@ Se fechar a seleção de sessão antes de concluir, a atividade continua salva. 
 - TCX pode conter distância, FC, pontos temporais e voltas. GPX fornece posição e horário; FC só é usada se estiver presente nas extensões do arquivo.
 - O tempo decorrido preserva pausas e lacunas. Um intervalo sem medições não recebe uma FC ou um ritmo inventados.
 - A data da atividade usa o calendário de **America/Sao_Paulo**. Confira a data na prévia, especialmente para atividades próximas da meia-noite.
-- Arquivos FIT não são lidos nesta versão. Exporte a atividade como TCX no aplicativo de origem. Não há sincronização direta com Garmin ou Polar. A integração Strava da versão 4.2 exige autorização específica e configuração, e vem desabilitada; veja [STRAVA.md](STRAVA.md).
+- Arquivos FIT não são lidos nesta versão. Exporte a atividade como TCX no aplicativo de origem. Polar AccessLink v3 está implementado e depende de configuração; Garmin aguarda o contrato técnico de entrega do aplicativo. Consulte [INTEGRACOES.md](INTEGRACOES.md). Strava exige autorização específica e configuração, e vem desabilitado; veja [STRAVA.md](STRAVA.md).
+- No conector Polar v3, a série por taxa de gravação não localiza explicitamente todas as pausas. O Cadencia conserva as amostras, mas usa medidas agregadas na aderência e identifica a análise parcial, sem afirmar execução exata de intervalos.
 - JSON aceita um objeto com `name`, `performedOn` e `input`, ou o mesmo objeto envolvido em `activity`. O servidor valida todas as medidas, mesmo quando o arquivo já passou pela prévia.
 
 Exemplo mínimo de JSON de uma atividade realizada:

@@ -1,4 +1,4 @@
-# Validação da versão 4.2.0
+# Validação da versão 4.3.0
 
 Verificação com Node.js 24.22.3 e PostgreSQL 17.12, em bancos exclusivos de teste e dados fictícios.
 
@@ -6,17 +6,33 @@ Verificação com Node.js 24.22.3 e PostgreSQL 17.12, em bancos exclusivos de te
 
 | Verificação | Resultado |
 |---|---|
-| Suíte completa com PostgreSQL real | **376 aprovados, nenhuma falha e nenhum ignorado.** |
-| Suíte padrão com banco em memória (`npm test`) | **372 aprovados, nenhuma falha e 2 ignorados**, de 374 reportados. Os dois casos são verificados no PostgreSQL real. |
-| Sintaxe JavaScript | 64 módulos de interface, servidor e testes verificados, sem erro. |
-| Compatibilidade das migrações | As migrações `001` a `005` permanecem inalteradas. A versão 4.2 acrescenta `006_strava.sql`, sem remover os registros existentes. |
+| Suíte completa com PostgreSQL real | **446 aprovados, nenhuma falha e nenhum ignorado.** |
+| Suíte padrão com banco em memória (`npm test`) | **442 aprovados, nenhuma falha e 2 ignorados**, de 444 reportados. Os casos de concorrência transacional também são verificados no PostgreSQL real. |
+| Sintaxe JavaScript | 81 módulos de interface, servidor e testes verificados, sem erro. |
+| Compatibilidade das migrações | As migrações `001` a `006` permanecem inalteradas. A versão 4.3 acrescenta `007_device_integrations.sql`, preservando os registros existentes. |
 | Dependências | Nenhuma dependência acrescentada; versões das dependências existentes preservadas. |
 | Conferência visual em navegador real | Não realizada nesta entrega. Renderização e eventos foram verificados por testes com adaptador DOM. |
 | Strava real | Não conectado: sem autorização específica de uso ou credenciais de aplicativo. A integração permanece desabilitada; todas as respostas da API nos testes são simuladas. |
+| Polar/Garmin reais | Nenhum aplicativo cadastrado ou conta real conectada. Polar foi testado com respostas simuladas; Garmin somente como cliente OAuth, sem transferência de atividades. |
 
 Os testes de interface exercitam renderização, permissões e tratamento de dados, mas não substituem a conferência visual e os cliques em navegadores reais. Não se deve interpretar esses resultados como teste completo de todos os fluxos no navegador.
 
 ## Cobertura acrescentada
+
+### Polar, Garmin e seleção das fontes
+
+- Fluxos Polar completos com o aplicativo real e API externa simulada: OAuth, registro, fila inicial, notificações HMAC, filtros indoor/modalidade/dispositivo, importação repetida, exclusão local e desconexão.
+- Compartilhamento Polar desmarcado ou autorizado: acesso do treinador corresponde ao consentimento; espelhos não podem ser editados e somente o atleta pode excluí-los.
+- Estado OAuth de uso único vinculado à conta/sessão, cancelamento concorrente, conta externa duplicada e revogação criptografada de registro remoto órfão.
+- Filtro de dispositivo desconhecido, descoberta mesmo de atividade filtrada, fonte única sem substituição automática e controle de versão concorrente das preferências.
+- Filtros também aplicados a novos registros Strava; atualizações de espelhos existentes continuam possíveis.
+- Limites globais de requisição, retomada da fila, 401 de geração anterior sem cancelar autorização nova, desconexão durante importação e eliminação da credencial temporária após sete dias.
+- Conversão Polar com fuso informado, esporte detalhado, FC ausente, potência medida e séries extensas; cronologia sem posição das pausas não prova execução dos intervalos.
+- Cliente Garmin OAuth PKCE: desafios, endpoints oficiais, renovação, identidade, permissões e revogação. Não existe teste de recebimento Garmin, pois o receptor ainda depende do contrato técnico do aplicativo.
+- Ferramenta de registro Polar salva a chave de assinatura uma única vez em arquivo novo com permissão 0600, sem imprimi-la ou substituir assinatura de outro endereço.
+- Interface verifica consentimento, filtros não salvos, conflito de versões, respostas após logout e indisponibilidade explícita de Garmin.
+
+As chamadas externas continuam simuladas em ambas as suítes. Consulte [INTEGRACOES.md](INTEGRACOES.md) e [GARMIN_API.md](GARMIN_API.md) para os limites de operação.
 
 ### Conexão Strava
 
@@ -99,7 +115,7 @@ export TEST_DATABASE_URL='postgresql://USUARIO:SENHA@HOST:5432/BANCO_DE_TESTES'
 npm run test:postgres
 ```
 
-O comando inclui as APIs das versões 1 a 5 e os testes de autenticação, sincronização, privacidade e integração Strava. Para executar a suíte completa usando PostgreSQL nos testes de integração:
+O comando inclui as APIs das versões 1 a 5 e os testes de autenticação, sincronização, privacidade e integração Strava, além dos fluxos Polar e preferências de importação. Para executar a suíte completa usando PostgreSQL nos testes de integração:
 
 ```bash
 CADENCIA_TEST_POSTGRES=1 node --test tests/*.test.mjs
@@ -111,6 +127,6 @@ Mantenha `TEST_DATABASE_URL` definida. Se o banco de testes exigir TLS com certi
 
 O banco em memória não substitui PostgreSQL para concorrência transacional e possui limitações na representação de propriedades JSONB especiais. Esses cenários são verificados no banco real e identificados explicitamente nos testes.
 
-Não foram executados build Docker, deploy, testes de carga, DNS/HTTPS, entrega SMTP ou backup/restauração de uma instalação em produção. A conexão real com Strava exige autorização específica e configuração conforme [STRAVA.md](STRAVA.md). Não há sincronização direta com relógios nem notificações automáticas de comentários nesta entrega. Arquivos TCX/GPX/JSON podem ser importados; arquivos FIT não são suportados.
+Não foram executados build Docker, deploy, testes de carga, DNS/HTTPS, entrega SMTP ou backup/restauração de uma instalação em produção. A conexão real com Strava exige autorização específica e configuração conforme [STRAVA.md](STRAVA.md). A integração Polar opera pela conta Flow após configuração; a transferência Garmin ainda não está disponível. Não há notificações automáticas de comentários nesta entrega. Arquivos TCX/GPX/JSON podem ser importados; arquivos FIT não são suportados.
 
 Antes da publicação em produção, execute os cenários de interface e as conferências operacionais do [guia de publicação](PUBLICACAO.md), incluindo sessões múltiplas, combinado, comparação, retorno e comentários em contas distintas. O [guia da versão 4](FLUXOS_V4.md) descreve o uso e os limites de migração; [FLUXOS_ADERENCIA.md](FLUXOS_ADERENCIA.md) apresenta a importação e análise da versão 4.1.
