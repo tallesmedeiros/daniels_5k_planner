@@ -1,3 +1,4 @@
+import {canReadActivity,activitySource,PRIVATE_ACTIVITY_NOTICE} from './activity-access.mjs';
 import { randomUUID } from 'node:crypto';
 import { buildSessionComparison, buildAdherence } from '../public/execution.mjs';
 
@@ -18,7 +19,7 @@ const publicationVersion = value => {
   if(!Number.isSafeInteger(value)||value<1||value>2147483647)throw fail(422,'Informe a versão publicada do planejamento.');
   return value;
 };
-const serializeActivity = row => ({id:row.id,athleteId:row.athlete_id,name:row.name,performedOn:dateString(row.performed_on),sport:row.sport,input:row.input,load:row.load,thresholds:row.thresholds,version:row.version,recordedBy:row.recorded_by,updatedBy:row.updated_by,createdAt:row.created_at,updatedAt:row.updated_at});
+const serializeActivity = row => ({id:row.id,athleteId:row.athlete_id,name:row.name,performedOn:dateString(row.performed_on),sport:row.sport,input:row.input,load:row.load,thresholds:row.thresholds,version:row.version,recordedBy:row.recorded_by,updatedBy:row.updated_by,createdAt:row.created_at,updatedAt:row.updated_at,...activitySource(row)});
 const serializeComment = row => ({id:row.id,sequence:String(row.record_order),authorId:row.author_id,authorName:row.author_name,authorRole:row.author_role,body:row.body,createdAt:row.created_at});
 const serializeExecution = (row,links=[]) => row ? ({id:row.id,version:row.version,status:row.status,reason:row.reason,activityIds:links,feedback:row.feedback,feedbackBy:row.feedback_by,feedbackAt:row.feedback_at,recordedBy:row.recorded_by,updatedBy:row.updated_by,createdAt:row.created_at,updatedAt:row.updated_at}) : null;
 
@@ -86,16 +87,17 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
     }
     throw fail(404,'Sessão publicada não encontrada.');
   }
-  async function executionResponse(planId,publication,permissions) {
+  async function executionResponse(planId,publication,permissions,viewer) {
     const publications=(await pool.query('SELECT version,published_at FROM plan_publications WHERE plan_id=$1 ORDER BY version DESC',[planId])).rows;
     const plan=(await pool.query('SELECT athlete_id FROM plans WHERE id=$1',[planId])).rows[0];
     const executionRows=(await pool.query('SELECT * FROM session_executions WHERE plan_id=$1 AND publication_version=$2',[planId,publication.version])).rows;
     const linkRows=(await pool.query('SELECT ea.execution_id,ea.activity_id FROM execution_activities ea JOIN session_executions se ON se.id=ea.execution_id WHERE se.plan_id=$1 AND se.publication_version=$2',[planId,publication.version])).rows;
     const commentRows=(await pool.query('SELECT * FROM session_comments WHERE plan_id=$1 AND publication_version=$2 ORDER BY created_at,record_order',[planId,publication.version])).rows;
-    const activityRows=(await pool.query('SELECT * FROM activities WHERE athlete_id=$1 AND deleted_at IS NULL ORDER BY performed_on DESC,created_at DESC',[plan.athlete_id])).rows;
+    const activityRows=(await pool.query('SELECT * FROM activities WHERE athlete_id=$1 ORDER BY performed_on DESC,created_at DESC',[plan.athlete_id])).rows;
     const assignments=(await pool.query('SELECT aa.* FROM activity_assignments aa JOIN activities a ON a.id=aa.activity_id WHERE a.athlete_id=$1',[plan.athlete_id])).rows;
     const assignmentMap=new Map(assignments.map(row=>[row.activity_id,row]));
-    const activities=activityRows.map(row=>{
+    const sourceRows=new Map(activityRows.map(row=>[row.id,row]));
+    const activities=activityRows.filter(row=>!row.deleted_at&&canReadActivity(viewer,row)).map(row=>{
       const claim=assignmentMap.get(row.id);
       return {...serializeActivity(row),linkedPlanId:claim?.plan_id===planId?planId:null,linkedSessionId:claim?.plan_id===planId?claim.session_id:null,linkedElsewhere:!!claim&&claim.plan_id!==planId};
     });
@@ -105,18 +107,23 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
     const sessions=[];
     for(const [week,list] of Object.entries(publication.document.schedule||{}))for(const session of list) {
       const execution=executionMap.get(session.id);
-      const automaticActivityIds=execution?[]:await v5.automaticIds(pool,planId,publication.version,session.id);
-      const activityIds=execution?linkRows.filter(row=>row.execution_id===execution.id).map(row=>row.activity_id):automaticActivityIds;
+      const automaticIds=execution?[]:await v5.automaticIds(pool,planId,publication.version,session.id);
+      const allIds=execution?linkRows.filter(row=>row.execution_id===execution.id).map(row=>row.activity_id):automaticIds;
+      const hidden=allIds.some(id=>!canReadActivity(viewer,sourceRows.get(id)));
+      const activityIds=allIds.filter(id=>canReadActivity(viewer,sourceRows.get(id)));
+      const automaticActivityIds=automaticIds.filter(id=>activityIds.includes(id));
       const linked=activityIds.map(id=>activityMap.get(id)).filter(Boolean);
       const missingActivityCount=activityIds.length-linked.length;
       const prescription=ownValue(publication.prescriptions,session.id)||{name:'Prescrição indisponível',unavailable:true};
       const plannedLoad=ownValue(publication.loads?.sessions,session.id);
       const date=shiftDate(publication.document.start,(Number(week)-1)*7+session.day-1);
+      const comparison=buildSessionComparison(prescription,plannedLoad,hidden?[]:linked,{missingActivityCount:hidden?0:missingActivityCount});
+      if(viewer?.id!==plan.athlete_id)comparison.warnings.push(PRIVATE_ACTIVITY_NOTICE);
       sessions.push({id:session.id,week:Number(week),date,session,prescription,plannedLoad,
-        canRecord:permissions.canRecord&&date<=today,
+        canRecord:permissions.canRecord&&date<=today&&!hidden,
         execution:serializeExecution(execution,activityIds),automaticActivityIds,
-        analysis:await v5.analyze(pool,planId,publication,session.id,{persist:false}),
-        comparison:buildSessionComparison(prescription,plannedLoad,linked,{missingActivityCount}),
+        analysis:await v5.analyze(pool,planId,publication,session.id,{persist:false,viewer}),
+        comparison,
         comments:commentRows.filter(row=>row.session_id===session.id).map(serializeComment)});
     }
     sessions.sort((a,b)=>a.date.localeCompare(b.date)||(a.session.time||'').localeCompare(b.session.time||'')||(a.session.combination?.order||0)-(b.session.combination?.order||0));
@@ -128,7 +135,7 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
     const {plan,permissions}=await authorizedPlan(req,req.params.id);
     const publication=req.query.publicationVersion===undefined?await latestPublication(plan.id):await selectedPublication(plan.id,Number(req.query.publicationVersion));
     if(!publication)throw fail(409,'Publique o planejamento antes de registrar sua execução.');
-    res.json(await executionResponse(plan.id,publication,permissions));
+    res.json(await executionResponse(plan.id,publication,permissions,req.user));
   }));
 
   app.put('/api/plans/:id/executions/:sessionId',authenticated,csrf,limit('execution-save',120),asyncRoute(async(req,res)=>{
@@ -149,14 +156,19 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
       const publication=await selectedPublication(plan.id,body.publicationVersion,client);
       const {session,date}=publishedSession(publication,req.params.sessionId);
       if(date>todayBR())throw fail(422,'A execução só pode ser registrada na data do treino ou depois dela.');
-      const existing=(await client.query('SELECT * FROM session_executions WHERE plan_id=$1 AND publication_version=$2 AND session_id=$3 FOR UPDATE',[plan.id,publication.version,session.id])).rows[0];
-      if((existing?.version||0)!==body.version)throw fail(409,'A execução foi alterada em outro acesso. Recarregue antes de salvar.');
-      const oldLinks=existing?(await client.query('SELECT activity_id FROM execution_activities WHERE execution_id=$1',[existing.id])).rows.map(row=>row.activity_id):[];
-      // All activity assignment changes lock the activity rows in the same order.
-      // A concurrent v3 edit/removal therefore happens entirely before or after.
+      const previous=(await client.query('SELECT * FROM session_executions WHERE plan_id=$1 AND publication_version=$2 AND session_id=$3',[plan.id,publication.version,session.id])).rows[0];
+      if((previous?.version||0)!==body.version)throw fail(409,'A execução foi alterada em outro acesso. Recarregue antes de salvar.');
+      const oldLinks=previous?(await client.query('SELECT activity_id FROM execution_activities WHERE execution_id=$1',[previous.id])).rows.map(row=>row.activity_id):[];
+      if(req.user.id!==plan.athlete_id){
+        const currentIds=previous?oldLinks:await v5.automaticIds(client,plan.id,publication.version,session.id);
+        for(const id of currentIds){const row=(await client.query('SELECT * FROM activities WHERE id=$1',[id])).rows[0];if(row&&!canReadActivity(req.user,row))throw fail(403,'Este registro de execução só pode ser atualizado pelo atleta.');}
+      }
+      // Activity -> execution is also the purge order. Reading links provisionally
+      // is safe because the execution version is rechecked after acquiring locks.
       for(const id of [...new Set([...oldLinks,...body.activityIds])].sort()) {
         const activity=(await client.query('SELECT * FROM activities WHERE id=$1 FOR UPDATE',[id])).rows[0];
         if(body.activityIds.includes(id)) {
+          if(activity&&!canReadActivity(req.user,activity))throw fail(422,'Selecione somente atividades realizadas e disponíveis deste atleta.');
           // Existing unavailable references remain part of the historical record.
           // Keeping them must not block an athlete from correcting their feedback;
           // only a new association requires an active activity.
@@ -165,6 +177,8 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
           if(body.status!=='substituted'&&activity.sport!==session.sport)throw fail(422,'Para uma atividade de outra modalidade, marque o treino como substituído.');
         }
       }
+      const existing=(await client.query('SELECT * FROM session_executions WHERE plan_id=$1 AND publication_version=$2 AND session_id=$3 FOR UPDATE',[plan.id,publication.version,session.id])).rows[0];
+      if((existing?.version||0)!==body.version)throw fail(409,'A execução foi alterada em outro acesso. Recarregue antes de salvar.');
       for(const id of body.activityIds) {
         const claim=(await client.query('SELECT * FROM activity_assignments WHERE activity_id=$1',[id])).rows[0];
         if(claim&&(claim.plan_id!==plan.id||claim.session_id!==session.id))throw fail(409,'Uma das atividades já está associada a outra sessão. Revise os vínculos.');

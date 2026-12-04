@@ -1,4 +1,4 @@
-# Validação da versão 4.1.0
+# Validação da versão 4.2.0
 
 Verificação com Node.js 24.22.3 e PostgreSQL 17.12, em bancos exclusivos de teste e dados fictícios.
 
@@ -6,16 +6,33 @@ Verificação com Node.js 24.22.3 e PostgreSQL 17.12, em bancos exclusivos de te
 
 | Verificação | Resultado |
 |---|---|
-| Suíte completa com PostgreSQL real | **323 aprovados, nenhuma falha e nenhum ignorado.** |
-| Suíte padrão com banco em memória (`npm test`) | **319 aprovados, nenhuma falha e 2 ignorados**, de 321 reportados. Os dois casos são verificados no PostgreSQL real. |
-| Sintaxe JavaScript | 50 módulos de interface, servidor e testes verificados, sem erro. |
-| Compatibilidade das migrações | As migrações `001` a `004` permanecem inalteradas. A versão 4.1 acrescenta `005_session_adherence.sql` para associações automáticas e análises. |
+| Suíte completa com PostgreSQL real | **376 aprovados, nenhuma falha e nenhum ignorado.** |
+| Suíte padrão com banco em memória (`npm test`) | **372 aprovados, nenhuma falha e 2 ignorados**, de 374 reportados. Os dois casos são verificados no PostgreSQL real. |
+| Sintaxe JavaScript | 64 módulos de interface, servidor e testes verificados, sem erro. |
+| Compatibilidade das migrações | As migrações `001` a `005` permanecem inalteradas. A versão 4.2 acrescenta `006_strava.sql`, sem remover os registros existentes. |
 | Dependências | Nenhuma dependência acrescentada; versões das dependências existentes preservadas. |
-| Conferência visual em navegador real | Não concluída nesta entrega: não há binário Chromium utilizável no executor; a tentativa de inicialização terminou antes de abrir a aplicação. |
+| Conferência visual em navegador real | Não realizada nesta entrega. Renderização e eventos foram verificados por testes com adaptador DOM. |
+| Strava real | Não conectado: sem autorização específica de uso ou credenciais de aplicativo. A integração permanece desabilitada; todas as respostas da API nos testes são simuladas. |
 
 Os testes de interface exercitam renderização, permissões e tratamento de dados, mas não substituem a conferência visual e os cliques em navegadores reais. Não se deve interpretar esses resultados como teste completo de todos os fluxos no navegador.
 
 ## Cobertura acrescentada
+
+### Conexão Strava
+
+- Fluxo HTTP completo: cadastro, autorização, retorno OAuth, histórico, recebimento de nova atividade por webhook, isolamento do treinador, exclusão local e revogação.
+- Estado OAuth vinculado ao atleta e à sessão, uso único, expiração, permissões, cancelamento durante troca do código e conta Strava já vinculada a outro usuário.
+- Tokens criptografados, renovação com refresh token rotativo e respostas sem credenciais.
+- Histórico de 1/2/3/6 meses, meses de calendário, paginação com limites fixos e distinção entre atividades encontradas e transferidas.
+- Repetições de eventos, controle de geração da conexão, respostas 401/404 atrasadas e revogação antiga recebida depois de reconectar.
+- Limites de API compartilhados, espera entre tentativas, retomada da fila e prioridade de exclusão/revogação mesmo com importação desabilitada.
+- Revogação com erro permanece pendente; a credencial temporária é eliminada após sete dias, sem confirmação falsa de sucesso.
+- Conversão de sensores ausentes, tempo decorrido, pausas, IDs extensos e reamostragem identificada.
+- Treinador não recebe medidas, vínculos privados nem indicadores derivados; atividade espelhada não aceita edição local ou falsificação da origem.
+- Purga remove análises e associações criadas concorrentemente, preservando planos, registros manuais e retorno escrito pelo atleta.
+- Painel com consentimento, opções de histórico, progresso, reconexão e desconexão; atualização antiga descartada após logout.
+
+A suíte com PostgreSQL usa o banco real para as transações; as chamadas externas ao Strava continuam simuladas. Ela não comprova autorização da plataforma, funcionamento com uma conta real ou entrega de notificações pela internet.
 
 ### Importação e análise automática
 
@@ -82,7 +99,7 @@ export TEST_DATABASE_URL='postgresql://USUARIO:SENHA@HOST:5432/BANCO_DE_TESTES'
 npm run test:postgres
 ```
 
-O comando inclui as APIs das versões 1 a 4. Para executar a suíte completa usando PostgreSQL nos testes de integração:
+O comando inclui as APIs das versões 1 a 5 e os testes de autenticação, sincronização, privacidade e integração Strava. Para executar a suíte completa usando PostgreSQL nos testes de integração:
 
 ```bash
 CADENCIA_TEST_POSTGRES=1 node --test tests/*.test.mjs
@@ -94,6 +111,6 @@ Mantenha `TEST_DATABASE_URL` definida. Se o banco de testes exigir TLS com certi
 
 O banco em memória não substitui PostgreSQL para concorrência transacional e possui limitações na representação de propriedades JSONB especiais. Esses cenários são verificados no banco real e identificados explicitamente nos testes.
 
-Não foram executados build Docker, deploy, testes de carga, DNS/HTTPS, entrega SMTP ou backup/restauração de uma instalação em produção. Não há sincronização direta com relógios nem notificações automáticas de comentários nesta entrega. Arquivos TCX/GPX/JSON podem ser importados; arquivos FIT não são suportados.
+Não foram executados build Docker, deploy, testes de carga, DNS/HTTPS, entrega SMTP ou backup/restauração de uma instalação em produção. A conexão real com Strava exige autorização específica e configuração conforme [STRAVA.md](STRAVA.md). Não há sincronização direta com relógios nem notificações automáticas de comentários nesta entrega. Arquivos TCX/GPX/JSON podem ser importados; arquivos FIT não são suportados.
 
 Antes da publicação em produção, execute os cenários de interface e as conferências operacionais do [guia de publicação](PUBLICACAO.md), incluindo sessões múltiplas, combinado, comparação, retorno e comentários em contas distintas. O [guia da versão 4](FLUXOS_V4.md) descreve o uso e os limites de migração; [FLUXOS_ADERENCIA.md](FLUXOS_ADERENCIA.md) apresenta a importação e análise da versão 4.1.
