@@ -25,6 +25,7 @@ function fixture({role='coach',canEdit=true,dirty=false}={}){
     document,location:{search:''},URLSearchParams,Set,crypto:{randomUUID},
     requestAnimationFrame:callback=>callback(),setTimeout:()=>0,clearTimeout(){},
     window:{addEventListener(){},scrollTo(){}},
+    createCalendarInteractions:()=>({bind(){},close(){},reset(){}}),
     createWeekPlannerUI:options=>{plannerOptions=options;return{open:async input=>{opens.push(plain(input))},reset(){}}},
     createPlanManagementUI:()=>({}),createFitnessWorkflowUI:()=>({}),renderFitnessCalendarTests:()=>'',
     createProfileUI:()=>({}),createLoadUI:()=>({}),createExecutionUI:()=>({}),

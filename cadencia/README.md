@@ -1,8 +1,21 @@
-# Cadencia Studio — versão 4.5.0
+# Cadencia Studio — versão 4.6.0
 
 Aplicação de planejamento de treinos e acompanhamento de carga, com cadastro independente de atletas e treinadores, vínculo por código e dados armazenados em PostgreSQL. A interface, a API e o banco são preparados para hospedagem independente.
 
 Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendário, execução e comentários estão em [FLUXOS_V4.md](docs/FLUXOS_V4.md). Consulte [FLUXOS_V3.md](docs/FLUXOS_V3.md) para registro de atividades, TSS e gráficos de evolução; [FLUXOS_V2.md](docs/FLUXOS_V2.md) descreve cadastro, vínculo, calendário e biblioteca. As metodologias estão em [METODOLOGIA_APTIDAO.md](docs/METODOLOGIA_APTIDAO.md) e [METODOLOGIA_CARGA.md](docs/METODOLOGIA_CARGA.md).
+
+## 🗓️ Novidades da versão 4.6 — edição direta no calendário
+
+| Ação | Como usar no calendário semanal ou mensal |
+| --- | --- |
+| **Abrir e editar** | Clique na sessão. O editor abre diretamente, mantendo a visualização atual após aplicar ou cancelar. Quem possui acesso somente para consulta vê os detalhes. |
+| **Mover** | No computador, arraste a sessão e solte no dia de destino. No mês, é possível mover também entre semanas visíveis do planejamento. Sessões que já estavam no destino são preservadas. |
+| **Copiar e colar** | Clique com o botão direito na sessão e selecione **Copiar sessão**; depois, abra o menu do dia desejado e selecione **Colar sessão neste dia**. Os botões **⋯** oferecem as mesmas ações, inclusive por toque. |
+| **Usar o teclado** | Abra a sessão com Enter ou Espaço. Para o menu, use o botão **⋯**, a tecla Menu ou **Shift + F10**; navegue com as setas e feche com Esc. |
+
+Ao arrastar uma etapa de um **treino combinado**, todas as etapas são movidas juntas, preservando ordem, horários e transições. Copiar uma etapa cria uma **sessão independente**, com a mesma prescrição e um novo identificador; não copia resultados, cargas realizadas, comentários ou associações com atividades. A cópia pode ser colada várias vezes e editada separadamente. Ela fica disponível no plano aberto, inclusive ao alternar entre semana e mês, e é descartada ao trocar de planejamento, sair da conta ou recarregar a página.
+
+Mover e colar alteram **somente o rascunho** e oferecem a ação **Desfazer** enquanto a alteração continuar sendo a mais recente. Use **Salvar** para persistir e **Revisar e publicar** para atualizar o que o atleta recebe. O limite continua sendo 28 sessões por semana; a operação inteira é recusada se um combinado ultrapassar esse limite. O histórico de versões publicadas e de execuções permanece preservado.
 
 ## ✨ Novidades da versão 4.5 — próxima semana assistida
 
