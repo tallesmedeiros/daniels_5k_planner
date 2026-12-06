@@ -97,6 +97,20 @@ function fixture(t, api, options = {}) {
 const submit = form => form.events.submit({ preventDefault() {}, currentTarget: form });
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
+test('atalhos abrem a estimativa ou o agendamento sem registrar uma avaliação', async t => {
+  const f = fixture(t);
+  await f.ui.open('athlete', 'FTP', { view: 'estimate', sport: 'bike' });
+  assert.match(f.html, /data-fitness-view="estimate" aria-pressed="true"/);
+  assert.match(f.html, /data-candidate-id="candidate-hash"/);
+  assert.equal(f.calls.at(-1).url, '/api/athletes/athlete/fitness-estimates');
+
+  await f.ui.open('athlete', 'FTP', { view: 'schedule', sport: 'run' });
+  assert.match(f.html, /data-fitness-view="schedule" aria-pressed="true"/);
+  assert.match(f.html, /<option value="run" selected>/);
+  assert.match(f.html, /<option value="run-ltp-30" selected>/);
+  assert.ok(f.calls.every(call => !call.options?.method));
+});
+
 test('aceitação envia apenas identificador para recomputação, confirmações e justificativa', async t => {
   const f = fixture(t);
   await f.ui.open('athlete');

@@ -71,3 +71,22 @@ test('uma foto em processamento não pode ser salva e seleção posterior vence 
   assert.deepEqual(picker.value(),{kind:'avatar',avatar:'runner',color:'teal'});
   assert.equal(picker.isBusy(),false);picker.destroy();
 });
+
+test('voltar ao avatar após uma foto inválida preserva a escolha anterior e libera o cadastro',async()=>{
+  const listeners={},back={hidden:true},status={},preview={},color={value:'blue'};
+  const file={files:[{type:'image/png',size:100}],matches:selector=>selector==='[data-appearance-file]'};
+  const nodes={'[data-appearance-use-avatar]':back,'[data-appearance-status]':status,'[data-appearance-preview]':preview,'[data-appearance-color]':color,'[data-appearance-file]':file};
+  const root={querySelector:selector=>nodes[selector],querySelectorAll:()=>[],addEventListener:(event,fn)=>{listeners[event]=fn;},removeEventListener(){}};
+  const container={querySelector:()=>root,addEventListener(){},removeEventListener(){}};
+  const picker=createAppearancePicker({appearance:avatar,preparePhoto:async()=>{throw Error('Foto inválida.');}});
+  picker.bind(container);
+  listeners.change({target:file});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(status.textContent,/Foto inválida/);
+  assert.equal(back.hidden,false);
+  listeners.click({target:{closest:selector=>nodes[selector]}});
+  assert.deepEqual(picker.value(),avatar);
+  assert.equal(back.hidden,true);
+  assert.equal(status.textContent,'');
+  picker.destroy();
+});

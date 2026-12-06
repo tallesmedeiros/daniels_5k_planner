@@ -129,6 +129,14 @@ test('Adicionar no mês conserva semana e dia escolhidos ao montar bicicleta', a
   assert.equal(f.app.week, 2);
 });
 
+test('mês mostra os quatro emojis de disponibilidade nos dias anteriores ao plano', () => {
+  const f = fixture({ run: [1], bike: [1], swim: [1], strength: [1] });
+  const cell = f.app.renderMonth().match(/class="month-cell  outside-plan"><span class="month-date">2<\/span>(.*?)<\/div>/)?.[1];
+  assert.ok(cell);
+  for (const sport of ['run', 'bike', 'swim', 'strength']) assert.match(cell, new RegExp(`data-availability-sport="${sport}"`));
+  assert.equal(cell.replace(/<[^>]*>/g, ''), '🏃🚴🏊🏋️');
+});
+
 test('caminho Biblioteca → Criar sessão também conserva o dia e permite escolher modalidade', async () => {
   const f = fixture();
   await f.click('add-day', { day: '4' });

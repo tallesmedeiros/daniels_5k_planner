@@ -80,3 +80,28 @@
 .month-session svg {
   color: var(--session-accent);
 }
+
+.plan-card-actions {
+  display: grid;
+  gap: .5rem;
+}
+
+.plan-card-actions .btn {
+  min-height: 44px;
+  margin-top: 0;
+  white-space: normal;
+  text-align: center;
+}
+
+.plan-card-actions .plan-management-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  margin: 0;
+}
+
+.fitness-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: .65rem;
+}
