@@ -25,7 +25,7 @@ Crie uma conta de atleta com seu nome, e-mail e senha. É possível começar sem
 
 ### Treinador
 
-Crie uma conta de treinador ou use a conta inicial configurada na hospedagem. Seu grupo começa vazio. Em **Adicionar atleta**, informe o nome do aluno e o mesmo e-mail que ele utiliza — ou utilizará — no cadastro do sistema. Gere o código e entregue-o diretamente a esse atleta.
+Crie uma conta e conclua o **Cadastro profissional** com CREF, currículo e diploma, ou use a conta inicial configurada na hospedagem. Em **Adicionar atleta**, informe o nome do aluno e o mesmo e-mail que ele utiliza no cadastro do sistema. Gere o código e entregue-o diretamente a esse atleta. O atleta também pode abrir **Buscar treinador**, consultar os perfis verificados e enviar uma solicitação de vínculo.
 
 O código:
 
@@ -77,6 +77,8 @@ Para ciclismo, a intensidade pode ser prescrita em watts ou em percentual de FTP
 ## 5. Salvar na biblioteca particular do atleta
 
 Depois de personalizar uma sessão, salve uma cópia na biblioteca particular do aluno se pretender reutilizá-la. Essa ação preserva o modelo geral e cria um recurso associado àquele atleta.
+
+No planejamento, **Salvar sessões na biblioteca** abre a seleção das prescrições personalizadas do rascunho. **Salvar sessões desta semana** limita a seleção à semana atual. Em um combinado, cada etapa selecionada vira um modelo reutilizável. Em **Biblioteca → Gerar sessão**, gere uma proposta avulsa por método, abra no editor e escolha se deseja salvar na biblioteca ou aplicar ao calendário.
 
 Ao adicionar a sessão particular a um plano, o sistema copia a estrutura da sessão. Portanto, editar posteriormente a entrada da biblioteca não altera automaticamente os treinos já inseridos nem as versões publicadas.
 

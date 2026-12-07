@@ -107,6 +107,7 @@ test(`servidor limita o calendário por data, permissão, origem e vínculo publ
   async function register(name, role) {
     const actor = { client: request.agent(app) };
     const result = ok(await send(actor, 'post', '/api/auth/register', { name, role, email: `${name}@example.test`, password }));
+    if(role==='coach')await pool.query('UPDATE users SET professional_required=FALSE WHERE id=$1',[result.user.id]);
     return { ...actor, ...result, csrf: result.csrfToken };
   }
   const coach = await register('Treinador', 'coach');

@@ -4,7 +4,9 @@ import { isStrengthAllocation, validateSession } from '../public/validation.mjs'
 import { calculateAssessment, assessmentStatus } from '../public/fitness.mjs';
 import { decorateCatalog } from '../public/catalog.mjs';
 import { estimatePlannedTss } from '../public/training-load.mjs';
+import { normalizeBlockZoneSnapshot } from '../public/training-zones.mjs';
 import { normalizeAppearance, publicAppearance, installProfileAppearance } from './profile-appearance.mjs';
+import { installPlanLibraryBatch } from './plan-library.mjs';
 
 const METRICS=['VDOT','FTP','CP','CS','LTP','LTHR'];
 const TYPES=['easy','long','tempo','interval','fartlek','repetition'];
@@ -123,7 +125,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     const appearance=normalizeAppearance(body.appearance);
     const name=personName(body.name),email=emailAddress(body.email),encoded=await hashPassword(body.password);
     try{
-      const {rows}=await pool.query('INSERT INTO users(id,name,email,password_hash,role,coaching_preference,profile) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,name,email,role,coach_id,coaching_preference,profile',[randomUUID(),name,email,encoded,body.role,body.role==='athlete'?(body.coachingPreference||'solo'):'solo',JSON.stringify({appearance})]);
+      const {rows}=await pool.query('INSERT INTO users(id,name,email,password_hash,role,coaching_preference,profile,professional_required) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,name,email,role,coach_id,coaching_preference,profile,professional_required',[randomUUID(),name,email,encoded,body.role,body.role==='athlete'?(body.coachingPreference||'solo'):'solo',JSON.stringify({appearance}),body.role==='coach']);
       res.status(201).json(await startSession(res,rows[0]));
     }catch(error){if(error.code==='23505')throw fail(409,'Este e-mail já possui uma conta. Entre ou recupere sua senha.');throw error;}
   }));
@@ -160,11 +162,12 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
       const now=new Date();
       const {rows}=await client.query('UPDATE connection_codes SET used_at=$1,used_by=$2 WHERE code_hash=$3 AND email=$4 AND used_at IS NULL AND expires_at>$1 RETURNING coach_id',[now,req.user.id,digest(normalized),req.user.email]);
       if(!rows[0])throw fail(400,'Código inválido, expirado ou destinado a outra conta.');
-      const trainer=await client.query("SELECT id FROM users WHERE id=$1 AND role='coach' AND active=TRUE",[rows[0].coach_id]);
+      const trainer=await client.query("SELECT u.id FROM users u LEFT JOIN coach_professionals p ON p.coach_id=u.id WHERE u.id=$1 AND u.role='coach' AND u.active=TRUE AND (u.professional_required=FALSE OR p.status='verified')",[rows[0].coach_id]);
       if(!trainer.rowCount)throw fail(400,'Código indisponível. Solicite outro ao treinador.');
       const result=await client.query("UPDATE users SET coach_id=$1,coaching_preference='coach' WHERE id=$2 AND role='athlete' AND coach_id IS NULL AND active=TRUE RETURNING id,name,email,role,coach_id,coaching_preference,profile",[rows[0].coach_id,req.user.id]);
       if(!result.rowCount)throw fail(409,'A conta já está vinculada a um treinador.');
       await client.query('UPDATE athlete_readiness_sharing SET coach_id=NULL, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE athlete_id=$1 AND coach_id IS NOT NULL',[req.user.id]);
+      await client.query("UPDATE coach_directory_requests SET status='cancelled',responded_at=CURRENT_TIMESTAMP WHERE athlete_id=$1 AND status='pending'",[req.user.id]);
       updated=result.rows[0];
       await client.query('COMMIT');
     }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
@@ -242,10 +245,18 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     res.json({alerts,counts:{athletes:athletes.length,due:alerts.filter(a=>a.status==='due').length,missing:alerts.filter(a=>a.status==='missing').length}});
   }));
   app.get('/api/library',authenticated,asyncRoute(async(req,res)=>{
-    let personalSessions=[];
-    if(req.query.athleteId){const athlete=await authorizeAthlete(req,req.query.athleteId);const {rows}=await pool.query('SELECT * FROM personal_sessions WHERE athlete_id=$1 ORDER BY updated_at DESC LIMIT 1000',[athlete.id]);personalSessions=rows.map(serializePersonal);}
-    else if(req.user.role==='athlete'){const {rows}=await pool.query('SELECT * FROM personal_sessions WHERE athlete_id=$1 ORDER BY updated_at DESC LIMIT 1000',[req.user.id]);personalSessions=rows.map(serializePersonal);}
-    res.json({sessions:globalSessions,personalSessions});
+    const athleteId=req.query.athleteId?(await authorizeAthlete(req,req.query.athleteId)).id:req.user.role==='athlete'?req.user.id:null;
+    if(!athleteId){res.json({sessions:globalSessions,personalSessions:[]});return;}
+    const {personalCursor,personalPageSize}=req.query;
+    const pageSize=personalPageSize===undefined?1000:Number(personalPageSize);
+    if(!Number.isInteger(pageSize)||pageSize<1||pageSize>1000)throw fail(422,'Informe um tamanho de página de 1 a 1000 sessões.');
+    const paged=personalCursor!==undefined,after=personalCursor==='start'?null:personalCursor;
+    if(paged&&after!==null&&(typeof after!=='string'||!UUID.test(after)))throw fail(422,'Referência inválida para a página da biblioteca.');
+    const values=[athleteId,pageSize+1];
+    if(after)values.push(after);
+    const {rows}=await pool.query(`SELECT * FROM personal_sessions WHERE athlete_id=$1${after?' AND id > $3':''} ORDER BY ${paged?'id':'updated_at DESC,id DESC'} LIMIT $2`,values);
+    const personalNextCursor=paged&&rows.length>pageSize?rows[pageSize-1].id:null;
+    res.json({sessions:globalSessions,personalSessions:rows.slice(0,pageSize).map(serializePersonal),personalNextCursor});
   }));
   function personalInput(body){
     if(!object(body))throw fail(422,'Informe a sessão personalizada.');
@@ -256,7 +267,14 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     if(errors.length)throw fail(422,'A sessão contém campos inválidos.',errors);
     if(JSON.stringify(body.session).length>50000)throw fail(422,'A sessão excede o tamanho permitido.');
     if(typeof body.session.name!=='string'||body.session.name.length>100||(body.session.notes?.length??0)>1200)throw fail(422,'Nome ou observações da sessão excedem o limite.');
-    return {name,type:body.type,levels:body.levels,session:{...body.session,name}};
+    const session={...body.session,name};
+    if(Array.isArray(session.blocks)){
+      try{session.blocks=session.blocks.map(block=>{
+        const zoneSnapshot=normalizeBlockZoneSnapshot(block,session.sport);
+        return zoneSnapshot?{...block,zoneSnapshot}:block;
+      });}catch(error){throw fail(422,error.message);}
+    }
+    return {name,type:body.type,levels:body.levels,session};
   }
   app.post('/api/athletes/:id/library',authenticated,csrf,asyncRoute(async(req,res)=>{
     const athlete=await authorizeAthlete(req,req.params.id,{write:true}),body=personalInput(req.body);
@@ -270,6 +288,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     if(!rows[0])throw fail(404,'Sessão personalizada não encontrada ou criada por outra conta.');
     res.json({personalSession:serializePersonal(rows[0])});
   }));
+  installPlanLibraryBatch(app,{pool,authenticated,csrf,limit,asyncRoute,authorizeAthlete,personalInput,templateIds:new Set(templates.keys())});
   app.post('/api/athletes/:id/load',authenticated,asyncRoute(async(req,res)=>{
     const athlete=await authorizeAthlete(req,req.params.id),profile=await profileResponse(athlete);
     let session=req.body?.session;

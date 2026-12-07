@@ -4,6 +4,13 @@ Aplicação de planejamento de treinos e acompanhamento de carga, com cadastro i
 
 Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendário, execução e comentários estão em [FLUXOS_V4.md](docs/FLUXOS_V4.md). Consulte [FLUXOS_V3.md](docs/FLUXOS_V3.md) para registro de atividades, TSS e gráficos de evolução; [FLUXOS_V2.md](docs/FLUXOS_V2.md) descreve cadastro, vínculo, calendário e biblioteca. As metodologias estão em [METODOLOGIA_APTIDAO.md](docs/METODOLOGIA_APTIDAO.md) e [METODOLOGIA_CARGA.md](docs/METODOLOGIA_CARGA.md).
 
+## Biblioteca, zonas e cadastro profissional
+
+- No planejamento, use **Salvar sessões na biblioteca** para escolher as prescrições do rascunho que deseja reutilizar. A opção **Salvar sessões desta semana** restringe a seleção à semana aberta. O lote cria cópias dos treinos, incluindo as zonas aplicadas.
+- Em **Perfil e aptidão → Zonas de treino**, crie perfis por modalidade com limites próprios. No editor, use **Aplicar zona do atleta** por bloco. A sessão guarda os alvos e a versão da zona aplicada.
+- Em **Biblioteca → Gerar sessão**, escolha modalidade, método e duração. Abra a prévia no editor para ajustar e salvar. A biblioteca também pode ser usada sem planejamento aberto.
+- O cadastro de treinador inclui uma ficha profissional, diploma e certificações opcionais. Os atletas podem usar o convite existente ou **Buscar treinador**, consultar o currículo e solicitar vínculo. O diretório mostra os treinadores verificados que optaram por aparecer. [Operação da verificação](docs/PUBLICACAO.md#verificação-profissional)
+
 ## 🗓️ Novidades da versão 4.6 — edição direta no calendário
 
 | Ação | Como usar no calendário semanal ou mensal |

@@ -30,8 +30,16 @@ export function loadConfig(env = process.env) {
     if(webhook&&!/^[A-Za-z0-9_-]{43,128}$/.test(webhook))throw Error(`${prefix}_WEBHOOK_TOKEN deve conter de 43 a 128 caracteres seguros.`);
     return {enabled:flag(prefix+'_ENABLED'),clientId:env[prefix+'_CLIENT_ID']||'',clientSecret:env[prefix+'_CLIENT_SECRET']||'',tokenKey:key,webhookToken:webhook,webhookSecret:env[prefix+'_WEBHOOK_SECRET']||''};
   };
+  let crefVerification = null;
+  if (env.CREF_VERIFICATION_API_URL) {
+    try {
+      const url = new URL(env.CREF_VERIFICATION_API_URL);
+      if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw Error();
+      crefVerification = { url:url.href, token:env.CREF_VERIFICATION_API_TOKEN || '' };
+    } catch { throw Error('CREF_VERIFICATION_API_URL deve ser HTTPS e sem credenciais na URL.'); }
+  }
   return {
-    origin, production, port,
+    origin, production, port, crefVerification,
     databaseUrl: env.DATABASE_URL,
     databaseSsl: sslMode,
     trustProxy: production ? 1 : false,

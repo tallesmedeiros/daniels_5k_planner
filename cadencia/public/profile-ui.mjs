@@ -139,7 +139,7 @@ export function renderProfile(data, permissions = {}) {
   return `${header(profile.name || 'Perfil do atleta', profile.email || 'Preferências e avaliações de aptidão', profile)}<div class="dialog-body profile-content" data-profile-view="overview"><div id="profile-error" class="error-summary" role="alert"></div><section class="profile-section profile-first"><div class="profile-section-head"><h3>Aptidão e avaliações</h3><span class="profile-association">${profile.coachId ? 'Atleta acompanhado' : 'Sem treinador vinculado'}</span></div><p class="subtle">LTP, LTHR e FTP são referências para o TSS conforme a modalidade. VDOT, velocidade crítica e potência crítica continuam disponíveis para acompanhar a aptidão. Novas avaliações atualizam cálculos seguintes; atividades já registradas preservam suas referências e cargas.</p><div class="profile-metrics">${METRICS.map(metric => metricCard(metric, data, permissions.canManageFitness)).join('')}</div></section>${renderPreferences(profile, permissions.canEditPreferences)}${permissions.canManageFitness ? renderSettings(profile) : ''}${renderHistory(data.assessments)}</div><footer class="dialog-foot"><p class="subtle">Disponibilidade, aptidão e histórico em um só lugar.</p><button type="button" class="btn" data-action="close">Fechar perfil</button></footer>`;
 }
 
-export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged = async () => {}, onDirtyChange = () => {} }) {
+export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged = async () => {}, onDirtyChange = () => {}, onZones }) {
   if (typeof api !== 'function' || typeof openDialog !== 'function') throw new TypeError('O perfil exige api e openDialog.');
   let context = null;
   let serial = 0;
@@ -214,6 +214,21 @@ export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged
   }
   function bindProfile() {
     const node = dialog();
+    if (onZones) {
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'btn';
+      action.textContent = 'Zonas de treino';
+      node.querySelector('.dialog-foot button').before(action);
+      action.addEventListener('click', async () => {
+        if (requestPending || !canDiscard()) return;
+        const { athleteId, permissions } = context;
+        setDirty(false);
+        cleanup?.();
+        const back = () => openProfile(athleteId, permissions);
+        try { await onZones(athleteId, { back }); } catch (error) { showError(error); }
+      });
+    }
     node.querySelectorAll('[data-profile-action="assess"]').forEach(button => button.addEventListener('click', () => openAssessment(context.athleteId, button.dataset.metric)));
     const preferences = node.querySelector('#profile-preferences');
     if (preferences) {

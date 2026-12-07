@@ -64,6 +64,7 @@ test('Acompanhamento, publicação imutável e comentários ('+(realPostgres?'Po
   async function register(name,role='athlete'){
     const actor={client:request.agent(app)};
     const result=ok(await send(actor,'post','/api/auth/register',{name,email:name+'@example.test',password:PASSWORD,role,coachingPreference:'solo'}));
+    if(role==='coach')await pool.query('UPDATE users SET professional_required=FALSE WHERE id=$1',[result.user.id]);
     actor.user=result.user;actor.csrf=result.csrfToken;return actor;
   }
   async function connect(actor){

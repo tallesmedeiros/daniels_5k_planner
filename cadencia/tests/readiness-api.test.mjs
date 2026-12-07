@@ -50,6 +50,7 @@ test(`readiness self-report, current relationship and independent consent (${rea
   async function register(name,role) {
     const actor = { client:request.agent(app) };
     const body = ok(await send(actor,'post','/api/auth/register',{ name, role, email:`${name}@example.test`, password }),201);
+    if(role==='coach')await db.pool.query('UPDATE users SET professional_required=FALSE WHERE id=$1',[body.user.id]);
     actor.user = body.user;
     actor.csrf = body.csrfToken;
     return actor;

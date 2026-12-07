@@ -1,0 +1,16 @@
+.professional-panel { padding: clamp(1rem, 3vw, 1.5rem); margin-bottom: 1rem; min-width: 0; }
+.professional-panel h2 { margin: 0 0 .75rem; }
+.professional-form, .professional-search, .professional-results { display: grid; gap: .85rem; }
+.professional-form > button { justify-self: start; }
+.professional-form fieldset { border: 1px solid var(--line); border-radius: .6rem; margin: 0; }
+.professional-checks { display: flex; flex-wrap: wrap; gap: .8rem; }
+.professional-list { list-style: none; margin: 0; padding: 0; }
+.professional-list li, .professional-upload { display: flex; align-items: center; gap: .85rem; flex-wrap: wrap; padding: .75rem 0; border-top: 1px solid var(--line); }
+.professional-list li > :first-child { flex: 1; overflow-wrap: anywhere; }
+.professional-upload .field { flex: 1 1 13rem; min-width: 0; margin: 0; }
+.professional-status { color: var(--green); font-weight: 650; }
+.professional-results { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.professional-results .professional-panel > button { margin-top: .75rem; }
+.professional-search { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); align-items: end; }
+.professional-search .field { margin: 0; }
+.professional-curriculum { white-space: pre-wrap; overflow-wrap: anywhere; }

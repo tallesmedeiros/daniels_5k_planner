@@ -24,7 +24,8 @@ const ok=response=>{assert.ok([200,201].includes(response.status),JSON.stringify
 test('foto e avatar no cadastro, alteração própria e visibilidade apenas entre contas vinculadas',async t=>{
   const db=await database();t.after(db.close);await migrate(db.pool);
   const app=await createApp({pool:db.pool,config:loadConfig({NODE_ENV:'test',APP_ORIGIN:ORIGIN})});
-  const register=async(name,role,appearance)=>{const actor={client:request.agent(app)};const body=ok(await send(actor,'post','/api/auth/register',{name,email:`${name}@example.test`,password:PASSWORD,role,appearance}));actor.user=body.user;actor.csrf=body.csrfToken;return actor;};
+  const register=async(name,role,appearance)=>{const actor={client:request.agent(app)};const body=ok(await send(actor,'post','/api/auth/register',{name,email:`${name}@example.test`,password:PASSWORD,role,appearance}));if(role==='coach')await db.pool.query('UPDATE users SET professional_required=FALSE WHERE id=$1',[body.user.id]);
+    actor.user=body.user;actor.csrf=body.csrfToken;return actor;};
   const coach=await register('coach-photo','coach',{kind:'photo',dataUrl:PNG});
   const athlete=await register('athlete-avatar','athlete',{kind:'avatar',avatar:'cyclist',color:'amber'});
   const stranger=await register('stranger-avatar','athlete');

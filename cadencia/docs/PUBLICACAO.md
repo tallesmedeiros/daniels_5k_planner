@@ -191,10 +191,12 @@ Abra o serviço web e consulte **Environment**. A instalação deve conter:
 | `PORT` | `10000`, já definida no YAML. |
 | `DATABASE_URL` | Ligação ao PostgreSQL criada pelo Blueprint. Não a copie para código ou interface. |
 | `DATABASE_SSL` | `disable` para a conexão privada usada por esta configuração. Para PostgreSQL externo com TLS, use `require`. |
-| `ADMIN_EMAIL` | Seu login inicial. |
+| `ADMIN_EMAIL` | Login da conta inicial e responsável pela revisão profissional. |
 | `ADMIN_NAME` | Seu nome no sistema. |
 | `ADMIN_PASSWORD` | Senha inicial; remover após confirmar a criação e o acesso à conta. |
 | `APP_ORIGIN` | Opcional no primeiro deploy do Render; a aplicação usa `RENDER_EXTERNAL_URL`. Ao usar domínio próprio, informe a origem HTTPS exata. |
+| `CREF_VERIFICATION_API_URL` | Opcional. Endpoint HTTPS autorizado para consulta automatizada do CREF. |
+| `CREF_VERIFICATION_API_TOKEN` | Opcional. Segredo do endpoint de consulta, fornecido ao servidor. |
 
 O Render disponibiliza `RENDER_EXTERNAL_URL` com o endereço real do serviço. Não adivinhe esse endereço a partir do nome, pois o provedor pode acrescentar caracteres. [Variáveis padrão do Render](https://render.com/docs/environment-variables).
 
@@ -230,7 +232,15 @@ O modo de produção exige HTTPS. O cookie de sessão não será usado em HTTP; 
 16. O atleta informa o estado da execução e, opcionalmente, PSE, desconforto, dificuldade, cumprimento do objetivo e observações. O treinador pode ajustar estado e vínculos, mas não alterar o retorno do atleta.
 17. Atleta e treinador consultam a comparação e acrescentam comentários. Recarregam o painel para consultar novas respostas; esse recurso não envia notificações automaticamente.
 
-Contas de treinador também podem ser criadas pelo cadastro da interface. Cada treinador começa com seu próprio grupo vazio. Escolher esse papel não concede acesso a outros treinadores ou atletas.
+### Verificação profissional
+
+Um novo treinador cria a conta e preenche **Cadastro profissional** com número de CREF, UF, currículo, modalidades e cidade de atendimento. Envia a cópia do diploma e pode incluir até seis comprovações adicionais de certificação. Os arquivos aceitos são PDF, PNG e JPEG de até 4 MB. O treinador acompanha a situação pela ficha enquanto a revisão estiver pendente. Contas existentes mantêm seus vínculos. A participação no diretório exige verificação e a escolha de aparecer na pesquisa.
+
+A conta inicial configurada em `ADMIN_EMAIL` usa **Revisão profissional** para consultar o registro oficial, conferir o diploma e identificar quais certificações verificou. Se precisar de ajuste, registra uma observação para o treinador. O currículo, o CREF, a data da verificação e os nomes das certificações conferidas são exibidos no diretório. O treinador e a conta de revisão acessam os arquivos por rotas autenticadas da aplicação. [Consulta oficial de profissionais](https://cref19.org.br/cidadao/)
+
+O formulário funciona com conferência pelo portal oficial sem credenciais adicionais. Para automatizar a consulta, configure um endpoint de fonte oficial autorizado para a instalação. O serviço recebe por `POST` o JSON `{name, region, registration}` e retorna `{name, region, registration, status}`. Use `regular` para confirmar registro compatível, `irregular` para uma situação não regular ou `not_found` quando o registro estiver ausente. O Cadência compara o nome, a UF e o número cadastrados. Se a consulta estiver indisponível ou os dados divergirem, a equipe pode conferir no portal e registrar o resultado. A revisão do diploma continua obrigatória. O endpoint e o token são lidos apenas da configuração do servidor.
+
+O atleta pode buscar um treinador verificado, consultar o currículo e pedir o vínculo. O vínculo é concluído quando o treinador aceita. O convite por código continua disponível para o treinador responsável.
 
 Enquanto estiver sem treinador, o atleta pode organizar seus próprios planos. Depois do vínculo, a prescrição passa ao treinador responsável; o atleta mantém o acesso ao seu perfil e às preferências de disponibilidade. Um código não transfere silenciosamente uma conta que já tem treinador.
 

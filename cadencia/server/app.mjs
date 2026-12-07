@@ -13,6 +13,9 @@ import { installPlanManagement } from './plan-management.mjs';
 import { installFitnessWorkflow } from './fitness-workflow.mjs';
 import { installReadiness } from './readiness.mjs';
 import { installWeekPlanner } from './week-planner.mjs';
+import { gateCoachProfessional, installCoachProfessionals, isCoachReviewer } from './coach-professionals.mjs';
+import { installTrainingZones } from './training-zones.mjs';
+import { installSessionGenerator } from './session-generator.mjs';
 import { publicAppearance, normalizeAppearance } from './profile-appearance.mjs';
 import { createStravaClient } from './strava-client.mjs';
 import { createStravaSync } from './strava-sync.mjs';
@@ -30,7 +33,7 @@ const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).cat
 const uuid = value => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 const validToken = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 
-export async function createApp({ pool, config, stravaFetch, polarFetch, garminFetch }) {
+export async function createApp({ pool, config, stravaFetch, polarFetch, garminFetch, crefFetch }) {
   if (!pool || !config?.origin) throw Error('createApp exige pool e config.origin.');
   const app = express();
   const directory = fileURLToPath(new URL('../public/', import.meta.url));
@@ -73,15 +76,18 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
   app.use('/api', asyncRoute(async(req,_res,next) => {
     const token = cookieValue(req,COOKIE);
     if (token && validToken(token)) {
-      const {rows} = await pool.query('SELECT s.token_hash,s.csrf_token,s.expires_at,u.id,u.name,u.email,u.role,u.coach_id,u.coaching_preference,u.active,u.profile FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at > $2 AND u.active=TRUE', [digest(token),new Date()]);
+      const {rows} = await pool.query('SELECT s.token_hash,s.csrf_token,s.expires_at,u.id,u.name,u.email,u.role,u.coach_id,u.coaching_preference,u.active,u.profile,u.professional_required,p.status AS professional_status FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN coach_professionals p ON p.coach_id=u.id WHERE s.token_hash=$1 AND s.expires_at > $2 AND u.active=TRUE', [digest(token),new Date()]);
       if (rows[0]) {req.user=rows[0];req.session=rows[0];}
     }
     next();
   }));
+  app.use('/api',gateCoachProfessional);
   const authenticated=(req,_res,next) => req.user ? next() : next(failure(401,'Entre na sua conta para continuar.'));
   const coach=(req,_res,next) => req.user?.role==='coach' ? next() : next(failure(403,'Esta ação é permitida somente ao treinador.'));
   const csrf=(req,_res,next) => safeEqual(req.headers['x-csrf-token'],req.session?.csrf_token) && req.session ? next() : next(failure(403,'Sessão de formulário inválida. Atualize a página.'));
-  const identity = (user,csrfToken) => ({user:publicUser(user),csrfToken,smtpConfigured:!!mailer});
+  const identity = (user,csrfToken) => ({user:{...publicUser(user),...(user.role==='coach'?{
+    professionalRequired:user.professional_required===true,professionalStatus:user.professional_status||'draft',canReviewCoaches:isCoachReviewer(config,user),
+  }:{})},csrfToken,smtpConfigured:!!mailer});
   const cookieOptions={httpOnly:true,secure:!!config.production,sameSite:'lax',path:'/'};
   async function startSession(res,user) {
     const token=randomToken(),csrfToken=randomToken();
@@ -122,6 +128,9 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
   }
 
   const v2=installV2(app,{pool,config,library,authenticated,coach,csrf,limit,rateLimit,asyncRoute,startSession,identity});
+  installCoachProfessionals(app,{pool,config,authenticated,csrf,limit,asyncRoute,crefFetch});
+  installTrainingZones(app,{pool,authenticated,csrf,limit,asyncRoute,v2});
+  installSessionGenerator(app,{authenticated,csrf,limit,asyncRoute,v2});
   installPlanManagement(app,{pool,authenticated,planner:v2.planner,csrf,asyncRoute});
   installFitnessWorkflow(app,{pool,authenticated,csrf,limit,asyncRoute,v2});
   installReadiness(app,{pool,authenticated,csrf,limit,asyncRoute,v2});
@@ -142,7 +151,7 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
   app.post('/api/auth/login',limit('login',50),asyncRoute(async(req,res)=>{
     const email=emailAddress(req.body?.email);
     await rateLimit(`login-email:${email}`,15);
-    const {rows}=await pool.query('SELECT * FROM users WHERE email=$1 AND active=TRUE',[email]);
+    const {rows}=await pool.query('SELECT u.*,p.status AS professional_status FROM users u LEFT JOIN coach_professionals p ON p.coach_id=u.id WHERE u.email=$1 AND u.active=TRUE',[email]);
     const user=rows[0];
     const verified=await verifyPassword(req.body?.password,user?.password_hash||dummyHash);
     if (!user || !verified) throw failure(401,'E-mail ou senha incorretos.');
@@ -219,7 +228,7 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
       const {rows}=await client.query('UPDATE invitations SET used_at=$1 WHERE token_hash=$2 AND used_at IS NULL AND expires_at>$1 RETURNING coach_id,email',[new Date(),digest(req.body.token)]);
       if(!rows[0]) throw failure(400,'Convite inválido ou expirado.');
       const invitation=rows[0];
-      const coachUser=await client.query("SELECT id FROM users WHERE id=$1 AND role='coach' AND active=TRUE",[invitation.coach_id]);
+      const coachUser=await client.query("SELECT u.id FROM users u LEFT JOIN coach_professionals p ON p.coach_id=u.id WHERE u.id=$1 AND u.role='coach' AND u.active=TRUE AND (u.professional_required=FALSE OR p.status='verified')",[invitation.coach_id]);
       if(!coachUser.rowCount) throw failure(400,'Convite indisponível. Solicite outro ao treinador.');
       const result=await client.query("INSERT INTO users(id,email,name,password_hash,role,coach_id,profile) VALUES($1,$2,$3,$4,'athlete',$5,$6) RETURNING id,name,email,role,coach_id,coaching_preference,profile",[id,invitation.email,name,encoded,invitation.coach_id,JSON.stringify({appearance})]);
       user=result.rows[0];
@@ -296,12 +305,13 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
   }));
   app.use('/api',(_req,_res,next)=>next(failure(404,'Recurso não encontrado.')));
   app.use(express.static(directory,{dotfiles:'deny',index:'index.html',maxAge:0}));
-  app.use((error,_req,res,_next)=>{
+  app.use((error,req,res,_next)=>{
     let status=Number.isInteger(error.status)&&error.status>=400&&error.status<600?error.status:500;
     if(error.type==='entity.too.large')status=413;
     if(error instanceof SyntaxError && 'body' in error)status=400;
     if(status===500)console.error('Erro interno da aplicação.',error.code || error.name || 'Error');
-    const message=status===500?'Não foi possível concluir a operação. Tente novamente.':status===413?'O plano excede o tamanho permitido.':status===400&&error instanceof SyntaxError?'JSON inválido.':error.message;
+    const limitMessage=req.path.startsWith('/api/coach-professional/documents/')?'O documento excede o limite de 4 MB.':'O plano excede o tamanho permitido.';
+    const message=status===500?'Não foi possível concluir a operação. Tente novamente.':status===413?limitMessage:status===400&&error instanceof SyntaxError?'JSON inválido.':error.message;
     res.status(status).json({error:message,...(error.details?{details:error.details}:{})});
   });
   return app;

@@ -1,0 +1,35 @@
+.plan-library-batch-controls {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.plan-library-batch-controls .field { margin-bottom: 0; }
+.plan-library-session-list { display: grid; gap: .75rem; }
+.plan-library-session {
+  border: 1px solid var(--line, #dce4e0);
+  border-radius: .65rem;
+  padding: .75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(9rem, .8fr) minmax(0, .8fr);
+  gap: .6rem .9rem;
+  align-items: start;
+}
+.plan-library-session .field, .plan-library-levels { margin: 0; }
+.plan-library-session-name { align-items: flex-start; }
+.plan-library-session-name small {
+  display: block;
+  color: var(--muted, #54665e);
+  margin-top: .2rem;
+}
+.plan-library-levels {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.plan-library-levels legend { font-weight: 600; font-size: .85rem; }
+.plan-library-levels label { margin-top: .2rem; }
+@media (max-width: 680px) {
+  .plan-library-session { grid-template-columns: minmax(0, 1fr); }
+}

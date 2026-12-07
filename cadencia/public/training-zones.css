@@ -1,0 +1,30 @@
+.training-zones-content {
+  display: grid;
+  gap: .9rem;
+}
+.training-zone-profile, .zone-reference, .training-zone-row {
+  min-width: 0;
+  padding: .85rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+}
+.training-zone-profile h3, .training-zone-profile p { margin: 0 0 .25rem; }
+.training-zone-targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: .65rem;
+  margin: .75rem 0 0;
+}
+.training-zone-targets div { background: #edf5f1; padding: .55rem; border-radius: .45rem; }
+.training-zone-targets dt { font-weight: 650; }
+.training-zone-targets dd { margin: .2rem 0 0; }
+.training-zone-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: .65rem; align-items: end; }
+.training-zone-row .field { margin: 0; }
+.training-zone-row + .training-zone-row { margin-top: .65rem; }
+.zone-block-note { color: var(--green); margin: 0 0 .5rem; }
+.zone-block-control { margin-bottom: .65rem; }
+@media (max-width: 600px) {
+  .training-zone-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .training-zone-row .field:first-of-type { grid-column: span 2; }
+  .training-zone-row button { grid-column: span 2; justify-self: start; }
+}

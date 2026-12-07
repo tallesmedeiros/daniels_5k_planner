@@ -40,7 +40,8 @@ test('Análise automática, associação explícita e resumo ('+(realPostgres?'P
  const config=loadConfig({NODE_ENV:'test',APP_ORIGIN:ORIGIN,ADMIN_EMAIL:'owner-v5@example.test',ADMIN_NAME:'Treinador v5',ADMIN_PASSWORD:PASSWORD});await bootstrapAdmin(pool,config);
  const app=await createApp({pool,config}),owner={client:request.agent(app)};
  const login=ok(await send(owner,'post','/api/auth/login',{email:config.adminEmail,password:PASSWORD}));owner.user=login.user;owner.csrf=login.csrfToken;
- async function register(name,role='athlete') {const actor={client:request.agent(app)},r=ok(await send(actor,'post','/api/auth/register',{name,email:name+'@example.test',password:PASSWORD,role,coachingPreference:'solo'}));actor.user=r.user;actor.csrf=r.csrfToken;return actor;}
+ async function register(name,role='athlete') {const actor={client:request.agent(app)},r=ok(await send(actor,'post','/api/auth/register',{name,email:name+'@example.test',password:PASSWORD,role,coachingPreference:'solo'}));if(role==='coach')await pool.query('UPDATE users SET professional_required=FALSE WHERE id=$1',[r.user.id]);
+    actor.user=r.user;actor.csrf=r.csrfToken;return actor;}
  async function connect(actor){const code=ok(await send(owner,'post','/api/connections/codes',{name:actor.user.name,email:actor.user.email}));const r=ok(await send(actor,'post','/api/connections/redeem',{code:code.code}));actor.user=r.user;actor.csrf=r.csrfToken;}
  const athlete=await register('atleta-v5'),stranger=await register('externo-v5'),otherCoach=await register('outro-v5','coach');await connect(athlete);
  const path='/api/athletes/'+athlete.user.id+'/activities';

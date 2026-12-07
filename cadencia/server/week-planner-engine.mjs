@@ -1,6 +1,7 @@
 import {estimatePlannedTss,buildTrainingSeries} from '../public/training-load.mjs';
 import {assessmentStatus,estimateSessionLoad,rawBlocks} from '../public/fitness.mjs';
 import {validateSession} from '../public/validation.mjs';
+import {FRIEL_POWER_RANGES} from '../public/session-methods.mjs';
 
 /** Explicit product heuristics, not clinical thresholds or a validated injury model. */
 export const WEEK_PLANNER_POLICY=Object.freeze({
@@ -21,7 +22,6 @@ const STARTER={
   advanced:{run:{count:4,minutes:30},bike:{count:3,minutes:45}},
 };
 const METHODS={run:'Jack Daniels',bike:'Joe Friel'};
-const FRIEL_POWER={E:[56,75],M:[76,90],T:[91,105],I:[106,120]};
 const BUILD_PHASES=['EarlyQ','Threshold','Interval','Repetition','RS'];
 const finite=value=>typeof value==='number'&&Number.isFinite(value);
 const round=(value,digits=2)=>Math.round(value*10**digits)/10**digits;
@@ -49,7 +49,7 @@ function plannedBlocks(sport,minutes,{quality=false,zone='T',quantified=false,fr
   const target=selected=>{
     if(!quantified)return {prescription:'rpe',intensity:{rpe:selected==='E'?3:moderate??5}};
     if(friel&&sport==='bike'){
-      const [percentMin,percentMax]=FRIEL_POWER[selected];
+      const [percentMin,percentMax]=FRIEL_POWER_RANGES[selected];
       return {prescription:'powerPct',intensity:{basis:'FTP',percentMin,percentMax}};
     }
     return {prescription:'zone',intensity:{zone:selected}};

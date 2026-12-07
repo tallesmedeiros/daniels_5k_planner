@@ -1,4 +1,6 @@
 /** Pure validation shared by Cadencia forms and their automated checks. */
+import { normalizeBlockZoneSnapshot } from './training-zones.mjs';
+
 export const PHASES = Object.freeze(['Base', 'EarlyQ', 'Threshold', 'Interval', 'Repetition', 'RS', 'Taper']);
 
 export const MAX_SESSIONS_PER_WEEK = 28;
@@ -321,6 +323,10 @@ export function validateBlockSession(session) {
     const dummy={name:'Bloco',sport:session.sport,classification:session.classification,prescription:b.prescription,intensity:b.intensity,reps:1,lastRecovery:false};
     for(const stage of STAGES)dummy[stage]={value:1,unit:'min'};
     for(const err of validateSession(dummy))if(err.field==='prescription'||err.field.startsWith('intensity'))add(`${f}.${err.field}`,err.message);
+    if (b.zoneSnapshot !== undefined) {
+      try { normalizeBlockZoneSnapshot(b, session.sport); }
+      catch (error) { add(`${f}.zoneSnapshot`, error.message); }
+    }
   }
   if(!hasMain)add('blocks','Inclua pelo menos um bloco de parte principal.');
   return errors;

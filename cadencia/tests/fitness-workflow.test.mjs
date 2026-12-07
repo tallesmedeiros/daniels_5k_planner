@@ -21,7 +21,8 @@ test(`fitness workflow permissions, provenance and calendar lifecycle (${real?'P
   const db=await database();t.after(db.close);await migrate(db.pool);if(real)await migrate(db.pool);
   const config=loadConfig({NODE_ENV:'test',APP_ORIGIN:ORIGIN}),app=await createApp({pool:db.pool,config}),today=fitnessToday();
   async function register(name,role='athlete'){
-    const actor={client:request.agent(app)};const body=ok(await send(actor,'post','/api/auth/register',{name,email:`${name}@example.test`,password:PASSWORD,role}),201);actor.user=body.user;actor.csrf=body.csrfToken;return actor;
+    const actor={client:request.agent(app)};const body=ok(await send(actor,'post','/api/auth/register',{name,email:`${name}@example.test`,password:PASSWORD,role}),201);if(role==='coach')await db.pool.query('UPDATE users SET professional_required=FALSE WHERE id=$1',[body.user.id]);
+    actor.user=body.user;actor.csrf=body.csrfToken;return actor;
   }
   const coach=await register('fitness-coach','coach'),athlete=await register('fitness-athlete'),stranger=await register('fitness-stranger'),solo=await register('fitness-solo');
   const code=ok(await send(coach,'post','/api/connections/codes',{name:athlete.user.name,email:athlete.user.email}),201);

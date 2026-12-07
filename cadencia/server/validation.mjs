@@ -1,4 +1,5 @@
 import { isRestorablePlan, validatePlan, validateSession, countEnduranceSessions, MAX_SESSIONS_PER_WEEK } from '../public/validation.mjs';
+import { normalizeBlockZoneSnapshot } from '../public/training-zones.mjs';
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const safeId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
@@ -97,7 +98,15 @@ export function normalizeDocument(input, athleteName, { publish = false, templat
         if (custom.notes !== undefined && (typeof custom.notes !== 'string' || custom.notes.length > 1200)) add(`${path}.custom.notes`, 'Use até 1.200 caracteres nas orientações.');
         if (custom.sport !== session.sport || custom.classification !== session.classification) add(path, 'A modalidade e a classificação precisam coincidir com a sessão.');
         if(Array.isArray(custom.blocks)) {
-          result.custom={name:custom.name.trim(),sport:custom.sport,classification:custom.classification,notes:custom.notes?.trim()||'',blocks:custom.blocks.map(b=>({stage:b.stage,kind:b.kind,work:{value:b.work?.value,unit:b.work?.unit},prescription:b.prescription,intensity:Object.fromEntries((intensityKeys[b.prescription]||[]).map(k=>[k,b.intensity?.[k]])),...(b.kind==='interval'?{reps:b.reps,lastRecovery:b.lastRecovery,recovery:{value:b.recovery?.value,unit:b.recovery?.unit}}:{})}))};
+          result.custom={name:custom.name.trim(),sport:custom.sport,classification:custom.classification,notes:custom.notes?.trim()||'',blocks:custom.blocks.map(b=>{
+            const zoneSnapshot = normalizeBlockZoneSnapshot(b, custom.sport);
+            return {
+              stage:b.stage,kind:b.kind,work:{value:b.work?.value,unit:b.work?.unit},prescription:b.prescription,
+              intensity:Object.fromEntries((intensityKeys[b.prescription]||[]).map(k=>[k,b.intensity?.[k]])),
+              ...(b.kind==='interval'?{reps:b.reps,lastRecovery:b.lastRecovery,recovery:{value:b.recovery?.value,unit:b.recovery?.unit}}:{}),
+              ...(zoneSnapshot ? { zoneSnapshot } : {}),
+            };
+          })};
           if(custom.allocationOnly===true)result.custom.allocationOnly=true;
           return result;
         }

@@ -28,6 +28,8 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Preencha ADMIN_EMAIL no arquivo .env}
       ADMIN_NAME: ${ADMIN_NAME:-Treinador}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Preencha ADMIN_PASSWORD no arquivo .env}
+      CREF_VERIFICATION_API_URL: ${CREF_VERIFICATION_API_URL:-}
+      CREF_VERIFICATION_API_TOKEN: ${CREF_VERIFICATION_API_TOKEN:-}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

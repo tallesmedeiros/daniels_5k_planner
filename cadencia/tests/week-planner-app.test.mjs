@@ -33,6 +33,8 @@ function fixture({role='coach',canEdit=true,dirty=false,totalWeeks=4,initialPhas
     createPlanManagementUI:()=>({}),createFitnessWorkflowUI:()=>({}),renderFitnessCalendarTests:()=>'',
     createProfileUI:()=>({}),createLoadUI:()=>({}),createExecutionUI:()=>({}),
     createAdherenceUI:()=>({}),createStravaUI:()=>({}),createDeviceIntegrationsUI:()=>({}),
+    createCoachProfessionalUI:()=>({reset(){}}),createPlanLibraryUI:()=>({}),createTrainingZonesUI:()=>({reset(){}}),
+    createSessionGeneratorUI:()=>({reset(){}}),renderZonePicker:()=>'',keepBlockZoneSnapshot:()=>null,
     createRealizedCalendarUI:()=>({renderDay:()=>'',renderStatus:()=>'',loadWindow(){},reset(){},invalidate(){},bind(){}}),createReadinessUI:()=>({reset(){}}),
     messages,requests,calls,
   });
