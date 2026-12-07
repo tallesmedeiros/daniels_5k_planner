@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
 import pg from 'pg';
 import {createMemoryPool} from './memory-database.mjs';
 import {migrate} from '../server/database.mjs';
@@ -8,10 +9,16 @@ import {createStravaSync} from '../server/strava-sync.mjs';
 import {encryptToken,decryptToken} from '../server/strava-client.mjs';
 const real=process.env.CADENCIA_TEST_POSTGRES==='1',key='a'.repeat(64);
 const settings={enabled:true,usageApproved:true,clientId:'1',clientSecret:'secret',tokenKey:key,webhookToken:'w'.repeat(43),verifyToken:'v'.repeat(43),subscriptionId:'1'};
-async function setup(t,{expired=false}={}){
+const progressMigration='010_strava_history_progress.sql';
+async function setup(t,{expired=false,legacy=false}={}){
  let pool,close;
  if(real){const schema='strava_sync_'+randomUUID().replaceAll('-',''),control=new pg.Pool({connectionString:process.env.TEST_DATABASE_URL,max:1});await control.query('CREATE SCHEMA "'+schema+'"');pool=new pg.Pool({connectionString:process.env.TEST_DATABASE_URL,options:'-c search_path='+schema,max:8});close=async()=>{await pool.end();try{await control.query('DROP SCHEMA "'+schema+'" CASCADE');}finally{await control.end();}};}else{pool=createMemoryPool();close=()=>pool.end();}
- t.after(close);await migrate(pool);let clock=new Date();const athlete=randomUUID();
+ t.after(close);
+ const legacyPool={
+  connect:()=>pool.connect(),
+  query:(sql,params)=>legacy&&sql==='SELECT name FROM schema_migrations WHERE name = $1'&&params?.[0]===progressMigration?{rowCount:1}:pool.query(sql,params)
+ };
+ await migrate(legacy?legacyPool:pool);let clock=new Date();const athlete=randomUUID();
  await pool.query("INSERT INTO users(id,name,email,password_hash,role,coaching_preference) VALUES($1,'Atleta','sync@example.test','unused','athlete','solo')",[athlete]);
  await pool.query("INSERT INTO strava_connections(athlete_id,strava_athlete_id,access_token,refresh_token,expires_at,scope,connected_at,status,generation) VALUES($1,'77',$2,$3,$4,'activity:read activity:read_all',$5,'connected',1)",[athlete,encryptToken('access',key),encryptToken('refresh',key),new Date(clock.valueOf()+(expired?-1000:3600000)),new Date(clock.valueOf()-10000)]);
  const calls=[],analyses=[];
@@ -22,10 +29,74 @@ async function setup(t,{expired=false}={}){
  return {pool,sync,client,calls,analyses,athlete,config,detail,event,advance:ms=>{clock=new Date(clock.valueOf()+ms);},now:()=>clock};
 }
 test('fila de histórico é durável e pagina com janela fixa, sem duplicar importações',async t=>{
- const f=await setup(t);const first=await f.sync.enqueueHistory(f.athlete,3),again=await f.sync.enqueueHistory(f.athlete,1);assert.equal(first.id,again.id);
+ const f=await setup(t);const first=await f.sync.enqueueHistory(f.athlete,3),again=await f.sync.enqueueHistory(f.athlete,3);assert.equal(first.id,again.id);
+ await assert.rejects(f.sync.enqueueHistory(f.athlete,1),{status:409});
  assert.equal(await f.sync.runOnce(),true);const page=f.calls.find(c=>c[0]==='/athlete/activities');assert.equal(page[1].after,first.payload.after);assert.equal(page[1].before,first.payload.before);
+ assert.equal((await f.sync.enqueueHistory(f.athlete,3)).id,first.id);
  await f.sync.runOnce();let rows=(await f.pool.query('SELECT * FROM activities')).rows;assert.equal(rows.length,1);assert.equal(rows[0].source_provider,'strava');assert.equal(rows[0].external_id,'123');assert.equal(f.analyses.length,1);
- await f.sync.enqueueEvent(f.event());await f.sync.runOnce();rows=(await f.pool.query('SELECT * FROM activities')).rows;assert.equal(rows.length,1);assert.equal(rows[0].version,2);
+ await f.sync.enqueueEvent(f.event());await f.sync.runOnce();rows=(await f.pool.query('SELECT * FROM activities')).rows;assert.equal(rows.length,1);assert.equal(rows[0].version,1);
+ const second=await f.sync.enqueueHistory(f.athlete,6);assert.notEqual(second.id,first.id);
+ await f.sync.runOnce();await f.sync.runOnce();
+ const jobs=(await f.pool.query('SELECT outcome FROM strava_jobs WHERE history_job_id=$1',[second.id])).rows;
+ assert.deepEqual(jobs,[{outcome:'existing'}]);
+ assert.equal(f.calls.filter(call=>call[0]==='/activities/123').length,2);
+ assert.equal(f.analyses.length,1);
+});
+test('migração vincula filas legadas e retoma o cursor com as atividades das páginas anteriores',async t=>{
+ const f=await setup(t,{legacy:true}),id=randomUUID(),previousChild=randomUUID(),foreignChild=randomUUID();
+ const before=Math.floor(f.now().valueOf()/1000),payload={months:3,after:before-8000000,before,page:2};
+ await f.pool.query("INSERT INTO strava_jobs(id,athlete_id,kind,dedupe_key,payload,status,generation,processed,run_after) VALUES($1,$2,'history',$1,$3,'pending',1,1,$4)",[id,f.athlete,JSON.stringify(payload),f.now()]);
+ const addChild=(child,externalId,generation)=>f.pool.query("INSERT INTO strava_jobs(id,athlete_id,kind,dedupe_key,payload,status,generation) VALUES($1,$2,'activity',$3,$4,'completed',$5)",[child,f.athlete,`history-activity:${id}:${externalId}`,JSON.stringify({stravaActivityId:externalId,aspect:'create',eventTime:0}),generation]);
+ await addChild(previousChild,'122',1);await addChild(foreignChild,'124',2);
+ await f.pool.query(await readFile(new URL(`../migrations/${progressMigration}`,import.meta.url),'utf8'));
+ const migrated=(await f.pool.query("SELECT id,history_job_id,outcome FROM strava_jobs WHERE kind='activity'")).rows;
+ assert.equal(migrated.find(job=>job.id===previousChild).history_job_id,id);
+ assert.equal(migrated.find(job=>job.id===previousChild).outcome,null);
+ assert.equal(migrated.find(job=>job.id===foreignChild).history_job_id,null);
+ await f.sync.runOnce();
+ const resumed=(await f.pool.query('SELECT * FROM strava_jobs WHERE id=$1',[id])).rows[0];
+ assert.equal(resumed.status,'completed');assert.equal(resumed.processed,2);
+ assert.equal(f.calls[0][1].page,2);assert.equal(f.calls[0][1].after,payload.after);assert.equal(f.calls[0][1].before,payload.before);
+ await assert.rejects(f.sync.enqueueHistory(f.athlete,1),{status:409});
+ await f.sync.runOnce();assert.equal((await f.pool.query('SELECT COUNT(*) AS count FROM activities')).rows[0].count.toString(),'1');
+});
+test('webhook update posterior conserva a carga histórica quando as medições são iguais',async t=>{
+ const f=await setup(t);await f.sync.enqueueEvent(f.event());await f.sync.runOnce();
+ const initial=(await f.pool.query('SELECT * FROM activities')).rows[0],stored={...initial.load,points:37.5};
+ await f.pool.query('UPDATE activities SET load=$1 WHERE id=$2',[JSON.stringify(stored),initial.id]);
+ f.advance(1000);const job=await f.sync.enqueueEvent(f.event(123,'update'));await f.sync.runOnce();
+ const updated=(await f.pool.query('SELECT * FROM activities')).rows[0];
+ assert.equal(updated.version,2);assert.deepEqual(updated.load,stored);assert.deepEqual(updated.thresholds,initial.thresholds);
+ assert.equal((await f.pool.query('SELECT outcome FROM strava_jobs WHERE id=$1',[job.id])).rows[0].outcome,'updated');
+});
+test('histórico registra resultados distintos e repete somente a falha na janela original',async t=>{
+ const f=await setup(t),original=f.client.request;
+ let failed=true;
+ await f.pool.query('INSERT INTO import_preferences(athlete_id,document,version) VALUES($1,$2,2)',[f.athlete,JSON.stringify({sources:{bike:'none'},devices:{}})]);
+ await f.sync.enqueueEvent(f.event(125,'delete'));await f.sync.runOnce();
+ f.client.request=async(...args)=>{
+  const path=args[1];
+  if(path==='/athlete/activities')return [123,124,125,126,127].map(id=>({id}));
+  if(path==='/activities/124')return {...f.detail('124'),sport_type:'Ride'};
+  if(path==='/activities/126')throw Object.assign(Error('Unavailable'),{status:404});
+  if(path==='/activities/127'&&failed)throw Object.assign(Error('Temporary failure'),{status:502});
+  return original(...args);
+ };
+ const history=await f.sync.enqueueHistory(f.athlete,3);await f.sync.runOnce();
+ for(let i=0;i<9;i++){await f.sync.runOnce();f.advance(3600001);}
+ const getJobs=async()=>(await f.pool.query('SELECT id,status,outcome,payload FROM strava_jobs WHERE history_job_id=$1',[history.id])).rows;
+ const results=await getJobs(),byId=Object.fromEntries(results.map(row=>[row.payload.stravaActivityId,row]));
+ assert.deepEqual(Object.fromEntries(Object.entries(byId).map(([id,row])=>[id,row.outcome])),{'123':'imported','124':'filtered','125':'removed','126':'unavailable','127':null});
+ assert.equal(byId['127'].status,'failed');
+ await assert.rejects(f.sync.retryHistory(f.athlete,randomUUID()),{status:404});
+ const retried=await f.sync.retryHistory(f.athlete,history.id);
+ assert.equal(retried.payload.after,history.payload.after);assert.equal(retried.payload.before,history.payload.before);
+ assert.equal(retried.payload.page,2);
+ assert.equal((await getJobs()).filter(row=>row.status==='pending').length,1);
+ failed=false;await f.sync.runOnce();
+ assert.equal((await getJobs()).find(row=>row.id===byId['127'].id).outcome,'imported');
+ assert.equal((await getJobs()).length,5);
+ await assert.rejects(f.sync.retryHistory(f.athlete,history.id),{status:409});
 });
 test('webhooks duplicados não duplicam atividade e atividade antiga salva agora é aceita',async t=>{
  const f=await setup(t);const a=await f.sync.enqueueEvent(f.event()),b=await f.sync.enqueueEvent(f.event());assert.equal(a.id,b.id);

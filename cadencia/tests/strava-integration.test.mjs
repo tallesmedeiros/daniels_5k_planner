@@ -43,8 +43,14 @@ test(`fluxo completo Strava: autorização, histórico, webhook, privacidade e d
   const callback=await athlete.http.get('/api/integrations/strava/callback').query({state:authorization.searchParams.get('state'),code:'fake-code',scope:'activity:read,activity:read_all'});
   assert.equal(callback.status,303);assert.equal(callback.headers.location,'/?strava=connected');
   let status=ok(await athlete.http.get('/api/integrations/strava'));assert.equal(status.connected,true);assert.equal(status.automaticSync,true);assert.equal(status.jobs[0].months,1);
+  assert.ok(Date.parse(status.jobs[0].startAt)<Date.parse(status.jobs[0].endAt));assert.equal(status.jobs[0].progress.discovered,0);
+  const retryPath=`/api/integrations/strava/history/${status.jobs[0].id}/retry`;
+  assert.equal((await send(coach,'post',retryPath)).status,403);
+  assert.equal((await send(athlete,'post',retryPath)).status,409);
   const stored=(await db.pool.query('SELECT access_token,refresh_token FROM strava_connections WHERE athlete_id=$1',[athlete.user.id])).rows[0];assert.notEqual(stored.access_token,'fake-access-token');assert.notEqual(stored.refresh_token,'fake-refresh-token');
   for(let i=0;i<4;i++)await app.locals.stravaSync.runOnce();
+  status=ok(await athlete.http.get('/api/integrations/strava'));
+  assert.equal(status.jobs[0].progress.discovered,1);assert.equal(status.jobs[0].progress.imported,1);assert.equal(status.syncProgress.material,1);
   let activities=ok(await athlete.http.get(activityPath)).activities;assert.equal(activities.length,1);assert.equal(activities[0].sourceProvider,'strava');assert.equal(activities[0].performedOn,day);assert.equal(activities[0].input.distanceMeters,6000);
   assert.equal(ok(await coach.http.get(activityPath)).activities.length,0);
   assert.equal((await send(coach,'put',activityPath+'/'+activities[0].id,{version:activities[0].version,name:'Changed',performedOn:day,input:{sport:'run',durationSeconds:100}})).status,404);
@@ -61,4 +67,6 @@ test(`fluxo completo Strava: autorização, histórico, webhook, privacidade e d
   assert.ok(calls.includes('/oauth/revoke'));
   status=ok(await athlete.http.get('/api/integrations/strava'));assert.equal(status.connected,false);
   assert.equal((await db.pool.query("SELECT id FROM activities WHERE source_provider='strava'")).rows.length,0);
+  const cleared=(await db.pool.query("SELECT id,payload,dedupe_key,history_job_id FROM strava_jobs WHERE kind='activity'")).rows;
+  assert.ok(cleared.every(job=>job.dedupe_key===`cancelled:${job.id}`&&job.history_job_id===null&&Object.keys(job.payload).length===0));
 });

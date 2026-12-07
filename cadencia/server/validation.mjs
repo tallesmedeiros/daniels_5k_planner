@@ -98,6 +98,7 @@ export function normalizeDocument(input, athleteName, { publish = false, templat
         if (custom.sport !== session.sport || custom.classification !== session.classification) add(path, 'A modalidade e a classificação precisam coincidir com a sessão.');
         if(Array.isArray(custom.blocks)) {
           result.custom={name:custom.name.trim(),sport:custom.sport,classification:custom.classification,notes:custom.notes?.trim()||'',blocks:custom.blocks.map(b=>({stage:b.stage,kind:b.kind,work:{value:b.work?.value,unit:b.work?.unit},prescription:b.prescription,intensity:Object.fromEntries((intensityKeys[b.prescription]||[]).map(k=>[k,b.intensity?.[k]])),...(b.kind==='interval'?{reps:b.reps,lastRecovery:b.lastRecovery,recovery:{value:b.recovery?.value,unit:b.recovery?.unit}}:{})}))};
+          if(custom.allocationOnly===true)result.custom.allocationOnly=true;
           return result;
         }
         const normalized = {

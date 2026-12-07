@@ -1,4 +1,4 @@
-import {MAX_SESSIONS_PER_WEEK, validateSession} from './validation.mjs';
+import {isStrengthAllocation, MAX_SESSIONS_PER_WEEK, validateSession} from './validation.mjs';
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const safeId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
@@ -55,6 +55,7 @@ function movementGroup(document, sourceWeek, selected) {
   const entries = Object.entries(document.schedule).flatMap(([week, sessions]) => sessions
     .filter(session => session.combination?.id === combination.id)
     .map(session => ({week:Number(week), session})));
+  if (entries.some(({session}) => isStrengthAllocation(session))) throw Error('Uma reserva de musculação não pode fazer parte de um combinado.');
   if (entries.length < 2 || entries.length > 10 || entries.some(({week, session}) => week !== sourceWeek || session.day !== selected.day)) {
     throw Error('Todas as etapas do combinado devem estar no mesmo dia e semana.');
   }
@@ -101,6 +102,9 @@ function prescriptionSnapshot(session) {
   if (!object(session) || !['run','bike','strength','other'].includes(session.sport) || !['Q1','Q2','E','L'].includes(session.classification)) {
     throw Error('Selecione uma sessão válida para copiar.');
   }
+  if (isStrengthAllocation(session) && (session.templateId !== undefined || session.combination !== undefined)) {
+    throw Error('Uma reserva de musculação não pode usar um modelo nem fazer parte de um combinado.');
+  }
   const snapshot = {sport:session.sport, classification:session.classification};
   if (session.time !== undefined) {
     if (typeof session.time !== 'string' || (session.time !== '' && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(session.time))) throw Error('O horário da sessão é inválido.');
@@ -117,6 +121,7 @@ function prescriptionSnapshot(session) {
     }
     snapshot.custom = {name:custom.name, sport:custom.sport, classification:custom.classification, notes:custom.notes || ''};
     if (Array.isArray(custom.blocks)) {
+      if (isStrengthAllocation(session)) snapshot.custom.allocationOnly = true;
       snapshot.custom.blocks = custom.blocks.map(block => ({
         stage:block.stage, kind:block.kind, work:partSnapshot(block.work),
         prescription:block.prescription, intensity:intensitySnapshot(block.prescription, block.intensity),

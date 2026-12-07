@@ -8,7 +8,15 @@ const months=value=>Number.isInteger(value)&&[1,2,3,6].includes(value);
 const scopeSet=value=>new Set(typeof value==='string'?value.split(/[ ,]+/).filter(Boolean):[]);
 // read_all includes read, including webhook access; Strava may normalize grants.
 const scopesGranted=value=>scopeSet(value).has('activity:read_all');
-const safeJob=row=>({id:row.id,kind:row.kind,status:row.status,processed:row.processed,months:row.kind==='history'?row.payload?.months:null,lastError:row.last_error||null});
+const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
+const batchCounts=()=>({pending:0,running:0,failed:0,cancelled:0,imported:0,updated:0,existing:0,filtered:0,removed:0,unavailable:0,unclassified:0});
+const dateFromEpoch=value=>Number.isSafeInteger(value)?new Date(value*1000).toISOString():null;
+function safeJob(row,batch=null){
+  const base={id:row.id,kind:row.kind,status:row.status,processed:row.processed,months:row.kind==='history'?row.payload?.months:null,lastError:row.last_error||null};
+  if(row.kind!=='history'||!(batch||row.payload?.progressVersion===1))return base;
+  const progress=batch||batchCounts();
+  return {...base,startAt:dateFromEpoch(row.payload.after),endAt:dateFromEpoch(row.payload.before),progress:{...progress,discovered:Object.values(progress).reduce((sum,value)=>sum+value,0)}};
+}
 function subscriptionConfigured(config){try{return !!stravaId(config?.strava?.subscriptionId);}catch{return false;}}
 const ready=config=>isStravaEnabled(config)&&subscriptionConfigured(config);
 const athlete=(req,_res,next)=>req.user?.role==='athlete'?next():next(fail(403,'Somente o atleta pode conectar sua própria conta Strava.'));
@@ -26,8 +34,21 @@ export function installStrava(app,{pool,config,authenticated,csrf,limit,asyncRou
     const recent=(await pool.query('SELECT id,kind,status,processed,payload,last_error FROM strava_jobs WHERE athlete_id=$1 AND kind <> $2 ORDER BY created_at DESC LIMIT 7',[req.user.id,'revoke'])).rows;
     const history=(await pool.query("SELECT id,kind,status,processed,payload,last_error FROM strava_jobs WHERE athlete_id=$1 AND kind='history' ORDER BY created_at DESC LIMIT 3",[req.user.id])).rows;
     const jobs=[...new Map([...history,...recent].map(job=>[job.id,job])).values()];
-    const counts=(await pool.query("SELECT status,COUNT(*) AS count FROM strava_jobs WHERE athlete_id=$1 AND kind='activity' GROUP BY status",[req.user.id])).rows;
-    const syncProgress={pending:0,running:0,failed:0,completed:0};for(const row of counts)if(Object.hasOwn(syncProgress,row.status))syncProgress[row.status]=Number(row.count);
+    const counts=(await pool.query("SELECT status,outcome,COUNT(*) AS count FROM strava_jobs WHERE athlete_id=$1 AND kind='activity' GROUP BY status,outcome",[req.user.id])).rows;
+    const syncProgress={pending:0,running:0,failed:0,completed:0,material:0};
+    for(const row of counts){
+      if(Object.hasOwn(syncProgress,row.status))syncProgress[row.status]+=Number(row.count);
+      if(row.status==='completed'&&['imported','updated','removed','unavailable'].includes(row.outcome))syncProgress.material+=Number(row.count);
+    }
+    const batches=new Map();
+    if(history.length){
+      const rows=(await pool.query('SELECT history_job_id,status,outcome,COUNT(*) AS count FROM strava_jobs WHERE athlete_id=$1 AND history_job_id=ANY($2::text[]) GROUP BY history_job_id,status,outcome',[req.user.id,history.map(job=>job.id)])).rows;
+      for(const row of rows){
+        const counters=batches.get(row.history_job_id)||batchCounts(),key=row.status==='completed'?(row.outcome||'unclassified'):row.status;
+        if(Object.hasOwn(counters,key))counters[key]+=Number(row.count);
+        batches.set(row.history_job_id,counters);
+      }
+    }
     const remoteRevocationPending=await revokePending(req.user.id);
     let notice='Você pode conectar sua conta para importar as atividades autorizadas. Os dados do Strava ficam disponíveis somente para você.';
     if(!isStravaConfigured(config))notice='O responsável pela instalação precisa configurar a integração com o Strava.';
@@ -35,7 +56,7 @@ export function installStrava(app,{pool,config,authenticated,csrf,limit,asyncRou
     else if(!subscriptionConfigured(config))notice='As notificações automáticas ainda precisam ser configuradas pelo responsável da instalação.';
     else if(remoteRevocationPending)notice='Os dados locais foram removidos. Aguarde a confirmação da revogação anterior antes de reconectar.';
     else if(connection?.status==='reauthorize')notice='Autorize novamente a conexão para retomar a sincronização.';
-    res.json({configured:isStravaConfigured(config),enabled:!!c.enabled,usageApproved:!!c.usageApproved,ready:ready(config),connected:connection?.status==='connected',status:connection?.status||'disconnected',automaticSync:ready(config)&&connection?.status==='connected',historyOptions:[1,2,3,6],lastSyncAt:connection?.last_sync_at||null,lastError:connection?.last_error||null,jobs:jobs.map(safeJob),syncProgress,remoteRevocationPending,notice});
+    res.json({configured:isStravaConfigured(config),enabled:!!c.enabled,usageApproved:!!c.usageApproved,ready:ready(config),connected:connection?.status==='connected',status:connection?.status||'disconnected',automaticSync:ready(config)&&connection?.status==='connected',historyOptions:[1,2,3,6],lastSyncAt:connection?.last_sync_at||null,lastError:connection?.last_error||null,jobs:jobs.map(job=>safeJob(job,batches.get(job.id))),syncProgress,remoteRevocationPending,notice});
   }));
   app.post(BASE+'/connect',authenticated,athlete,csrf,limit('strava-connect',15),asyncRoute(async(req,res)=>{
     requireReady();
@@ -93,6 +114,10 @@ export function installStrava(app,{pool,config,authenticated,csrf,limit,asyncRou
   app.post(BASE+'/history',authenticated,athlete,csrf,limit('strava-history',20),asyncRoute(async(req,res)=>{
     requireReady();if(!months(req.body?.months))throw fail(422,'Escolha 1, 2, 3 ou 6 meses de histórico.');
     res.status(202).json({job:safeJob(await sync.enqueueHistory(req.user.id,req.body.months))});
+  }));
+  app.post(BASE+'/history/:id/retry',authenticated,athlete,csrf,limit('strava-history',20),asyncRoute(async(req,res)=>{
+    requireReady();if(!uuid(req.params.id))throw fail(404,'Importação não encontrada.');
+    res.status(202).json({job:safeJob(await sync.retryHistory(req.user.id,req.params.id))});
   }));
   app.delete(BASE,authenticated,athlete,csrf,limit('strava-disconnect',15),asyncRoute(async(req,res)=>{
     const db=await pool.connect();

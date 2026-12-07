@@ -17,17 +17,15 @@ Ao arrastar uma etapa de um **treino combinado**, todas as etapas são movidas j
 
 Mover e colar alteram **somente o rascunho** e oferecem a ação **Desfazer** enquanto a alteração continuar sendo a mais recente. Use **Salvar** para persistir e **Revisar e publicar** para atualizar o que o atleta recebe. O limite continua sendo 28 sessões por semana; a operação inteira é recusada se um combinado ultrapassar esse limite. O histórico de versões publicadas e de execuções permanece preservado.
 
-## ✨ Novidades da versão 4.5 — próxima semana assistida
+## ✨ Próxima semana assistida
 
-O treinador pode abrir um planejamento salvo e selecionar **Gerar próxima semana**. O assistente usa o histórico realizado que o treinador pode consultar, a fase do planejamento, a disponibilidade atual por modalidade e os dias em que o atleta costuma treinar. Ele apresenta uma proposta com volumes, carga calculável, justificativas e limitações.
+O treinador pode gerar propostas usando o rascunho aberto, inclusive logo após acrescentar semanas. Se a nova duração ultrapassar a soma dos mesociclos atuais, escolha a fase das semanas acrescidas no editor ou distribua-as manualmente entre os mesociclos. As sessões também podem ser montadas manualmente no calendário.
 
-1. **Salve o rascunho** antes de solicitar a análise.
-2. Selecione uma semana futura disponível no período do plano e examine a proposta.
-3. Confira os dados anteriores, as sessões sugeridas e os avisos. Se a semana já tiver sessões, a substituição exige confirmação adicional.
-4. Confirme a revisão e aplique a proposta **ao rascunho**.
-5. Ajuste as sessões no calendário e utilize **Revisar e publicar** quando estiver satisfeito.
+1. Selecione **Gerar próxima semana** no calendário. O assistente prefere uma semana elegível ainda vazia.
+2. Confira a fase, os dias disponíveis, a origem das referências e as sessões sugeridas. Uma semana preenchida exige confirmação adicional para substituição.
+3. Aplique a proposta ao rascunho e repita para as próximas semanas. Use **Salvar rascunho** para gravar as alterações e **Revisar e publicar** quando estiver satisfeito.
 
-A geração não publica treinos e não altera o histórico realizado. Nesta primeira versão, o ponto de partida é manter ou reduzir a dose observada; progressões adicionais ficam a cargo do treinador. A análise exige pelo menos duas semanas completas com duas atividades em cada uma na janela de referência, disponibilidade informada e histórico recente da modalidade. A proposta expira se os dados usados na análise mudarem. Sem histórico ou disponibilidade suficiente, o sistema explica o que falta em vez de inventar uma semana. Corrida e ciclismo são tratados separadamente; disponibilidade de natação não equivale a suporte à prescrição automática dessa modalidade.
+O assistente usa o histórico realizado quando há evidência recente suficiente. Também pode usar sessões das semanas anteriores do rascunho ou montar uma proposta inicial conservadora com a disponibilidade e o nível do atleta. A corrida segue princípios de Jack Daniels, e o ciclismo segue princípios de Joe Friel. A musculação entra como reserva de dia para o treinador definir a sessão.
 
 Os indicadores ajudam a comparar o diário e a proposta; não diagnosticam sobrecarga nem garantem prevenção de lesões. Os critérios e as fontes estão em [METODOLOGIA_SEMANA_ASSISTIDA.md](docs/METODOLOGIA_SEMANA_ASSISTIDA.md).
 
@@ -60,6 +58,13 @@ Consulte [INTEGRACOES.md](docs/INTEGRACOES.md). O adaptador Polar v3 recupera so
 - Dados obtidos pela API e seus indicadores visíveis apenas ao próprio atleta.
 
 **A integração vem desabilitada.** O uso de histórico e indicadores depende de autorização específica do Strava, ainda não obtida para esta instalação. A autorização individual do atleta não substitui essa condição. Consulte [STRAVA.md](docs/STRAVA.md) para configuração, restrições e operação; os testes usam dados simulados.
+
+## Treinos realizados e prontidão
+
+- Nos calendários semanal e mensal, filtre **Planejado e realizado**, **Planejado** ou **Realizado**. Abra **Histórico de treinos** para consultar períodos anteriores e atividades de atletas sem plano. Cada registro indica a origem e oferece acesso ao diário.
+- Com a integração autorizada e configurada, a conexão ao Strava sugere **3 meses**. O atleta confirma o período e acompanha o progresso. Uma falha pode ser retomada no mesmo lote.
+- Em **Carga e evolução**, o painel identifica ATL como carga recente, CTL como carga de longo prazo e TSB como balanço de carga. O volume registrado compara as modalidades separadamente. Possíveis cópias de origens diferentes ficam sinalizadas e a carga do dia aguarda revisão do diário.
+- Em **Prontidão**, o atleta registra sono, fadiga e desconforto. Pode compartilhar o check-in e a PSE elegível com o treinador atualmente vinculado e revogar esse acesso. O treinador pode usar os relatos e os registros aos quais tem acesso para decidir se precisa rever uma sessão.
 
 ## Recursos da versão 4.1
 

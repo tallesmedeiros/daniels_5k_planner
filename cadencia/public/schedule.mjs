@@ -1,3 +1,5 @@
+import {isStrengthAllocation} from './validation.mjs';
+
 /** Calendar operations preserve stable session ids and independent load records. */
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -56,6 +58,7 @@ export function applyCombination(sessions, {id, name, stages}) {
   if (ids.size!==stages.length) throw Error('Cada sessão deve aparecer uma única vez no combinado.');
   const result = copy(sessions), selected = stages.map(stage=>result.find(s=>s.id===stage.id));
   if (selected.some(s=>!s) || selected.some(s=>s.day!==selected[0].day)) throw Error('Combine somente sessões do mesmo dia.');
+  if (selected.some(isStrengthAllocation)) throw Error('Uma reserva de musculação não pode fazer parte de um combinado.');
   if (selected.some(s=>s.combination && s.combination.id!==id)) throw Error('Retire a sessão de seu combinado atual antes de incluí-la em outro.');
   if (stages.some(s=>!Number.isFinite(s.transitionMinutes) || s.transitionMinutes<0 || s.transitionMinutes>120)) throw Error('Use transições de 0 a 120 minutos.');
   for (const s of result) if (s.combination?.id===id) delete s.combination;

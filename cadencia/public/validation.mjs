@@ -6,6 +6,8 @@ const SPORTS = ['run', 'bike', 'strength', 'other'];
 const COMPLEMENTARY_SPORTS = ['strength', 'other'];
 const safeId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
 export const countEnduranceSessions = sessions => Array.isArray(sessions) ? sessions.filter(s => s && ['run', 'bike'].includes(s.sport)).length : 0;
+export const isStrengthAllocation = session => session?.custom?.allocationOnly === true;
+const ALLOCATION_FIELDS = ['allocationOnly', 'name', 'sport', 'classification', 'blocks', 'notes'];
 const UNITS = ['min', 'm', 'km'];
 const ZONES = ['E', 'M', 'T', 'I', 'R'];
 const CLASSIFICATIONS = ['Q1', 'Q2', 'E', 'L'];
@@ -101,6 +103,9 @@ export function validatePlan(plan) {
         if (!SPORTS.includes(session.sport)) add(`${path}.sport`, 'Selecione corrida, bicicleta, musculação ou outra atividade.');
         if (['run', 'bike'].includes(session.sport)) count++;
         if (!integerBetween(session.day, 1, 7)) add(`${path}.day`, 'Escolha um dia válido, de segunda a domingo.');
+        if (isStrengthAllocation(session) && (session.templateId !== undefined || session.combination !== undefined)) {
+          add(path, 'Uma reserva de musculação não pode usar um modelo nem fazer parte de um combinado.');
+        }
         if (session.time !== undefined && (typeof session.time !== 'string' || (session.time !== '' && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(session.time)))) {
           add(`${path}.time`, 'Informe o horário como HH:MM, entre 00:00 e 23:59, ou deixe vazio.');
         }
@@ -143,7 +148,7 @@ export function validatePlan(plan) {
 
 /** Validate only the intensity method currently selected by the coach. */
 export function validateSession(session) {
-  if (object(session) && session.blocks !== undefined) return validateBlockSession(session);
+  if (object(session) && (session.blocks !== undefined || session.allocationOnly !== undefined)) return validateBlockSession(session);
   const errors = [];
   const add = (field, message) => errors.push({ field, message });
   if (!object(session)) return [{ field: 'session', message: 'Informe os dados da sessão.' }];
@@ -290,6 +295,11 @@ export function validateBlockSession(session) {
   if(!SPORTS.includes(session.sport)) add('sport','Selecione corrida, bicicleta, musculação ou outra atividade.');
   if(!CLASSIFICATIONS.includes(session.classification)) add('classification','Escolha Q1, Q2, E ou L.');
   if(session.notes!==undefined && (typeof session.notes!=='string'||session.notes.length>1200)) add('notes','Use até 1.200 caracteres nas orientações.');
+  if(session.allocationOnly!==undefined) {
+    if(session.allocationOnly!==true||session.sport!=='strength'||session.classification!=='E') add('allocationOnly','A reserva de dia é exclusiva de musculação e usa a classificação E.');
+    if(!Array.isArray(session.blocks)||session.blocks.length||Object.keys(session).some(field=>!ALLOCATION_FIELDS.includes(field))) add('blocks','Deixe a reserva de musculação sem prescrição ou blocos de treino.');
+    return errors;
+  }
   if(!Array.isArray(session.blocks)||session.blocks.length<1||session.blocks.length>60) {add('blocks','Use de 1 a 60 blocos.');return errors;}
   let hasMain=false,previousStage=-1;
   for(const [index,b] of session.blocks.entries()) {

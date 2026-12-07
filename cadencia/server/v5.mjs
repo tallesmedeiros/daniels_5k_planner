@@ -1,5 +1,6 @@
 import {canReadActivity,activitySource,PRIVATE_ACTIVITY_NOTICE} from './activity-access.mjs';
 import { analyzeSessionAdherence } from '../public/session-adherence.mjs';
+import { isStrengthAllocation } from '../public/validation.mjs';
 
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -13,7 +14,9 @@ const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.is
 const serialize=row=>({id:row.id,athleteId:row.athlete_id,name:row.name,performedOn:dateString(row.performed_on),sport:row.sport,input:row.input,load:row.load,thresholds:row.thresholds,version:row.version,recordedBy:row.recorded_by,updatedBy:row.updated_by,createdAt:row.created_at,updatedAt:row.updated_at,...activitySource(row)});
 function slots(publication){
   const result=[];
-  for(const [week,list] of Object.entries(publication.document.schedule||{}))for(const session of list)result.push({session,date:shift(publication.document.start,(Number(week)-1)*7+session.day-1)});
+  for(const [week,list] of Object.entries(publication.document.schedule||{}))for(const session of list){
+    if(!isStrengthAllocation(session))result.push({session,date:shift(publication.document.start,(Number(week)-1)*7+session.day-1)});
+  }
   return result;
 }
 export function adherencePeriod(period,date=todayBR()){

@@ -1,0 +1,143 @@
+.realized-standalone {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.realized-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .75rem;
+}
+
+.realized-controls .field {
+  margin: 0;
+}
+
+.realized-controls [aria-pressed="true"] {
+  border-color: var(--green);
+  color: var(--white);
+  background: var(--green);
+}
+
+.realized-status {
+  margin: 0;
+  color: var(--muted);
+}
+
+.realized-status[role="alert"] {
+  color: #9f3129;
+}
+
+.realized-period {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.realized-month .realized-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-width: 740px;
+}
+
+.realized-weekday {
+  padding: .55rem;
+  background: #eef4f2;
+  text-align: center;
+  font-weight: 650;
+}
+
+.realized-cell {
+  min-width: 0;
+  padding: .65rem;
+  border-top: 1px solid var(--line);
+}
+
+.realized-week .realized-cell {
+  display: grid;
+  grid-template-columns: minmax(6rem, 22%) minmax(0, 1fr);
+  gap: .75rem;
+}
+
+.realized-week .realized-cell:first-child {
+  border-top: 0;
+}
+
+.realized-month .realized-cell {
+  min-height: 80px;
+  border-right: 1px solid var(--line);
+}
+
+.realized-month .realized-cell:nth-child(7n) {
+  border-right: 0;
+}
+
+.realized-adjacent-month {
+  background: #f6f9f8;
+  color: var(--muted);
+}
+
+.realized-cell > time {
+  font-size: .9rem;
+  font-weight: 650;
+}
+
+.realized-day {
+  display: grid;
+  gap: .4rem;
+  margin-top: .5rem;
+}
+
+.realized-day-label {
+  color: var(--navy);
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+.realized-activity {
+  display: grid;
+  gap: .18rem;
+  min-height: 44px;
+  width: 100%;
+  padding: .5rem .65rem;
+  border: 1px solid #c6dae0;
+  border-left: 3px solid #538199;
+  border-radius: 8px;
+  color: var(--navy);
+  background: #f2f8fa;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.realized-activity:hover {
+  background: #e7f2f5;
+}
+
+.realized-activity strong {
+  font-size: .9rem;
+}
+
+.realized-activity span {
+  font-size: .78rem;
+}
+
+.realized-duplicate {
+  color: #835017;
+  font-weight: 650;
+}
+
+.month-cell .realized-activity,
+.realized-month .realized-activity {
+  padding: .4rem;
+}
+.calendar-layer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+.calendar-layer-controls .button-group { flex-wrap: wrap; }

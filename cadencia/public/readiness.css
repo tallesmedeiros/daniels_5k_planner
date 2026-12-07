@@ -1,0 +1,95 @@
+.readiness-panel {
+  padding: 1.1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.readiness-panel .section-top {
+  flex-wrap: wrap;
+}
+
+.readiness-panel h3 {
+  margin: 0 0 .45rem;
+}
+
+.readiness-panel p {
+  margin: 0;
+}
+
+.readiness-panel header p {
+  margin-top: .2rem;
+  color: var(--muted);
+}
+
+.readiness-state {
+  color: var(--muted);
+}
+
+.readiness-scales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .75rem;
+  margin: .65rem 0;
+}
+
+.readiness-scales .field {
+  margin: 0;
+}
+
+.readiness-rpe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .7rem;
+  padding: .65rem .85rem;
+  border-radius: .6rem;
+  background: #eef5f3;
+}
+
+.readiness-table-wrap {
+  overflow-x: auto;
+  margin-top: .5rem;
+}
+
+.readiness-history table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.readiness-history th,
+.readiness-history td {
+  padding: .55rem .6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.readiness-history th[scope="row"] {
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.readiness-sharing {
+  padding-top: .85rem;
+  border-top: 1px solid var(--line);
+}
+
+.readiness-sharing .btn {
+  margin-top: .65rem;
+  white-space: normal;
+}
+
+.readiness-attention {
+  padding: .75rem 1rem;
+  border-left: .2rem solid #a36317;
+  border-radius: .5rem;
+  background: #fff4dd;
+  color: #654211;
+}
+
+.readiness-attention p {
+  margin: .2rem 0 0;
+}
+.readiness-athlete-filter, .readiness-training-context { padding: 1.25rem; margin-bottom: 1rem; }
+.readiness-athlete-filter .field { max-width: 25rem; }
+.readiness-training-context h2 { margin: 0 0 .75rem; }
+.readiness-training-context li + li { margin-top: .375rem; }

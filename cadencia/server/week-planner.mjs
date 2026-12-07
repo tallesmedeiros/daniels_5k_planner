@@ -20,13 +20,23 @@ function canonical(value){
 const fingerprint=value=>createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
 const expectedVersion=value=>{if(!Number.isSafeInteger(value)||value<1||value>=2147483647)throw fail(422,'Informe uma versão válida do planejamento.');return value;};
 
-export function proposalTarget(document,requested,today=todayBR()){
+export function proposalTarget(document,requested,today=todayBR(),{draft=false}={}){
   const startTime=Date.parse(`${document.start}T12:00:00Z`),todayTime=Date.parse(`${today}T12:00:00Z`);
-  const week=requested===undefined?Math.max(1,Math.floor((todayTime-startTime)/(7*86400000))+2):requested;
+  let week=requested;
+  if(week===undefined){
+    const elapsedWeeks=(todayTime-startTime)/(7*86400000);
+    week=Math.max(1,draft?Math.ceil(elapsedWeeks)+1:Math.floor(elapsedWeeks)+2);
+    if(draft){
+      // Start with a blank eligible week before suggesting a replacement.
+      for(let candidate=week;candidate<=document.totalWeeks;candidate++){
+        if(!document.schedule[candidate]?.length){week=candidate;break;}
+      }
+    }
+  }
   if(!Number.isInteger(week)||week<1||week>document.totalWeeks)throw fail(422,'A próxima semana está fora do planejamento. Amplie o período e o mesociclo antes de gerar uma proposta.');
   const start=shift(document.start,(week-1)*7);
-  if(start<=today)throw fail(422,'Gere uma semana que ainda não começou. Sessões passadas ou da semana em andamento não são substituídas pelo assistente.');
-  if(start>shift(today,14))throw fail(422,'Selecione uma semana com início nos próximos 14 dias para usar o histórico recente.');
+  if(draft?start<today:start<=today)throw fail(422,'Gere uma semana que ainda não começou. Sessões passadas ou da semana em andamento não são substituídas pelo assistente.');
+  if(!draft&&start>shift(today,14))throw fail(422,'Selecione uma semana com início nos próximos 14 dias para usar o histórico recente.');
   return {week,start,end:shift(start,6)};
 }
 
@@ -80,10 +90,10 @@ export function installWeekPlanner(app,{pool,authenticated,coach,csrf,limit,asyn
     // Derive only from the visible series; never use profile.trainingBaseline.
     return {document:plan.document,targetWeek:target.week,today,profile,metrics,activities,feedback,fitnessTests,baseline:null};
   }
-  async function generate(client,req,plan,target,today){
+  async function generate(client,req,plan,target,today,{draft=false}={}){
     const inputs=await snapshot(client,req,plan,target,today);
-    const result=generateWeekProposal(inputs);
-    const proposalId=fingerprint({version:1,planId:plan.id,planVersion:plan.version,athleteId:plan.athlete_id,inputs,result});
+    const result=generateWeekProposal(draft?{...inputs,allowPlanned:true,templates:library.sessions}:inputs);
+    const proposalId=fingerprint({version:draft?2:1,planId:plan.id,planVersion:plan.version,athleteId:plan.athlete_id,inputs,result});
     const existingSessions=(plan.document.schedule[target.week]||[]).map(session=>({id:session.id,name:session.custom?.name||templateNames.get(session.templateId)||'Sessão',sport:session.sport,day:session.day}));
     const occupied=new Set(Object.entries(plan.document.schedule).filter(([week])=>Number(week)!==target.week).flatMap(([,sessions])=>sessions.map(session=>session.id)));
     const idMapping=new Map();
@@ -101,6 +111,9 @@ export function installWeekPlanner(app,{pool,authenticated,coach,csrf,limit,asyn
     }
     return proposal;
   }
+  function withDraft(plan,draft){
+    return draft===undefined?plan:{...plan,document:normalizeDocument(draft,plan.athlete_name,{templateIds})};
+  }
   async function transaction(work,{write=false}={}){
     const client=await pool.connect();
     try{
@@ -113,32 +126,42 @@ export function installWeekPlanner(app,{pool,authenticated,coach,csrf,limit,asyn
     }finally{client.release();}
   }
   const base='/api/plans/:id/week-proposal';
+  const limitSavedApply=limit('week-proposal-apply',30);
+  // A full plan can be prepared one week at a time without saving in between.
+  const limitDraftApply=limit('week-proposal-local-apply',60);
+  const limitApply=(req,res,next)=>(req.body?.draft===undefined?limitSavedApply:limitDraftApply)(req,res,next);
   app.post(base,authenticated,coach,csrf,limit('week-proposal',60),asyncRoute(async(req,res)=>{
     const version=expectedVersion(req.body?.version),today=todayBR();
+    const {draft}=req.body,options={draft:draft!==undefined};
     const proposal=await transaction(async client=>{
-      const plan=await ownPlan(client,req,req.params.id);
-      if(plan.version!==version)throw fail(409,'O planejamento mudou. Salve ou recarregue antes de gerar a semana.');
-      return generate(client,req,plan,proposalTarget(plan.document,req.body?.week,today),today);
+      const saved=await ownPlan(client,req,req.params.id);
+      if(saved.version!==version)throw fail(409,'A versão salva do planejamento mudou. Atualize a versão de referência antes de gerar outra proposta.');
+      const plan=withDraft(saved,draft);
+      return generate(client,req,plan,proposalTarget(plan.document,req.body.week,today,options),today,options);
     });
     res.json({proposal});
   }));
-  app.post(`${base}/apply`,authenticated,coach,csrf,limit('week-proposal-apply',30),asyncRoute(async(req,res)=>{
+  app.post(`${base}/apply`,authenticated,coach,csrf,limitApply,asyncRoute(async(req,res)=>{
     const version=expectedVersion(req.body?.version),today=todayBR();
+    const {draft}=req.body,options={draft:draft!==undefined};
     if(req.body?.confirmReviewed!==true)throw fail(422,'Revise a proposta e confirme sua aplicação somente ao rascunho.');
     if(typeof req.body?.proposalId!=='string'||! /^[a-f0-9]{64}$/.test(req.body.proposalId))throw fail(422,'Gere e revise uma proposta antes de aplicar.');
     const result=await transaction(async client=>{
-      const plan=await ownPlan(client,req,req.params.id,{lock:true});
-      if(plan.version!==version)throw fail(409,'O planejamento mudou desde a análise. Gere uma nova proposta.');
-      const target=proposalTarget(plan.document,req.body?.week,today),proposal=await generate(client,req,plan,target,today);
+      const saved=await ownPlan(client,req,req.params.id,{lock:!options.draft});
+      if(saved.version!==version)throw fail(409,'O planejamento mudou desde a análise. Gere uma nova proposta.');
+      const plan=withDraft(saved,draft);
+      const target=proposalTarget(plan.document,req.body.week,today,options),proposal=await generate(client,req,plan,target,today,options);
       if(proposal.proposalId!==req.body.proposalId)throw fail(409,'O histórico, a disponibilidade, as avaliações ou o planejamento mudaram. Gere e revise uma nova proposta.');
       if(!proposal.canApply)throw fail(422,'A proposta não está pronta para aplicação. Revise os avisos e os dados do atleta.');
       if(proposal.existingSessions.length&&req.body.replaceExisting!==true)throw fail(422,'Esta semana já possui sessões. Confirme explicitamente a substituição do rascunho.');
       const document=normalizeDocument({...plan.document,schedule:{...plan.document.schedule,[target.week]:proposal.sessions},completed:false},plan.athlete_name,{templateIds});
+      if(options.draft)return {document,appliedWeek:target.week};
       const status=plan.published_document?'changes':'draft';
       const row=(await client.query('UPDATE plans SET document=$1,status=$2,version=version+1,updated_at=$3 WHERE id=$4 AND coach_id=$5 AND version=$6 RETURNING *',[JSON.stringify(document),status,new Date(),plan.id,req.user.id,version])).rows[0];
       if(!row)throw fail(409,'O planejamento mudou. Gere uma nova proposta.');
       row.athlete_name=plan.athlete_name;return {row,week:target.week};
-    },{write:true});
+    },{write:!options.draft});
+    if(options.draft){res.json(result);return;}
     // The normal plan serializer queries the pool; call it only after COMMIT.
     res.json({plan:await planPayload(result.row),appliedWeek:result.week});
   }));

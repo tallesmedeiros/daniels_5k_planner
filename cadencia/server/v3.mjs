@@ -2,8 +2,12 @@ import {canReadActivity,isImportedActivity,activitySource,purgeImportedActivity,
 import {randomUUID} from 'node:crypto';
 import {personName} from './security.mjs';
 import {calculateActivityTss,estimatePlannedTss,buildTrainingSeries} from '../public/training-load.mjs';
+import {possibleActivityDuplicates} from '../public/training-review.mjs';
+import {isStrengthAllocation} from '../public/validation.mjs';
+import {isStravaEnabled} from './strava-client.mjs';
 
 const DAY=86400000;
+const CALENDAR_MAX_DAYS=42;
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const finite=value=>typeof value==='number'&&Number.isFinite(value);
@@ -21,6 +25,31 @@ const validDate=value=>{if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(
 const dateTime=value=>Date.parse(`${value}T12:00:00Z`);
 const shiftDay=(value,days)=>new Date(dateTime(value)+days*DAY).toISOString().slice(0,10);
 const serialize=row=>({id:row.id,athleteId:row.athlete_id,name:row.name,performedOn:dateString(row.performed_on),sport:row.sport,input:row.input,load:row.load,thresholds:row.thresholds,version:row.version,recordedBy:row.recorded_by,updatedBy:row.updated_by,createdAt:row.created_at,updatedAt:row.updated_at,...activitySource(row)});
+
+function calendarActivity(row,match,duplicateReview){
+  const {sourceProvider,externalUrl}=activitySource(row);
+  return {
+    id:row.id,name:row.name,performedOn:dateString(row.performed_on),sport:row.sport,category:row.category||null,
+    sourceProvider,externalUrl,sourceFormat:['tcx','gpx','json'].includes(row.source_format)?row.source_format:null,
+    durationSeconds:finite(row.duration_seconds)?row.duration_seconds:null,
+    distanceMeters:finite(row.distance_meters)?row.distance_meters:null,distanceEstimated:row.distance_estimated===true,
+    loadPoints:row.load_available===true&&finite(row.load_points)&&row.load_points>=0?row.load_points:null,
+    match,...(duplicateReview?{duplicateReview:true}:{}),
+  };
+}
+
+function uniqueCurrentMatches(rows,visible,kind){
+  const matches=new Map();
+  for(const row of rows){
+    if(!visible.has(row.activity_id))continue;
+    const previous=matches.get(row.activity_id);
+    if(previous===null)continue;
+    const match={planId:row.plan_id,sessionId:row.session_id,publicationVersion:row.publication_version,kind};
+    if(!previous)matches.set(row.activity_id,match);
+    else if(previous.planId!==match.planId||previous.sessionId!==match.sessionId)matches.set(row.activity_id,null);
+  }
+  return matches;
+}
 
 function normalizedInput(raw){
   if(!object(raw)||!['run','bike','strength','other'].includes(raw.sport))throw fail(422,'Escolha uma modalidade válida para a atividade.');
@@ -92,7 +121,7 @@ function aggregate(items,dateOf,loadOf,countName){
   return [...dates.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 
-export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,v2,v5}){
+export function installV3(app,{pool,config,library,authenticated,csrf,limit,asyncRoute,v2,v5}){
   const templates=new Map(library.sessions.map(t=>[t.id,t]));
   async function calculated(athlete,body){
     if(!object(body))throw fail(422,'Informe os dados da atividade.');
@@ -116,10 +145,78 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
     return (await pool.query('SELECT * FROM plans WHERE athlete_id=$1 AND (coach_id=$1 OR published_document IS NOT NULL) ORDER BY updated_at DESC',[athlete.id])).rows;
   }
   function viewedDocument(req,row){return req.user.role==='athlete'&&row.coach_id!==req.user.id?row.published_document:row.document;}
+  async function canShowStrava(athlete,viewer){
+    if(viewer.id!==athlete.id||!isStravaEnabled(config))return false;
+    const result=await pool.query("SELECT status FROM strava_connections WHERE athlete_id=$1 AND status='connected'",[athlete.id]);
+    return result.rows.length>0;
+  }
+
+  async function calendarActivities(athlete,viewer,from,to){
+    const values=[athlete.id,from,to];
+    const result=await pool.query(`SELECT id,athlete_id,name,performed_on,sport,source_provider,external_id,source_private,
+      input->'source'->>'category' AS category,input->'source'->>'format' AS source_format,
+      input->>'startedAt' AS started_at,input->'durationSeconds' AS duration_seconds,input->'distanceMeters' AS distance_meters,
+      input->'distanceEstimated' AS distance_estimated,load->'available' AS load_available,load->'points' AS load_points
+      FROM activities WHERE athlete_id=$1 AND performed_on >= $2 AND performed_on <= $3 AND deleted_at IS NULL
+      ORDER BY performed_on,created_at,id`,values);
+    const visibleRows=result.rows.filter(row=>canReadActivity(viewer,row));
+    const stravaConnected=visibleRows.some(row=>row.source_provider==='strava')&&await canShowStrava(athlete,viewer);
+    return visibleRows.filter(row=>row.source_provider!=='strava'||stravaConnected);
+  }
+
+  function calendarDuplicateIds(rows){
+    const pairs=possibleActivityDuplicates(rows.map(row=>({id:row.id,performedOn:dateString(row.performed_on),sport:row.sport,sourceProvider:row.source_provider,
+      input:{startedAt:row.started_at,durationSeconds:row.duration_seconds,distanceMeters:row.distance_meters,distanceEstimated:row.distance_estimated,source:{format:row.source_format}},
+    })));
+    return new Set(pairs.flatMap(pair=>pair.activityIds));
+  }
+
+  async function realizedCalendar(athlete,viewer,from,to){
+    const rows=await calendarActivities(athlete,viewer,from,to);
+    if(!rows.length)return [];
+
+    // Only current, accessible published links. A manual link can refer to an
+    // activity on another date or modality, so its calendar date is still actual.
+    const args=[athlete.id,from,to,athlete.coach_id||athlete.id];
+    const domain=`p.athlete_id=$1 AND a.athlete_id=$1 AND a.performed_on >= $2 AND a.performed_on <= $3
+      AND a.deleted_at IS NULL AND p.coach_id=$4 AND p.published_document IS NOT NULL AND p.published_version=association.publication_version`;
+    const [manual,automatic]=await Promise.all([
+      pool.query(`SELECT a.id AS activity_id,p.id AS plan_id,association.session_id,association.publication_version
+        FROM execution_activities ea JOIN session_executions association ON association.id=ea.execution_id
+        JOIN plans p ON p.id=association.plan_id JOIN activities a ON a.id=ea.activity_id WHERE ${domain}`,args),
+      pool.query(`SELECT a.id AS activity_id,p.id AS plan_id,association.session_id,association.publication_version
+        FROM automatic_activity_matches association JOIN plans p ON p.id=association.plan_id
+        JOIN activities a ON a.id=association.activity_id WHERE ${domain}`,args),
+    ]);
+    const visibleIds=new Set(rows.map(row=>row.id));
+    const explicit=uniqueCurrentMatches(manual.rows,visibleIds,'manual');
+    const inferred=uniqueCurrentMatches(automatic.rows,visibleIds,'automatic');
+    const flagged=calendarDuplicateIds(rows);
+    return rows.map(row=>calendarActivity(row,(explicit.has(row.id)?explicit.get(row.id):inferred.get(row.id))||null,flagged.has(row.id)));
+  }
+
+  app.get('/api/athletes/:id/realized-calendar',authenticated,asyncRoute(async(req,res)=>{
+    const athlete=await v2.authorizeAthlete(req,req.params.id);
+    if(typeof req.query.from!=='string'||typeof req.query.to!=='string')throw fail(422,'Informe as datas inicial e final do calendário.');
+    const {from,to,today}=dateRange(req.query,{maxDays:CALENDAR_MAX_DAYS});
+    const activities=from>today?[]:await realizedCalendar(athlete,req.user,from,to<today?to:today);
+    res.json({activities,notice:req.user.role==='coach'?PRIVATE_ACTIVITY_NOTICE:null});
+  }));
 
   app.get('/api/athletes/:id/activities',authenticated,asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id),range=dateRange(req.query);
     res.json({activities:(await activityRows(athlete.id,range,req.user)).map(serialize)});
+  }));
+  app.get('/api/athletes/:id/activities/:activityId',authenticated,asyncRoute(async(req,res)=>{
+    const athlete=await v2.authorizeAthlete(req,req.params.id),id=req.params.activityId;
+    if(!UUID.test(id))throw fail(404,'Atividade não encontrada.');
+    const row=(await pool.query('SELECT * FROM activities WHERE id=$1 AND athlete_id=$2 AND deleted_at IS NULL',[id,athlete.id])).rows[0];
+    if(!canReadActivity(req.user,row))throw fail(404,'Atividade não encontrada.');
+    const activity=serialize(row);
+    const visible=await calendarActivities(athlete,req.user,activity.performedOn,activity.performedOn);
+    if(!visible.some(candidate=>candidate.id===row.id))throw fail(404,'Atividade não encontrada.');
+    if(calendarDuplicateIds(visible).has(row.id))activity.duplicateReview=true;
+    res.json({activity});
   }));
   app.post('/api/athletes/:id/activities/estimate',authenticated,limit('activity-estimate',200),asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id);
@@ -177,7 +274,11 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
   app.get('/api/athletes/:id/training-load',authenticated,asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id),{from,to,today}=dateRange(req.query,{defaults:true,maxDays:730});
     const [rows,plans]=await Promise.all([activityRows(athlete.id,{to:to<today?to:today},req.user),accessiblePlans(req,athlete)]);
-    const activities=rows.map(serialize),dailyActual=aggregate(activities,a=>a.performedOn,a=>a.load,'activityCount');
+    const activities=rows.map(serialize);
+    const duplicatePairs=possibleActivityDuplicates(activities);
+    const duplicateIds=new Set(duplicatePairs.flatMap(pair=>pair.activityIds));
+    for(const activity of activities)if(duplicateIds.has(activity.id))activity.duplicateReview=true;
+    const dailyActual=aggregate(activities,a=>a.performedOn,a=>a.duplicateReview?null:a.load,'activityCount');
     const planOptions=plans.map(p=>({id:p.id,name:viewedDocument(req,p).name}));
     const planned=[];let selectedPlan=null;
     if(req.query.planId!==undefined&&req.query.planId!==''){
@@ -185,6 +286,7 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
       selectedPlan=plans.find(p=>p.id===req.query.planId);if(!selectedPlan)throw fail(404,'Plano não encontrado.');
       const doc=viewedDocument(req,selectedPlan),metrics=await v2.metricsAt(athlete,today);
       for(const [week,list] of Object.entries(doc.schedule||{}))for(const session of list){
+        if(isStrengthAllocation(session))continue;
         const date=shiftDay(doc.start,(Number(week)-1)*7+session.day-1);
         if(date<=today||date>to)continue;
         const template=templates.get(session.templateId),canonical=template&&!session.custom?{...session,sport:template.sport||'run'}:session;
@@ -196,6 +298,7 @@ export function installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,
     const baseline=object(athlete.profile?.trainingBaseline)?athlete.profile.trainingBaseline:null;
     const series=buildTrainingSeries({from,to,today,dailyActual,dailyPlanned,baseline});
     const warnings=[...(series.warnings||[])];if(req.user.id!==athlete.id)warnings.push(PRIVATE_ACTIVITY_NOTICE);
+    if(duplicateIds.size)warnings.unshift('Há possíveis duplicatas entre origens. As cargas desses registros ficam pendentes no total até a revisão. Consulte as atividades marcadas no diário.');
     if(!selectedPlan&&to>today)warnings.push('Nenhum plano selecionado para a projeção; os dias futuros sem sessão informada usam carga zero.');
     res.json({...series,athlete:{id:athlete.id,name:athlete.name},activities:activities.filter(a=>a.performedOn>=from&&a.performedOn<=to),baseline:series.baseline??baseline,configuredBaseline:baseline,canRecord:true,canManageBaseline:req.user.role==='coach'||!athlete.coach_id,planOptions,selectedPlanId:selectedPlan?.id||null,methods:[...new Set([...activities.map(a=>a.load?.method),...planned.map(p=>p.load?.method)].filter(Boolean))],warnings});
   }));

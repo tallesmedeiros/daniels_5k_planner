@@ -13,6 +13,8 @@ test('painel pertence somente ao atleta, mostra períodos e consentimento',()=>{
   assert.match(html,/Conectar ao Strava/);
   assert.match(html,/Somente novos treinos/);
   for(const months of [1,2,3,6])assert.match(html,new RegExp(`value="${months}"`));
+  assert.match(html,/value="3" selected/);
+  assert.match(renderStravaPanel(connected,{role:'athlete'}),/value="3" selected/);
   assert.match(html,/name="consent" required/);
   assert.match(html,/não modifica nem publica atividades/);
   assert.match(html,/somente para você/);
@@ -54,13 +56,13 @@ test('origem e redirecionamento só aceitam URL Strava fixa e proveniência conf
   assert.match(stravaCallbackNotice('history_pending'),/Importar histórico/);
 });
 
-function fixture(api) {
+function fixture(api,options={}) {
   let renders=0,changes=0;
   const events={},navigate=[];
   const connect={elements:{historyMonths:{value:'0'},consent:{checked:false}},addEventListener:(type,fn)=>{events.connect=fn;}};
   const history={elements:{months:{value:'1'}},addEventListener:(type,fn)=>{events.history=fn;}};
   const panel={querySelector:selector=>selector==='#strava-connect-form'?connect:selector==='#strava-history-form'?history:null,addEventListener:(type,fn)=>{events[type]=fn;}};
-  const ui=createStravaUI({api,onRender:()=>{renders++;},onChanged:async()=>{changes++;},navigate:url=>navigate.push(url)});
+  const ui=createStravaUI({api,onRender:()=>{renders++;},onChanged:async()=>{changes++;},navigate:url=>navigate.push(url),...options});
   ui.bind({querySelector:()=>panel});
   const bind=()=>ui.bind({querySelector:()=>panel});
   const submitConnect=()=>events.connect({preventDefault(){},currentTarget:connect});
@@ -86,7 +88,25 @@ test('histórico valida os quatro períodos e repete solicitação após falha',
   for(const months of [1,2,3,6]){f.history.elements.months.value=String(months);await f.submitHistory();}
   assert.deepEqual(calls.filter(c=>c.options).map(c=>c.options.body.months),[1,2,3,6]);
   await f.click('retry',{months:'3'});assert.deepEqual(calls.filter(c=>c.options).at(-1).options.body,{months:3});
+  await f.click('retry',{jobId:'40f0164a-8844-40a1-9294-5c42ed14a127'});
+  assert.match(calls.filter(c=>c.options).at(-1).path,/history\/40f0164a-8844-40a1-9294-5c42ed14a127\/retry$/);
   assert.match(f.ui.render(),/Importação solicitada/);
+});
+
+test('acompanha lote ativo e avisa somente quando as atividades mudam, sem continuar após a fila',async()=>{
+  const callbacks=new Map();let nextTimer=0;
+  const options={setTimer(callback,delay){assert.equal(delay,5000);const id=++nextTimer;callbacks.set(id,callback);return id;},clearTimer(id){callbacks.delete(id);}};
+  const progress=(pending,imported)=>({...connected,syncProgress:{pending,material:imported},jobs:[{id:'id',kind:'history',months:3,status:'completed',progress:{discovered:3,pending,imported,filtered:1,existing:1}}]});
+  const values=[progress(1,0),progress(1,0),progress(0,1)];
+  const f=fixture(async()=>values.shift(),options);
+  const tick=async()=>{const [id,fn]=callbacks.entries().next().value;callbacks.delete(id);await fn();};
+  await f.ui.refresh({role:'athlete'});assert.equal(callbacks.size,1);
+  await tick();assert.equal(f.changes,0);assert.equal(callbacks.size,1);
+  await tick();assert.equal(f.changes,1);assert.equal(callbacks.size,0);
+  assert.match(f.ui.render(),/1 importadas · 1 já presentes/);
+  assert.match(f.ui.render(),/Importação concluída/);
+  values.push(progress(1,0));await f.ui.refresh({role:'athlete'});assert.equal(callbacks.size,1);
+  f.ui.reset();assert.equal(callbacks.size,0);
 });
 
 test('desconexão exige confirmação e funciona mesmo com integração desabilitada',async()=>{

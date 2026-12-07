@@ -202,6 +202,68 @@ test('alterar a semana consulta a nova proposta sem aplicar ou preservar confirm
   assert.equal(f.nodes.get('#week-proposal-apply').elements.namedItem('confirmReviewed').checked, false);
 });
 
+test('abrir o rascunho ampliado sugere a semana vazia e só aplica ao documento local', async () => {
+  const saved = { ...plan, document: { ...document, start: '2026-12-08', totalWeeks: 2, schedule: { 1: [clone(session)], 2: [clone(session)] } } };
+  const draft = { ...clone(saved.document), name: 'Plano ampliado', totalWeeks: 3, schedule: { ...saved.document.schedule, 3: [] }, weekPhases: { 3: 'Threshold' } };
+  const snapshot = clone(draft);
+  const applied = { ...snapshot, schedule: { ...snapshot.schedule, 3: [clone(session)] } };
+  const f = fixture((url, options) => {
+    assert.deepEqual(options.body.draft, snapshot);
+    assert.equal(options.body.version, saved.version);
+    assert.equal(options.body.week, 3);
+    return url.endsWith('/apply') ? { document: applied, appliedWeek: 3 } : { proposal: { ...clone(proposal), week: 3, targetWeek: 3, phase: 'Threshold' } };
+  });
+
+  await f.ui.open({ plan: saved, draft, week: 2 });
+  assert.match(f.html, /Plano ampliado/);
+  assert.match(f.html, /value="3" selected>Semana 3 · 22\/12\/2026–28\/12\/2026 · sem sessões/);
+  assert.match(f.html, /Limiar/);
+  assert.match(f.html, /Use Salvar rascunho/);
+  draft.name = 'Alteração posterior ao pedido';
+  f.nodes.get('#week-proposal-apply').elements.namedItem('confirmReviewed').checked = true;
+  submit(f); await settle();
+  assert.deepEqual(f.calls.map(call => call.url), ['/api/plans/plan-id/week-proposal', '/api/plans/plan-id/week-proposal/apply']);
+  assert.deepEqual(f.applied, [{ saved: applied, week: 3 }]);
+  assert.equal(f.closed, 1);
+  assert.equal(saved.document.totalWeeks, 2);
+});
+
+test('atualizar após conflito preserva a versão de base e todas as alterações locais', async () => {
+  const draft = { ...clone(document), start: today, schedule: { 1: [], 2: [] } };
+  const f = fixture((url) => {
+    if (url.endsWith('/apply')) throw Object.assign(new Error('O planejamento mudou desde a análise.'), { status: 409 });
+    return { proposal: { ...clone(proposal), week: 1, targetWeek: 1, start: today } };
+  });
+  await f.ui.open({ plan, draft });
+  assert.equal(f.calls[0].options.body.week, 1);
+  f.nodes.get('#week-proposal-apply').elements.namedItem('confirmReviewed').checked = true;
+  submit(f); await settle();
+  assert.equal(f.nodes.get('#week-proposal-apply button[type="submit"]').disabled, true);
+  assert.match(f.nodes.get('#week-planner-error').textContent, /As alterações continuam no rascunho aberto/);
+  f.nodes.get('[data-week-regenerate]').events.click(); await settle();
+  assert.deepEqual(f.calls.at(-1).options.body, { version: plan.version, week: 1, draft });
+  assert.equal(f.calls.every(call => call.options?.method === 'POST'), true);
+  assert.equal(f.nodes.get('#week-proposal-apply').elements.namedItem('confirmReviewed').checked, false);
+  assert.equal(f.applied.length, 0);
+});
+
+test('a revisão distingue a base planejada, a proposta inicial e a reserva de musculação', () => {
+  const strength = { id: 'strength', day: 5, sport: 'strength', custom: { name: 'Musculação · dia reservado', allocationOnly: true } };
+  const sports = [
+    { ...proposal.analysis.sports[0], referenceSource: 'planned', referenceWeeks: [1] },
+    { sport: 'bike', referenceSource: 'starter', proposedMinutes: 60, proposedSessions: 2, availableDays: [1, 5] },
+    { sport: 'strength', referenceSource: 'allocation', proposedSessions: 1, availableDays: [5] },
+  ];
+  const html = renderWeekProposal({ ...proposal, analysis: { ...proposal.analysis, sports } });
+  assert.match(html, /Sessões planejadas · semana 1/);
+  assert.match(html, /Dias usados nas semanas planejadas/);
+  assert.match(html, /Proposta inicial pelo nível e disponibilidade/);
+  assert.match(html, /1 dia reservado/);
+  const slot = renderWeekSessions({ ...proposal, sessions: [strength], sessionDetails: [{ sessionId: 'strength', allocationOnly: true }] });
+  assert.match(slot, /Dia reservado para a musculação/);
+  assert.doesNotMatch(slot, /TSS|PSE|Conferir blocos|indisponível/);
+});
+
 
 test('compromissos de avaliação e dia livre aparecem sem presumir que são sessões geradas', () => {
   const html = renderWeekProposal({ ...proposal, analysis: { ...proposal.analysis, reservedTestDates: ['2026-12-10'], freeDay: 7 } });

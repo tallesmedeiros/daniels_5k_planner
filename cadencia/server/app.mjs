@@ -11,6 +11,7 @@ import { installV4 } from './v4.mjs';
 import { installV5 } from './v5.mjs';
 import { installPlanManagement } from './plan-management.mjs';
 import { installFitnessWorkflow } from './fitness-workflow.mjs';
+import { installReadiness } from './readiness.mjs';
 import { installWeekPlanner } from './week-planner.mjs';
 import { publicAppearance, normalizeAppearance } from './profile-appearance.mjs';
 import { createStravaClient } from './strava-client.mjs';
@@ -123,8 +124,9 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
   const v2=installV2(app,{pool,config,library,authenticated,coach,csrf,limit,rateLimit,asyncRoute,startSession,identity});
   installPlanManagement(app,{pool,authenticated,planner:v2.planner,csrf,asyncRoute});
   installFitnessWorkflow(app,{pool,authenticated,csrf,limit,asyncRoute,v2});
+  installReadiness(app,{pool,authenticated,csrf,limit,asyncRoute,v2});
   const v5=installV5(app,{pool,authenticated,csrf,limit,asyncRoute,v2});
-  installV3(app,{pool,library,authenticated,csrf,limit,asyncRoute,v2,v5});
+  installV3(app,{pool,config,library,authenticated,csrf,limit,asyncRoute,v2,v5});
   const v4=await installV4(app,{pool,library,authenticated,csrf,limit,asyncRoute,v5});
   installWeekPlanner(app,{pool,authenticated,coach,csrf,limit,asyncRoute,library,planPayload});
   const stravaClient=createStravaClient({config, ...(stravaFetch ? {fetchImpl:stravaFetch} : {})});

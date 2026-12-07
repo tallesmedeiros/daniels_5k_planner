@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {copyCalendarSession, moveCalendarSession, pasteCalendarSession} from '../public/calendar-operations.mjs';
+import {applyCombination} from '../public/schedule.mjs';
+import {isRestorablePlan, validateSession} from '../public/validation.mjs';
 import {normalizeDocument} from '../server/validation.mjs';
 
 const slot = (id, day = 2) => ({id, day, sport:'run', classification:'E', templateId:'run-easy', time:'07:30'});
@@ -25,6 +27,27 @@ function freezeDeep(value) {
   if (value && typeof value === 'object') {Object.values(value).forEach(freezeDeep);Object.freeze(value);}
   return value;
 }
+
+test('preserva uma reserva de musculação sem criar prescrição nem combinar treinos', () => {
+  const custom = {name:'Musculação · dia reservado',sport:'strength',classification:'E',notes:'',allocationOnly:true,blocks:[]};
+  const allocation = {id:'strength-day',day:2,sport:'strength',classification:'E',custom};
+  const original = plan([allocation,slot('run')]);
+  const templates = new Set(['run-easy']);
+  assert.equal(isRestorablePlan(original,templates),true);
+  assert.deepEqual(validateSession(custom),[]);
+  for (const invalid of [{...custom,allocationOnly:false},{...custom,sport:'run'},{...custom,classification:'Q1'},{...custom,blocks:null},{...custom,prescription:'rpe'}]) {
+    assert.ok(validateSession(invalid).length);
+  }
+  const snapshot = copyCalendarSession(allocation);
+  const {document:pasted} = pasteCalendarSession(original,{snapshot,targetWeek:2,targetDay:7,idFactory:()=> 'copied-strength-day'});
+  assert.deepEqual(pasted.schedule[2][0],{...allocation,id:'copied-strength-day',day:7});
+  assert.deepEqual(normalizeDocument(pasted,'Atleta',{templateIds:templates}),pasted);
+  assert.throws(()=>applyCombination(original.schedule[1],{id:'combo',name:'Combinado',stages:[{id:allocation.id,transitionMinutes:0},{id:'run',transitionMinutes:0}]}),/reserva de musculação/);
+  const mixed = {...allocation,templateId:'run-easy'};
+  assert.equal(isRestorablePlan(plan([mixed]),templates),false);
+  assert.throws(()=>normalizeDocument(plan([mixed]),'Atleta',{templateIds:templates}),/inválidos/);
+  assert.throws(()=>copyCalendarSession(mixed),/nem fazer parte/);
+});
 
 test('move entre semanas preserva identidade, prescrição, horários e sessões de destino', () => {
   const original = freezeDeep(plan([slot('run'),slot('stay',5)],[slot('destination',6)]));

@@ -1,6 +1,6 @@
 import { randomUUID, randomBytes } from 'node:crypto';
 import { hashPassword, emailAddress, personName, digest } from './security.mjs';
-import { validateSession } from '../public/validation.mjs';
+import { isStrengthAllocation, validateSession } from '../public/validation.mjs';
 import { calculateAssessment, assessmentStatus } from '../public/fitness.mjs';
 import { decorateCatalog } from '../public/catalog.mjs';
 import { estimatePlannedTss } from '../public/training-load.mjs';
@@ -98,6 +98,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
   }
   function loadFor(session,profile){
+    if(isStrengthAllocation(session))return {available:false,points:null,reason:'Dia reservado à musculação, sem prescrição de treino.',warnings:[]};
     const template=session?.templateId?templates.get(session.templateId):null;
     if(session?.templateId&&!template)return {available:false,points:null,reason:'Modelo de treino não encontrado.',warnings:[]};
     const canonical=template&&!session.custom?{...session,sport:template.sport||'run'}:session;
@@ -107,6 +108,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     const profile=await profileForId(athleteId);
     const sessions=Object.create(null);
     for(const list of Object.values(document.schedule||{}))for(const session of list){
+      if(isStrengthAllocation(session))continue;
       sessions[session.id]=loadFor(session,profile);
     }
     return {calculatedAt:new Date().toISOString(),metrics:profile.metrics,runBasis:profile.profile.runBasis,bikeBasis:profile.profile.bikeBasis,sessions};
@@ -162,6 +164,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
       if(!trainer.rowCount)throw fail(400,'Código indisponível. Solicite outro ao treinador.');
       const result=await client.query("UPDATE users SET coach_id=$1,coaching_preference='coach' WHERE id=$2 AND role='athlete' AND coach_id IS NULL AND active=TRUE RETURNING id,name,email,role,coach_id,coaching_preference,profile",[rows[0].coach_id,req.user.id]);
       if(!result.rowCount)throw fail(409,'A conta já está vinculada a um treinador.');
+      await client.query('UPDATE athlete_readiness_sharing SET coach_id=NULL, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE athlete_id=$1 AND coach_id IS NOT NULL',[req.user.id]);
       updated=result.rows[0];
       await client.query('COMMIT');
     }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
@@ -246,6 +249,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
   }));
   function personalInput(body){
     if(!object(body))throw fail(422,'Informe a sessão personalizada.');
+    if(body.session?.allocationOnly===true)throw fail(422,'A biblioteca de treinos exige uma sessão com prescrição.');
     const name=personName(body.name);
     if(!TYPES.includes(body.type)||!Array.isArray(body.levels)||body.levels.length<1||body.levels.length>3||new Set(body.levels).size!==body.levels.length||body.levels.some(level=>!LEVELS.includes(level)))throw fail(422,'Escolha o tipo e ao menos um nível da sessão.');
     const errors=validateSession(body.session);

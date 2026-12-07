@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateWeekProposal,WEEK_PLANNER_POLICY} from '../server/week-planner-engine.mjs';
 import {calculateActivityTss} from '../public/training-load.mjs';
-import {validateSession,isRestorablePlan} from '../public/validation.mjs';
+import {validateSession,isRestorablePlan,sessionTotals} from '../public/validation.mjs';
 const shift=(date,days)=>new Date(Date.parse(date+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
 const TODAY='2026-12-04',TARGET='2026-12-07';
 const metric=(value,date='2026-11-01')=>({value,assessedAt:date,reviewDays:84});
@@ -175,4 +175,77 @@ test('preserves short and long habitual days without redistributing removed avai
   f.input.profile.availability.run=[1,3];result=run(f.input);
   assert.deepEqual(result.sessionDetails.map(item=>item.durationMinutes),[15,15]);
   assert.equal(result.analysis.sports[0].unscheduledMinutes,90);
+});
+
+test('draft mode makes a conservative starter on actual weekdays and reserves strength without a workout',()=>{
+  const f=fixture(),today='2026-12-06'; // Sunday: day 2 of the plan is Monday.
+  Object.assign(f.document,{start:today,frequency:5});
+  const input={document:f.document,targetWeek:1,today,allowPlanned:true,profile:{level:'intermediate',availability:{run:[7,2,4,6],bike:[1,3,5],strength:[1,3],swim:[1,2,7]}}};
+  const result=run(input);
+  assert.equal(result.algorithmVersion,'assisted-week-v2');assert.equal(result.canApply,true);
+  assert.equal(result.sessions.filter(session=>['run','bike'].includes(session.sport)).length,5);
+  assert.ok(result.sessions.some(session=>session.classification==='L'));
+  for(const session of result.sessions){
+    const date=new Date(shift(result.start,session.day-1)+'T12:00:00Z'),weekday=(date.getUTCDay()+6)%7+1;
+    assert.ok(input.profile.availability[session.sport]?.includes(weekday));
+    assert.deepEqual(validateSession(session.custom),[]);
+    if(session.sport==='strength'){
+      assert.equal(session.custom.allocationOnly,true);assert.deepEqual(session.custom.blocks,[]);
+      const details=result.sessionDetails.find(item=>item.sessionId===session.id);
+      assert.equal(details.allocationOnly,true);assert.equal(details.durationMinutes,null);assert.equal(details.estimatedTss,null);
+    }else assert.ok(session.custom.blocks.every(block=>block.prescription==='rpe'&&block.intensity.rpe===3));
+  }
+  assert.equal(result.sessions.filter(session=>session.sport==='strength').length,2);
+  assert.equal(result.analysis.sports.find(row=>row.sport==='run').referenceSource,'starter');
+  assert.equal(result.analysis.sports.find(row=>row.sport==='strength').referenceSource,'allocation');
+  assert.ok(result.analysis.weeks.every(week=>week.activityCount===0&&week.tss===null));
+  assert.equal(result.analysis.load.proposedTss,null);
+  assert.ok(result.analysis.freeDay&&!result.sessions.some(session=>session.day===result.analysis.freeDay));
+});
+
+test('planned references use accurate time from template and pace without treating the draft as executed',()=>{
+  const f=fixture(),template={id:'run-minutes',warmup:[],main:[{kind:'continuous',duration_min:30,zone:'E'}],cooldown:[]};
+  const custom=(name,classification,work,prescription,intensity)=>({name,sport:'run',classification,blocks:[{stage:'main',kind:'continuous',work,prescription,intensity}]});
+  f.document.schedule[2]=[
+    {id:'template',day:1,sport:'run',classification:'E',templateId:template.id},
+    {id:'pace',day:3,sport:'run',classification:'L',custom:custom('Ritmo conhecido','L',{value:8,unit:'km'},'pace',{paceFast:'5:00',paceSlow:'5:00'})},
+    {id:'unknown',day:5,sport:'run',classification:'E',custom:custom('Distância sem ritmo','E',{value:10,unit:'km'},'rpe',{rpe:3})},
+  ];
+  const options={document:f.document,targetWeek:3,today:'2026-11-04',allowPlanned:true,templates:[template],profile:{availability:{run:[1,3,5]}}};
+  const result=run(options),row=result.analysis.sports[0];
+  assert.equal(result.canApply,true);assert.equal(row.referenceSource,'planned');assert.deepEqual(row.referenceWeeks,[2]);
+  assert.deepEqual(result.sessions.map(session=>[session.day,session.classification,sessionTotals(session.custom).durationMin]),[[1,'E',30],[3,'L',40],[5,'E',20]]);
+  assert.equal(row.referenceMinutes,null);assert.equal(row.proposedMinutes,90);
+  assert.equal(result.analysis.load.referenceWeeklyMinutes,null);assert.match(result.warnings.join(' '),/duração verificável/);
+});
+
+test('draft weeks can progress from an easy starter into moderate work and a taper without compounding dose',()=>{
+  const f=fixture(),today='2026-12-07';
+  Object.assign(f.document,{start:today,totalWeeks:5,mesocycles:[{id:'base',phase:'Base',weeks:2},{id:'build',phase:'EarlyQ',weeks:1},{id:'taper',phase:'Taper',weeks:2}],schedule:{1:[],2:[],3:[],4:[],5:[]}});
+  const propose=(targetWeek,extra={})=>run({document:f.document,targetWeek,today,profile:{availability:{run:[1,3,5]}},allowPlanned:true,...extra});
+  const first=propose(1);f.document.schedule[1]=first.sessions;
+  const second=propose(2);f.document.schedule[2]=second.sessions;
+  const third=propose(3);f.document.schedule[3]=third.sessions;
+  assert.equal(third.analysis.sports[0].referenceSource,'planned');assert.deepEqual(third.analysis.sports[0].referenceWeeks,[1,2]);
+  const quality=third.sessions.filter(session=>session.classification==='Q1');
+  assert.equal(quality.length,1);assert.equal(quality[0].custom.blocks.find(block=>block.stage==='main').intensity.rpe,4);
+  assert.equal(third.analysis.sports[0].proposedMinutes,second.analysis.sports[0].proposedMinutes);
+  const blocked=propose(3,{feedback:[{date:today,feedback:{discomfort:5}}]});assert.equal(blocked.canApply,false);
+  const fourth=propose(4);f.document.schedule[4]=fourth.sessions;
+  const fifth=propose(5);
+  assert.equal(fourth.phase,'Taper');assert.equal(fourth.analysis.sports[0].policyVolumeFactor,0.7);
+  assert.equal(fifth.analysis.sports[0].proposedMinutes,fourth.analysis.sports[0].proposedMinutes);
+});
+
+test('observed draft cycling remains the primary reference and uses Friel power within the observed TSS ceiling',()=>{
+  const f=fixture({sport:'bike',phase:'Interval',power:280});
+  f.document.schedule[5]=[{id:'other-bicycle-day',day:2,sport:'bike',classification:'E',custom:{name:'Pedal planejado',sport:'bike',classification:'E',blocks:[{stage:'main',kind:'continuous',work:{value:20,unit:'min'},prescription:'rpe',intensity:{rpe:3}}]}}];
+  f.input.profile.availability={bike:[1,3,5],swim:[2]};
+  const result=run({...f.input,allowPlanned:true}),row=result.analysis.sports[0];
+  assert.equal(result.canApply,true);assert.equal(row.referenceSource,'observed');
+  assert.deepEqual(result.sessions.map(session=>session.day),[1,3,5]);
+  const bikeIntervals=result.sessions.flatMap(session=>session.custom.blocks).find(block=>block.kind==='interval');
+  assert.ok(bikeIntervals);assert.equal(bikeIntervals.prescription,'powerPct');
+  assert.deepEqual(bikeIntervals.intensity,{basis:'FTP',percentMin:106,percentMax:120});
+  assert.ok(row.estimatedTss<=row.targetTss+.01);
 });

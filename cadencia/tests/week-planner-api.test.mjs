@@ -37,6 +37,17 @@ test('target selection uses plan weeks and requires a future fortnight',()=>{
   assert.throws(()=>proposalTarget(doc,9,'2026-12-04'),/fora do planejamento/);
 });
 
+test('draft target selects the first empty eligible week without a two-week horizon',()=>{
+  const day='2026-12-04',doc={...document(day,{filled:true}),start:day};
+  const draft={draft:true};
+  assert.equal(proposalTarget(doc,undefined,day,draft).week,1);
+  doc.schedule[4]=[];
+  doc.schedule[5]=[];
+  assert.deepEqual(proposalTarget(doc,undefined,day,draft),{week:4,start:'2026-12-25',end:'2026-12-31'});
+  assert.equal(proposalTarget(doc,8,day,draft).week,8);
+  assert.throws(()=>proposalTarget(doc,1,shift(day,1),draft),/ainda não começou/);
+});
+
 test('assisted week API enforces privacy, review and draft isolation ('+(real?'PostgreSQL':'pg-mem')+')',async t=>{
   const db=await database();t.after(db.close);const pool=db.pool;await migrate(pool);
   const app=await createApp({pool,config:loadConfig({NODE_ENV:'test',APP_ORIGIN:ORIGIN})}),day=today(),encoded=await hashPassword(PASSWORD);
@@ -76,6 +87,41 @@ test('assisted week API enforces privacy, review and draft isolation ('+(real?'P
     const proposal=await preview();assert.equal(proposal.canApply,false);assert.deepEqual(proposal.sessions,[]);assert.ok(proposal.blockedReasons.length);
     ok(await apply(proposal),422);
     const row=(await pool.query('SELECT document,version FROM plans WHERE id=$1',[plan.id])).rows[0];assert.equal(row.version,1);assert.deepEqual(row.document.schedule[6],[]);
+  });
+  await t.test('a local extension can be reviewed and applied without saving or changing the publication',async()=>{
+    const baseDocument={...document(day),start:shift(day,15),totalWeeks:2,
+      mesocycles:[{id:randomUUID(),phase:'Base',weeks:2}],schedule:{1:[slot(1),slot(3),slot(5)],2:[slot(1),slot(3),slot(5)]}};
+    const created=ok(await send(coach,'post','/api/plans',{athleteId:athlete.id,document:baseDocument}),201).plan;
+    const path=`/api/plans/${created.id}`;
+    const saved=ok(await send(coach,'post',path+'/publish',{version:created.version})).plan;
+    const draft={...saved.document,name:'Planejamento ampliado',totalWeeks:3,
+      mesocycles:[...saved.document.mesocycles,{id:randomUUID(),phase:'Threshold',weeks:1}],schedule:{...saved.document.schedule,3:[]}};
+    const {proposal}=ok(await send(coach,'post',path+'/week-proposal',{version:saved.version,draft}));
+    assert.equal(proposal.week,3);
+    assert.equal(proposal.phase,'Threshold');
+    assert.equal(proposal.canApply,true,JSON.stringify(proposal.blockedReasons));
+    const running=proposal.analysis.sports.find(item=>item.sport==='run');
+    assert.equal(running.referenceSource,'planned');
+    assert.deepEqual(running.referenceWeeks,[1,2]);
+    assert.ok(proposal.sessions.length);
+
+    const body={version:saved.version,week:3,proposalId:proposal.proposalId,confirmReviewed:true,draft};
+    ok(await send(coach,'post',path+'/week-proposal/apply',{...body,version:saved.version+1}),409);
+    ok(await send(coach,'post',path+'/week-proposal/apply',{...body,draft:{...draft,weekPhases:{3:'Interval'}}}),409);
+    ok(await send(other,'post',path+'/week-proposal/apply',body),404);
+    const result=ok(await send(coach,'post',path+'/week-proposal/apply',body));
+    assert.equal(result.appliedWeek,3);
+    assert.equal(result.plan,undefined);
+    assert.deepEqual(result.document,{...draft,completed:false,schedule:{...draft.schedule,3:proposal.sessions}});
+
+    const unchanged=ok(await coach.client.get(path)).plan;
+    assert.equal(unchanged.version,saved.version);
+    assert.deepEqual(unchanged.document,saved.document);
+    const persisted=ok(await send(coach,'put',path,{version:saved.version,document:result.document})).plan;
+    assert.equal(persisted.version,saved.version+1);
+    assert.deepEqual(persisted.document,result.document);
+    const viewed=ok(await athlete.client.get(path)).plan;
+    assert.deepEqual(viewed.document,saved.document);
   });
   const ids=[];for(const offset of [-21,-19,-17,-14,-12,-10,-7,-5,-3])ids.push(await activity(offset));
   await t.test('proposal is deterministic, quantified when available and detached from persistence',async()=>{
@@ -162,5 +208,33 @@ test('assisted week API enforces privacy, review and draft isolation ('+(real?'P
     const proposal=await preview(),responses=await Promise.all([apply(proposal,{replaceExisting:true}),apply(proposal,{replaceExisting:true})]);
     assert.deepEqual(responses.map(response=>response.status).sort(),[200,409]);
     plan=responses.find(response=>response.status===200).body.plan;
+  });
+  await t.test('published strength reservations stay in the calendar and out of training metrics',async()=>{
+    const custom={name:'Musculação · dia reservado',sport:'strength',classification:'E',allocationOnly:true,blocks:[],notes:''};
+    const reserve=day=>({id:randomUUID(),day,sport:'strength',classification:'E',custom});
+    const todayReservation=reserve(1),tomorrowReservation=reserve(2);
+    const doc={...document(day,{filled:true}),start:day};
+    doc.schedule[1].push(todayReservation,tomorrowReservation);
+    const created=ok(await send(coach,'post','/api/plans',{athleteId:athlete.id,document:doc}),201).plan;
+    const path=`/api/plans/${created.id}`;
+    const published=ok(await send(coach,'post',path+'/publish',{version:created.version})).plan;
+    const viewed=ok(await athlete.client.get(path)).plan;
+    assert.deepEqual(viewed.document.schedule[1].slice(-2),[todayReservation,tomorrowReservation]);
+    assert.equal(Object.hasOwn(viewed.loads,todayReservation.id),false);
+    assert.equal(Object.hasOwn(viewed.loads,doc.schedule[1][0].id),true);
+    const {sessions}=ok(await athlete.client.get(path+'/execution'));
+    assert.equal(sessions.length,doc.totalWeeks*3);
+    ok(await send(athlete,'put',`${path}/executions/${todayReservation.id}`,{publicationVersion:published.publishedVersion,version:0,status:'completed',activityIds:[]}),404);
+
+    const projected=ok(await athlete.client.get(`${athletePath}/training-load`).query({from:day,to:shift(day,2),planId:created.id}));
+    const tomorrow=projected.days.find(item=>item.date===shift(day,1));
+    assert.equal(tomorrow.sessionCount,0);
+    assert.equal(tomorrow.plannedMissingCount,0);
+    const {athletes}=ok(await athlete.client.get('/api/adherence/summary').query({period:'week',date:day}));
+    assert.ok(athletes[0].sessions.some(item=>item.sessionId===doc.schedule[1][0].id));
+    assert.ok(athletes[0].sessions.every(item=>item.sessionId!==todayReservation.id));
+    const saved=ok(await send(athlete,'post',athletePath+'/activities',{name:'Musculação realizada',performedOn:day,input:{sport:'strength',durationSeconds:1800}}),201);
+    assert.equal(saved.analysis.state,'unmatched');
+    ok(await send(coach,'post',athletePath+'/library',{name:'Musculação reservada',type:'easy',levels:['beginner'],session:custom}),422);
   });
 });

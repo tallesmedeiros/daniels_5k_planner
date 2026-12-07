@@ -28,33 +28,35 @@ No ensaio randomizado de Buist e colaboradores, com corredores iniciantes, o pro
 
 Os métodos de TSS por potência, ritmo e FC, as referências exigidas e suas aproximações estão em [METODOLOGIA_CARGA.md](METODOLOGIA_CARGA.md). VDOT, FTP e demais avaliações conservam sua data e procedência; o assistente não fabrica limiares para completar dados faltantes.
 
-## Regras operacionais da versão `assisted-week-v1`
+## Regras operacionais da versão `assisted-week-v2`
 
 A análise é determinística: os mesmos dados, a mesma semana e a mesma data de referência produzem a mesma proposta. Não há modelo de linguagem, treinamento de rede neural ou inferência de dados não registrados neste fluxo.
 
+Para corrida, a proposta adapta a organização de Jack Daniels em treinos leves, longos e de qualidade, conforme o período da preparação. Para ciclismo, adapta a ênfase de Joe Friel em endurance na base, estímulos mais específicos na construção e redução de volume no polimento. O Cadencia usa suas próprias regras para encaixar as sessões na disponibilidade do atleta e limitar o volume e a intensidade. [Jack Daniels](https://news.vdoto2.com/2018/06/ask-dr-jack-daniels-crowdsourced-edition/) · [Joe Friel](https://joefrieltraining.com/kiss-periodization/) · [Faixas de potência de Friel](https://joefrieltraining.com/ride-inside-workouts/)
+
 | Decisão | Regra da implementação | Significado |
 |---|---|---|
-| Semana a preparar | Período de sete dias do planejamento, com início posterior a hoje e nos próximos 14 dias. | Usa a data inicial do plano, sem presumir que toda semana começa na segunda-feira. |
-| Histórico exibido | Seis períodos de sete dias anteriores à semana proposta; atividades posteriores à data atual não entram como realizadas. | Um período ainda em andamento aparece como incompleto. |
-| Referência recente | Até quatro períodos completos mais recentes. A análise exige pelo menos dois com duas ou mais atividades registradas em cada um. | É um mínimo operacional, não uma comprovação de adaptação. |
-| Modalidades geradas | Corrida, ciclismo e, quando há rotina anterior, um espaço de musculação habitual a ser detalhado pelo treinador. | Natação e outras modalidades não são convertidas para outra modalidade. |
-| Histórico por modalidade | Pelo menos duas semanas ativas e uma ocorrência na última semana completa. | A disponibilidade isolada não autoriza iniciar uma nova modalidade automaticamente. |
-| Volume inicial | Menor valor entre a mediana dos minutos nas semanas ativas e os minutos da última semana completa, calculado separadamente por modalidade. | O gerador mantém ou reduz o volume; não aplica progressão automática. |
+| Semana a preparar | Período de sete dias do rascunho, com início hoje ou em uma data futura. A primeira opção é uma semana elegível ainda vazia. | Usa a data inicial do plano, sem presumir que toda semana começa na segunda-feira. |
+| Histórico realizado | Para um alvo nos próximos 14 dias, considera até quatro períodos completos de referência e requer pelo menos dois com duas ou mais atividades para usar essa fonte. A modalidade precisa aparecer em duas semanas ativas e na última semana completa. | Os registros acessíveis ao treinador ajudam a dimensionar a proposta. Fora dessa janela, aparecem como contexto para revisão. |
+| Semanas planejadas | Na falta de referência realizada adequada, examina modalidade, dias, classificação e duração de até quatro semanas anteriores do rascunho. | A intenção do plano orienta a distribuição. A duração e o TSS realizados continuam baseados nos registros de atividades. |
+| Proposta inicial | Sem semanas anteriores úteis para a modalidade, a proposta parte de sessões leves por duração e PSE, com frequência e minutos conservadores ajustados ao nível, aos dias informados e à fase. | A proposta pode ser revisada e ajustada antes de salvar. A falta de disponibilidade impede sugerir dias para aquela modalidade. |
+| Modalidades | Gera sessões de corrida e ciclismo. A musculação ocupa um dia compatível como reserva sem duração, intensidade ou exercícios. | O treinador pode converter a reserva em uma sessão prescrita. A reserva fica fora do TSS, da execução e da aderência. A disponibilidade de natação continua visível no calendário. |
+| Volume com histórico realizado | O ponto de partida é o menor valor entre a mediana dos minutos ativos e os minutos da última semana completa. Em Base ou Introdução à qualidade, dados recentes comparáveis e sem sinais para redução podem permitir até 5% a mais de duração dentro do orçamento de TSS observado. | O aumento de duração é um limite operacional sujeito à revisão. Uma semana planejada, isoladamente, não autoriza aumentar o volume. |
 | Orçamento de TSS | Quando o histórico tem carga calculável e método/referência comparáveis à avaliação atual, usa o menor TSS entre a mediana semanal da modalidade e a última semana completa, com o fator de ajuste. | Manter minutos não autoriza elevar silenciosamente a dose estimada. Se necessário, a proposta retira qualidade e reduz duração; não transfere a carga retirada para outro dia ou modalidade. |
 | Frequência | Limitada pela mediana da frequência observada, pela última semana completa, pela disponibilidade e por até seis sessões por modalidade. | O limite é um teto do produto; não é uma meta mínima. |
 | Duração de cada sessão | Usa a mediana observada naquele dia da semana e modalidade; dias novos usam a mediana da última semana. A duração máxima da última semana e os orçamentos de minutos/TSS continuam limitando a proposta. | Preserva a distinção entre dias curtos e longos. O volume de um dia indisponível não é concentrado nas sessões restantes. |
 | Distribuição | Até duas sessões geradas por dia e pelo menos um dia sem sessões geradas ou teste agendado. | Dias habituais ajudam a ordenar escolhas dentro da disponibilidade atual. |
-| Polimento | Fator de 0,70 sobre o volume inicial. | Redução de produto, sem alegação de taper ótimo para toda prova ou atleta. |
+| Polimento | Fator de 0,70 sobre o volume inicial. Se a referência for uma semana já planejada em polimento, o fator de polimento não se acumula. | Redução de produto aplicada na transição para essa fase. |
 | Elevação recente | Duração ou TSS comparável dos últimos sete dias acima de 1,20 da referência, globalmente ou na modalidade: fator de no máximo 0,90 e retirada de qualidade na modalidade afetada. | Sinal para revisão; o quociente não é ACWR validado nem risco de lesão. |
 | Retorno que merece atenção | Desconforto informado, PSE de pelo menos 8/10 ou dois retornos com dificuldade maior/objetivo não cumprido: fator de no máximo 0,85. | Uma sessão difícil pode ter sido intencional; a sugestão exige interpretação do treinador. |
 | Sete dias sem registro | Fator de no máximo 0,75, inclusive quando a ausência é específica de uma modalidade. | Pode representar pausa ou diário incompleto, não recuperação comprovada. |
 | Desconforto para revisão prévia | Um retorno de pelo menos 5/10, ou dois de pelo menos 3/10, nos últimos 14 dias impede aplicar a geração. | O treinador deve avaliar o relato individualmente. Os pontos de corte não são diagnóstico. |
-| Sessões de qualidade | No máximo uma na proposta, com referência vigente e evidência comparável de esforços anteriores; não é acrescentada diante dos avisos de carga/retorno/registro. | A fase do mesociclo orienta a ênfase, mas não autoriza intensidade sem evidência. |
+| Sessões de qualidade | No máximo uma na proposta. Intensidade quantificada exige referência vigente e esforços realizados comparáveis. Com dados apenas planejados, nas fases de construção o assistente pode manter um dia de qualidade em PSE moderada. Um novo estímulo moderado exige pelo menos dois dias com duração conhecida na modalidade em cada uma das duas semanas anteriores. | A fase orienta a ênfase. Testes próximos e sinais de carga ou de retorno podem retirar qualidade ou impedir a aplicação. |
 | Teste de aptidão agendado | O dia fica reservado, e os vizinhos não recebem qualidade. | A carga do teste não é inventada nem somada ao TSS proposto. |
 
 Quando mais de uma redução é acionada, usa-se o **menor fator**, sem multiplicar descontos sucessivos. A revisão considera os 14 dias recentes de retorno do atleta; o algoritmo não interpreta texto livre para diagnosticar dor ou doença.
 
-As zonas de qualidade dependem da fase: `Base` não acrescenta qualidade; `EarlyQ` admite até M; `Threshold`, `RS` e `Taper`, até T; `Interval`, até I; e `Repetition`, até R. A fase desejada é reduzida quando o histórico não sustenta a intensidade. As razões de intensidade usadas são coerentes com o cálculo de carga existente:
+As referências para esforços realizados dependem da fase. Base é leve. Introdução à qualidade admite trabalho moderado, e Limiar, Específico e Polimento admitem esforços de limiar quando há evidência. Intervalados admite trabalho ao nível de I. Repetições de corrida admite R, e essa fase no ciclismo usa I como teto. O histórico pode justificar um estímulo mais leve. A tabela descreve a triagem de evidências, e o ciclismo quantificado usa faixas percentuais da FTP:
 
 | Zona | Corrida: velocidade relativa ao limiar | Ciclismo: potência relativa à FTP | Trecho mínimo para evidência da zona |
 |---|---:|---:|---:|
@@ -91,7 +93,7 @@ Essas constantes são parâmetros do modelo. CTL não é uma medição direta de
 
 A proposta deve tornar verificáveis o período analisado, a fase usada, os dias escolhidos, os volumes por modalidade, a carga calculável e os motivos de ajustes. O treinador compara a sugestão com a resposta do atleta antes de aplicá-la.
 
-Aplicar a proposta não a publica. As sessões continuam editáveis no rascunho, e a revisão/publicação existente permanece responsável por entregar a prescrição ao atleta. Dados, disponibilidade ou plano alterados após a análise exigem uma proposta atualizada; uma prévia antiga não deve substituir silenciosamente decisões mais recentes.
+Aplicar a proposta altera o rascunho aberto no navegador. O treinador pode gerar outra semana em seguida e usar **Salvar rascunho** ao terminar. **Revisar e publicar** entrega a prescrição ao atleta. A aplicação recalcula a prévia com a versão salva de referência, o documento do rascunho e os dados disponíveis. Se alguma dessas informações mudar, o treinador precisa revisar outra proposta.
 
 A análise automática não recupera treinos desconhecidos, não corrige o diário e não confirma que a aptidão registrada ainda representa o atleta. A qualidade da proposta depende desses dados e da revisão humana.
 

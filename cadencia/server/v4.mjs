@@ -1,6 +1,7 @@
 import {canReadActivity,activitySource,PRIVATE_ACTIVITY_NOTICE} from './activity-access.mjs';
 import { randomUUID } from 'node:crypto';
 import { buildSessionComparison, buildAdherence } from '../public/execution.mjs';
+import { isStrengthAllocation } from '../public/validation.mjs';
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const SAFE_ID = /^[A-Za-z0-9_-]{1,200}$/;
@@ -46,6 +47,7 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
   function freezePrescriptions(document) {
     const prescriptions=Object.create(null);
     for(const list of Object.values(document.schedule||{}))for(const slot of list) {
+      if(isStrengthAllocation(slot))continue;
       prescriptions[slot.id]=slot.custom||templates.get(slot.templateId)||{name:'Modelo antigo indisponível',sport:slot.sport,unavailable:true};
     }
     return prescriptions;
@@ -82,7 +84,7 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
   function publishedSession(publication,id) {
     if(typeof id!=='string'||!SAFE_ID.test(id))throw fail(404,'Sessão publicada não encontrada.');
     for(const [week,list] of Object.entries(publication.document.schedule||{})) {
-      const session=list.find(slot=>slot.id===id);
+      const session=list.find(slot=>slot.id===id&&!isStrengthAllocation(slot));
       if(session)return {session,week:Number(week),date:shiftDate(publication.document.start,(Number(week)-1)*7+session.day-1)};
     }
     throw fail(404,'Sessão publicada não encontrada.');
@@ -106,6 +108,7 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
     const today=todayBR();
     const sessions=[];
     for(const [week,list] of Object.entries(publication.document.schedule||{}))for(const session of list) {
+      if(isStrengthAllocation(session))continue;
       const execution=executionMap.get(session.id);
       const automaticIds=execution?[]:await v5.automaticIds(pool,planId,publication.version,session.id);
       const allIds=execution?linkRows.filter(row=>row.execution_id===execution.id).map(row=>row.activity_id):automaticIds;
