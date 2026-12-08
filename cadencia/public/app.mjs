@@ -77,8 +77,16 @@ function openDialog(html){
   if(!wasOpen)dialog.showModal();
   const restored=focusName?[...dialog.querySelectorAll('[name]')].find(el=>el.name===focusName):null;
   const target=restored||dialog.querySelector('input:not([type=hidden]),select,textarea')||dialog.querySelector('button');
-  target?.focus({preventScroll:!!restored});
-  dialog.scrollTop=restored?scroll:0;
+  const applyFocus=()=>{
+    target?.focus({preventScroll:!!restored});
+    dialog.scrollTop=restored?scroll:0;
+  };
+  if(!dialog.inert){applyFocus();return;}
+  // Network handlers may render the dialog just before unlocking it.
+  const content=dialog.firstElementChild,openingFocus=document.activeElement;
+  requestAnimationFrame(()=>{
+    if(dialog.open&&!dialog.inert&&dialog.firstElementChild===content&&document.activeElement===openingFocus)applyFocus();
+  });
 }
 function closeDialog(){editDirty=false;dialog.close();dialog.innerHTML='';pendingPlan=null;pendingSession=null;editingPersonalId=null;dialogOrigin?.focus?.();dialogOrigin=null;}
 function requestClose(){if(networkBusy||dialog.getAttribute('aria-busy')==='true')return;if(editDirty&&!confirm('Descartar os ajustes ainda não aplicados nesta janela?'))return;closeDialog();}
