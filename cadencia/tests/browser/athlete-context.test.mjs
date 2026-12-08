@@ -127,18 +127,27 @@ test('prescrições respeitam o contexto nas trocas de atleta, plano, vínculo e
   await t.test('o editor conserva o foco escolhido logo após abrir', async t => {
     const coachPage = await coachWorkspace(t);
     await openPlan(coachPage, planAlpha);
-    const focusPreserved = await runSession(coachPage).evaluate((button, selector) => new Promise(resolve => {
+    await coachPage.evaluate(selector => {
       const dialog = document.querySelector('#dialog');
       const opened = new MutationObserver(() => {
         opened.disconnect();
         const duration = dialog.querySelector(selector);
         duration.focus();
-        requestAnimationFrame(() => resolve(document.activeElement === duration));
+        requestAnimationFrame(() => {
+          dialog.dataset.testFocusPreserved = String(document.activeElement === duration);
+        });
       });
       opened.observe(dialog, { attributes: true, attributeFilter: ['open'] });
-      button.click();
-    }), workDuration);
-    assert.equal(focusPreserved, true, 'O foco deve continuar no campo de duração depois da abertura.');
+    }, workDuration);
+    await editRun(coachPage);
+    const result = coachPage.locator('#dialog[data-test-focus-preserved]');
+    assert.equal(await result.getAttribute('data-test-focus-preserved'), 'true', 'O foco deve continuar no campo de duração depois da abertura.');
+
+    await button(coachPage, 'Cancelar').click();
+    await nav(coachPage, 'Painel').click();
+    await coachPage.getByRole('group', { name: 'Gerenciar Planejamento Alfa' })
+      .getByRole('button', { name: 'Editar planejamento', exact: true }).click();
+    await coachPage.locator('#plan-form [name="name"]:focus').waitFor();
   });
 
   await t.test('a abertura de Beta falha sem trocar a tela nem apagar o rascunho de Alfa', async t => {
