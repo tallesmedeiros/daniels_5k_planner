@@ -14,6 +14,8 @@ const password = 'Senha-local-para-auditoria--1';
 const library = id => `/api/library?athleteId=${id}`;
 const nav = (page, name) => page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name, exact: true });
 const button = (page, name) => page.getByRole('button', { name, exact: true });
+const runSession = page => page.locator('[data-action="select-session"][data-id="corrida"]');
+const workDuration = '#session-form [name="blocks.0.work.value"]';
 const session = name => ({
   name, sport: 'run', classification: 'E', notes: 'Orientação particular.',
   blocks: [{ stage: 'main', kind: 'continuous', work: { value: 30, unit: 'min' }, prescription: 'rpe', intensity: { rpe: 3 } }],
@@ -47,8 +49,8 @@ test('prescrições respeitam o contexto nas trocas de atleta, plano, vínculo e
   server.on('request', await createApp({ pool, config }));
   browser = await chromium.launch(process.env.CADENCIA_BROWSER_CHANNEL ? { channel: process.env.CADENCIA_BROWSER_CHANNEL } : {});
   const pageErrors = [];
-  async function browserPage() {
-    const page = await browser.newPage();
+  async function browserPage(options) {
+    const page = await browser.newPage(options);
     page.setDefaultTimeout(6000);
     page.on('pageerror', error => pageErrors.push(error.message));
     return page;
@@ -59,8 +61,15 @@ test('prescrições respeitam o contexto nas trocas de atleta, plano, vínculo e
     assert.ok(response.ok(), `${method} ${path}: ${JSON.stringify(body)}`);
     return body;
   }
-  const coachPage = await browserPage();
-  const coach = await call(coachPage, '/api/auth/login', { method: 'POST', data: { email: config.adminEmail, password } });
+  const coachFixture = await browserPage();
+  const coach = await call(coachFixture, '/api/auth/login', { method: 'POST', data: { email: config.adminEmail, password } });
+  const coachSession = await coachFixture.context().storageState();
+  async function coachWorkspace(t) {
+    const page = await browserPage({ storageState: coachSession });
+    t.after(() => page.close());
+    await page.goto(origin);
+    return page;
+  }
   async function athlete(name, alias) {
     const page = await browserPage();
     const account = await call(page, '/api/auth/register', { method: 'POST', data: { name, email: `${alias}@example.test`, password, role: 'athlete', coachingPreference: 'solo' } });
@@ -68,7 +77,7 @@ test('prescrições respeitam o contexto nas trocas de atleta, plano, vínculo e
     return { ...account, page };
   }
   async function link(account) {
-    const { code } = await call(coachPage, '/api/connections/codes', { method: 'POST', csrf: coach.csrfToken, data: { name: account.user.name, email: account.user.email } });
+    const { code } = await call(coachFixture, '/api/connections/codes', { method: 'POST', csrf: coach.csrfToken, data: { name: account.user.name, email: account.user.email } });
     return call(account.page, '/api/connections/redeem', { method: 'POST', csrf: account.csrfToken, data: { code } });
   }
   async function createPlan(account, author, name) {
@@ -78,26 +87,26 @@ test('prescrições respeitam o contexto nas trocas de atleta, plano, vínculo e
     return plan;
   }
   const openPlan = (page, plan) => page.locator(`[data-action="open-plan"][data-id="${plan.id}"]`).click();
-  const editRun = page => page.locator('[data-action="select-session"][data-id="corrida"]').click();
+  const editRun = page => runSession(page).click();
   const alpha = await athlete('Atleta Alfa', 'atleta-alfa');
   const beta = await athlete('Atleta Beta', 'atleta-beta');
   await link(alpha);
   await link(beta);
   const alphaLibraryName = 'Corrida particular de Alfa';
-  await call(coachPage, `/api/athletes/${alpha.user.id}/library`, {
+  await call(coachFixture, `/api/athletes/${alpha.user.id}/library`, {
     method: 'POST', csrf: coach.csrfToken, data: { name: alphaLibraryName, type: 'easy', levels: ['beginner'], session: session(alphaLibraryName) },
   });
   const betaProfile = `**/api/athletes/${beta.user.id}/profile`;
   const failure = 'Perfil temporariamente indisponível';
-  const failBetaProfile = () => coachPage.route(betaProfile, route => route.fulfill({ status: 503, json: { error: failure } }));
+  const failBetaProfile = page => page.route(betaProfile, route => route.fulfill({ status: 503, json: { error: failure } }));
 
-  await t.test('uma falha ao trocar de atleta mantém a biblioteca e o destinatário em Alfa', async () => {
-    await coachPage.goto(origin);
+  await t.test('uma falha ao trocar de atleta mantém a biblioteca e o destinatário em Alfa', async t => {
+    const coachPage = await coachWorkspace(t);
     await nav(coachPage, 'Biblioteca').click();
     await coachPage.locator('#library-scope').selectOption('personal');
     await coachPage.locator('[data-action="library-type"][data-type="easy"]').click();
     await coachPage.getByRole('heading', { name: alphaLibraryName }).waitFor();
-    await failBetaProfile();
+    await failBetaProfile(coachPage);
     const select = coachPage.locator('[name="libraryAthlete"]');
     await select.selectOption(beta.user.id);
     await coachPage.getByText(failure, { exact: true }).waitFor();
@@ -110,35 +119,61 @@ test('prescrições respeitam o contexto nas trocas de atleta, plano, vínculo e
     await coachPage.locator('#personal-save-status').getByText('Sessão salva na biblioteca deste atleta.', { exact: true }).waitFor();
     assert.ok((await call(coachPage, library(alpha.user.id))).personalSessions.some(item => item.name === name));
     assert.deepEqual((await call(coachPage, library(beta.user.id))).personalSessions, []);
-    await coachPage.unroute(betaProfile);
-    coachPage.once('dialog', dialog => dialog.accept());
-    await coachPage.locator('#dialog').getByRole('button', { name: 'Cancelar', exact: true }).click();
   });
 
-  const author = { ...coach, page: coachPage };
+  const author = { ...coach, page: coachFixture };
   const planAlpha = await createPlan(alpha, author, 'Planejamento Alfa');
   const planBeta = await createPlan(beta, author, 'Planejamento Beta');
-  await t.test('a abertura de Beta falha sem trocar a tela nem apagar o rascunho de Alfa', async () => {
-    await coachPage.reload();
+  await t.test('o editor conserva o foco escolhido logo após abrir', async t => {
+    const coachPage = await coachWorkspace(t);
+    await openPlan(coachPage, planAlpha);
+    const focusPreserved = await runSession(coachPage).evaluate((button, selector) => new Promise(resolve => {
+      const dialog = document.querySelector('#dialog');
+      const opened = new MutationObserver(() => {
+        opened.disconnect();
+        const duration = dialog.querySelector(selector);
+        duration.focus();
+        requestAnimationFrame(() => resolve(document.activeElement === duration));
+      });
+      opened.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+      button.click();
+    }), workDuration);
+    assert.equal(focusPreserved, true, 'O foco deve continuar no campo de duração depois da abertura.');
+  });
+
+  await t.test('a abertura de Beta falha sem trocar a tela nem apagar o rascunho de Alfa', async t => {
+    const coachPage = await coachWorkspace(t);
     await openPlan(coachPage, planAlpha);
     await editRun(coachPage);
-    await coachPage.locator('#session-form [name="blocks.0.work.value"]').fill('37');
+    const duration = coachPage.locator(workDuration);
+    await duration.fill('37');
+    assert.equal(await duration.inputValue(), '37');
     await button(coachPage, 'Aplicar ao calendário').click();
+    await coachPage.getByText('Sessão personalizada no rascunho.', { exact: true }).waitFor();
+    await editRun(coachPage);
+    assert.equal(await duration.inputValue(), '37');
+    await button(coachPage, 'Cancelar').click();
     await nav(coachPage, 'Painel').click();
-    await failBetaProfile();
-    coachPage.once('dialog', dialog => dialog.accept());
-    await openPlan(coachPage, planBeta);
+    await failBetaProfile(coachPage);
+    const confirmation = coachPage.waitForEvent('dialog').then(async dialog => {
+      await dialog.accept();
+      return dialog.message();
+    });
+    const [, message] = await Promise.all([openPlan(coachPage, planBeta), confirmation]);
+    assert.match(message, /Há alterações não salvas/);
     await coachPage.getByText(failure, { exact: true }).waitFor();
     await coachPage.getByRole('heading', { name: 'Planejamentos', exact: true }).waitFor();
     await nav(coachPage, 'Calendário').click();
     await coachPage.getByRole('heading', { name: 'Planejamento Alfa', exact: true }).waitFor();
     await editRun(coachPage);
-    assert.equal(await coachPage.locator('#session-form [name="blocks.0.work.value"]').inputValue(), '37');
-    await coachPage.locator('#dialog').getByRole('button', { name: 'Cancelar', exact: true }).click();
-    await coachPage.unroute(betaProfile);
+    assert.equal(await duration.inputValue(), '37');
+    const { plan: saved } = await call(coachPage, `/api/plans/${planAlpha.id}`);
+    assert.equal(saved.document.schedule[1][0].custom.blocks[0].work.value, 30);
   });
 
-  await t.test('mudanças de alvo atualizam o selo de zona antes de aplicar', async () => {
+  await t.test('mudanças de alvo atualizam o selo de zona antes de aplicar', async t => {
+    const coachPage = await coachWorkspace(t);
+    await openPlan(coachPage, planAlpha);
     const { profile } = await call(coachPage, `/api/athletes/${alpha.user.id}/training-zones`, {
       method: 'POST', csrf: coach.csrfToken, data: { name: 'FC de corrida', sport: 'run', basis: 'hr', zones: [{ id: 'leve', name: 'Leve', lower: 130, upper: 150 }] },
     });
@@ -161,7 +196,9 @@ test('prescrições respeitam o contexto nas trocas de atleta, plano, vínculo e
     await coachPage.locator('#dialog').getByRole('button', { name: 'Cancelar', exact: true }).click();
   });
 
-  await t.test('o diário carrega as amostras no detalhe e preserva os sensores após editar', async () => {
+  await t.test('o diário carrega as amostras no detalhe e preserva os sensores após editar', async t => {
+    const coachPage = await coachWorkspace(t);
+    await openPlan(coachPage, planAlpha);
     const base = `/api/athletes/${alpha.user.id}`;
     const performedOn = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const samples = [{ elapsedSeconds: 0, distanceMeters: 0, heartRate: 115 }, { elapsedSeconds: 300, distanceMeters: 1000, heartRate: 142 }, { elapsedSeconds: 600, distanceMeters: 2100, heartRate: 141 }];
@@ -237,7 +274,7 @@ test('prescrições respeitam o contexto nas trocas de atleta, plano, vínculo e
     await end.waitFor({ state: 'detached' });
     await button(page, 'Criar plano').waitFor();
     assert.equal((await call(page, '/api/session')).user.coachId, null);
-    assert.equal((await coachPage.request.get(origin + `/api/plans/${planBeta.id}`)).status(), 404);
+    assert.equal((await coachFixture.request.get(origin + `/api/plans/${planBeta.id}`)).status(), 404);
   });
   assert.deepEqual(pageErrors, []);
 });

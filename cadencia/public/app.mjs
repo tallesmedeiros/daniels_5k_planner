@@ -69,7 +69,17 @@ function phaseAt(week,plan=state){if(plan.weekPhases?.[week])return plan.weekPha
 function initial(athlete){const now=new Date();const start=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);return {schema:1,name:'Novo planejamento',athlete:athlete.name,start,totalWeeks:8,frequency:3,mesocycles:[{id:uid(),phase:'Base',weeks:8}],weekPhases:{},schedule:Object.fromEntries(Array.from({length:8},(_,i)=>[i+1,[]])),completed:false};}
 function persist(){state.completed=false;dirty=true;localRevision++;loadCache.clear();savedLabel='Alterações não salvas';}
 function toast(message,undo=null){clearTimeout(toastTimer);const scope=currentPlan?.id,revision=localRevision,version=currentPlan?.version;undoAction=undo;const el=document.querySelector('#toast');el.innerHTML=`<span>${esc(message)}</span>${undo?'<button id="toast-undo">Desfazer</button>':''}`;el.classList.add('show');if(undo)el.querySelector('button').onclick=()=>{if(networkBusy)return;if(scope===currentPlan?.id&&version===currentPlan?.version&&revision===localRevision)undoAction?.();undoAction=null;el.classList.remove('show');};toastTimer=setTimeout(()=>el.classList.remove('show'),undo?12000:6000);}
-function openDialog(html){const wasOpen=dialog.open,active=document.activeElement,focusName=dialog.contains(active)?active.name:null,scroll=dialog.scrollTop;if(!wasOpen)dialogOrigin=active;dialog.innerHTML=html;if(!wasOpen)dialog.showModal();requestAnimationFrame(()=>{const restored=wasOpen&&focusName?[...dialog.querySelectorAll('[name]')].find(el=>el.name===focusName):null;const target=restored||dialog.querySelector('input:not([type=hidden]),select,textarea')||dialog.querySelector('button');target?.focus({preventScroll:!!restored});dialog.scrollTop=restored?scroll:0;});}
+function openDialog(html){
+  const wasOpen=dialog.open,active=document.activeElement,scroll=dialog.scrollTop;
+  const focusName=wasOpen&&dialog.contains(active)?active.name:null;
+  if(!wasOpen)dialogOrigin=active;
+  dialog.innerHTML=html;
+  if(!wasOpen)dialog.showModal();
+  const restored=focusName?[...dialog.querySelectorAll('[name]')].find(el=>el.name===focusName):null;
+  const target=restored||dialog.querySelector('input:not([type=hidden]),select,textarea')||dialog.querySelector('button');
+  target?.focus({preventScroll:!!restored});
+  dialog.scrollTop=restored?scroll:0;
+}
 function closeDialog(){editDirty=false;dialog.close();dialog.innerHTML='';pendingPlan=null;pendingSession=null;editingPersonalId=null;dialogOrigin?.focus?.();dialogOrigin=null;}
 function requestClose(){if(networkBusy||dialog.getAttribute('aria-busy')==='true')return;if(editDirty&&!confirm('Descartar os ajustes ainda não aplicados nesta janela?'))return;closeDialog();}
 dialog.addEventListener('cancel',e=>{e.preventDefault();requestClose();});
