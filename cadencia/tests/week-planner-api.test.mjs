@@ -65,10 +65,11 @@ test('assisted week API enforces privacy, review and draft isolation ('+(real?'P
   const endpoint=()=>`/api/plans/${plan.id}/week-proposal`;
   const preview=async()=>ok(await send(coach,'post',endpoint(),{version:plan.version,week:6})).proposal;
   const apply=(proposal,extras={})=>send(coach,'post',endpoint()+'/apply',{version:plan.version,week:6,proposalId:proposal.proposalId,confirmReviewed:true,...extras});
-  async function activity(offset,{provider=null,privateSource=false,duration=1800}={}){
-    const id=randomUUID(),input={sport:'run',durationSeconds:duration,distanceMeters:duration/300*1000,paceSecondsPerKm:300};
-    const load=calculateActivityTss(input,{LTP:{...threshold,reviewDays:84}},{asOf:shift(day,offset)});
-    await pool.query('INSERT INTO activities(id,athlete_id,recorded_by,updated_by,name,performed_on,sport,input,load,thresholds,source_provider,source_private) VALUES($1,$2,$2,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[id,athlete.id,'Atividade '+id,shift(day,offset),'run',JSON.stringify(input),JSON.stringify(load),'{}',provider,privateSource]);
+  async function activity(offset,{provider=null,privateSource=false,duration=1800,started=false}={}){
+    const id=randomUUID(),performedOn=shift(day,offset),input={sport:'run',durationSeconds:duration,distanceMeters:duration/300*1000,paceSecondsPerKm:300};
+    if(started)input.startedAt=`${performedOn}T12:00:00Z`;
+    const load=calculateActivityTss(input,{LTP:{...threshold,reviewDays:84}},{asOf:performedOn});
+    await pool.query('INSERT INTO activities(id,athlete_id,recorded_by,updated_by,name,performed_on,sport,input,load,thresholds,source_provider,source_private) VALUES($1,$2,$2,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[id,athlete.id,'Atividade '+id,performedOn,'run',JSON.stringify(input),JSON.stringify(load),'{}',provider,privateSource]);
     return id;
   }
   await t.test('only current owning coach can generate; csrf/version/date are validated',async()=>{
@@ -122,6 +123,64 @@ test('assisted week API enforces privacy, review and draft isolation ('+(real?'P
     assert.deepEqual(persisted.document,result.document);
     const viewed=ok(await athlete.client.get(path)).plan;
     assert.deepEqual(viewed.document,saved.document);
+  });
+  await t.test('weekly evidence excludes unresolved visible duplicates; a private copy never changes the proposal',async()=>{
+    const body={version:plan.version,week:5,draft:plan.document};
+    const getProposal=async()=>ok(await send(coach,'post',endpoint(),body)).proposal;
+    const applyDraft=proposal=>send(coach,'post',endpoint()+'/apply',{...body,proposalId:proposal.proposalId,confirmReviewed:true});
+    const running=proposal=>proposal.analysis.sports.find(item=>item.sport==='run');
+    const fixtureIds=[];
+    const seed=async(offset,options)=>{const id=await activity(offset,options);fixtureIds.push(id);return id;};
+    const copy=async offset=>{
+      const date=shift(day,offset),result=ok(await send(coach,'post',athletePath+'/activities',{name:'Cópia do esforço',performedOn:date,input:{
+        sport:'run',durationSeconds:1800,distanceMeters:6000,paceSecondsPerKm:300,startedAt:`${date}T12:00:00Z`,source:{format:'tcx',fileName:'treino.tcx'},
+      }}),201);
+      fixtureIds.push(result.activity.id);
+      return result.activity;
+    };
+    const remove=activity=>send(coach,'delete',`${athletePath}/activities/${activity.id}`,{version:activity.version});
+    try{
+      await seed(-2,{started:true});await seed(-9,{started:true});
+      const single=await getProposal();
+      assert.equal(running(single).referenceSource,'starter');
+      assert.equal(single.analysis.referenceWeekCount,0);
+      const copies=[await copy(-2),await copy(-9)];
+      const unresolved=await getProposal();
+      assert.equal(running(unresolved).referenceSource,'starter');
+      assert.equal(unresolved.analysis.referenceWeekCount,0);
+      assert.equal(unresolved.analysis.load.recent7Minutes,0);
+      assert.equal(unresolved.analysis.load.recent7Tss,null);
+      assert.equal(unresolved.analysis.weeks.filter(week=>week.duplicateReviewCount===2).length,2);
+      assert.ok(unresolved.warnings.some(message=>message.includes('possíveis duplicatas')));
+      ok(await applyDraft(single),409);
+      for(const activity of copies)ok(await remove(activity));
+      assert.deepEqual(await getProposal(),single);
+      ok(await applyDraft(unresolved),409);
+
+      await seed(-3,{started:true});await seed(-10,{started:true});
+      const observed=await getProposal();
+      assert.equal(running(observed).referenceSource,'observed');
+      assert.equal(observed.analysis.referenceWeekCount,2);
+      assert.equal(observed.analysis.load.referenceWeeklyMinutes,60);
+      assert.equal(observed.analysis.load.recent7Tss,64);
+      assert.ok(Number.isFinite(observed.analysis.load.ctl));
+      await seed(-2,{started:true,provider:'strava'});
+      await seed(-9,{started:true,provider:'polar',privateSource:true});
+      assert.deepEqual(await getProposal(),observed);
+
+      const latestCopy=await copy(-2),affected=await getProposal();
+      assert.equal(affected.analysis.referenceWeekCount,1);
+      assert.equal(affected.analysis.load.recent7Minutes,30);
+      assert.equal(affected.analysis.load.recent7Tss,null);
+      assert.equal(affected.analysis.load.knownRecent7Tss,32);
+      assert.equal(affected.analysis.load.ctl,null);
+      assert.equal(running(affected).referenceSource,'starter');
+      ok(await remove(latestCopy));
+      assert.deepEqual(await getProposal(),observed);
+      ok(await applyDraft(affected),409);
+    }finally{
+      for(const id of fixtureIds)await pool.query('DELETE FROM activities WHERE id=$1',[id]);
+    }
   });
   const ids=[];for(const offset of [-21,-19,-17,-14,-12,-10,-7,-5,-3])ids.push(await activity(offset));
   await t.test('proposal is deterministic, quantified when available and detached from persistence',async()=>{

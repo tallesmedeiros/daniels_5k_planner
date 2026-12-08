@@ -9,7 +9,7 @@ Esta versão organiza o trabalho em torno da conta do atleta. O perfil, a dispon
 | Solicitação | Funcionamento na versão 2 |
 |---|---|
 | 1. Atleta cria conta e escolhe ter treinador | Cadastro independente de atleta, com opção de iniciar sem treinador. O código pode ser informado na entrada inicial ou posteriormente. |
-| 2. Treinador adiciona aluno e gera código | O treinador informa o e-mail destinatário e gera um código pessoal. O vínculo só é estabelecido quando a conta correspondente o utiliza. |
+| 2. Treinador adiciona aluno e gera código | O treinador informa o e-mail destinatário e gera um código pessoal. A conta com o endereço confirmado aceita o vínculo. |
 | 3. Calendário semanal/mensal, disponibilidade e preparação | O atleta informa dias de corrida e bicicleta. O calendário indica essas preferências e permite atribuir um período de preparação a cada semana. |
 | 4. Banco de treinos por tipos e níveis | O catálogo é agrupado por tipo. Cada modelo apresenta os níveis sugeridos: iniciante, intermediário e/ou avançado. |
 | 5. Personalização e banco particular | O editor trabalha com múltiplos blocos. Uma sessão personalizada pode ser salva na biblioteca particular do atleta e reutilizada em seus planos. |
@@ -21,7 +21,7 @@ Esta versão organiza o trabalho em torno da conta do atleta. O perfil, a dispon
 
 ### Atleta
 
-Crie uma conta de atleta com seu nome, e-mail e senha. É possível começar sem treinador. Enquanto não houver vínculo, você pode organizar seus próprios planos e registrar suas avaliações, inclusive se marcou que pretende ter treinador. Após entrar, use **Inserir código do treinador** ou **Continuar sem treinador**; o código também pode ser informado posteriormente.
+Crie uma conta de atleta com seu nome, e-mail e senha. Enquanto treina por conta própria, você pode organizar seus planos e registrar avaliações. Para consultar convites ou iniciar um vínculo, use **Enviar link de confirmação**, abra o e-mail e confirme o endereço na sua conta. Após confirmar, use **Inserir código do treinador** ou solicite um vínculo em **Buscar treinador**. Caso o envio de e-mails esteja indisponível, procure o suporte da instalação e continue treinando por conta própria.
 
 ### Treinador
 
@@ -38,6 +38,8 @@ O código:
 Gerar o código não envia e-mail ou mensagem por conta própria. O treinador copia o código e escolhe como entregá-lo. As solicitações pendentes podem ser acompanhadas no sistema, mas não equivalem a um vínculo concluído.
 
 O cadastro de treinador não concede acesso a outros grupos. Enquanto o atleta estiver vinculado, o treinador responsável prescreve os planos; o atleta consulta o conteúdo e continua atualizando suas preferências. Planos próprios anteriores permanecem privados e passam a somente leitura após o vínculo; não são transferidos automaticamente para o treinador.
+
+No painel inicial, o atleta pode usar **Encerrar vínculo** para revogar o acesso do treinador e voltar a planejar de forma independente. As versões já publicadas e seus registros de execução continuam disponíveis no histórico do atleta. O compartilhamento de prontidão e dos espelhos de Polar e Garmin fica desativado até o atleta autorizá-lo novamente.
 
 ## 2. Informar a disponibilidade
 

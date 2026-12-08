@@ -2,7 +2,7 @@ import {canReadActivity,isImportedActivity,activitySource,purgeImportedActivity,
 import {randomUUID} from 'node:crypto';
 import {personName} from './security.mjs';
 import {calculateActivityTss,estimatePlannedTss,buildTrainingSeries} from '../public/training-load.mjs';
-import {possibleActivityDuplicates} from '../public/training-review.mjs';
+import {possibleActivityDuplicates,summarizeActivityWeeks} from '../public/training-review.mjs';
 import {isStrengthAllocation} from '../public/validation.mjs';
 import {isStravaEnabled} from './strava-client.mjs';
 
@@ -135,16 +135,33 @@ export function installV3(app,{pool,config,library,authenticated,csrf,limit,asyn
     if(from!==null){values.push(from);clause=' AND performed_on >= $3';}
     return (await pool.query(`SELECT * FROM activities WHERE athlete_id=$1 AND deleted_at IS NULL AND performed_on <= $2${clause} ORDER BY performed_on DESC,created_at DESC,id DESC`,values)).rows.filter(row=>canReadActivity(viewer,row));
   }
+  async function activitySummaries(athlete,to,viewer,{requireStravaConnection=false}={}){
+    const {rows}=await pool.query(`SELECT id,athlete_id,name,performed_on,sport,source_provider,external_id,source_private,version,load,
+      input->'durationSeconds' AS duration_seconds,input->'distanceMeters' AS distance_meters,input->'distanceEstimated' AS distance_estimated,
+      input->>'startedAt' AS started_at,input->'source'->>'format' AS source_format
+      FROM activities WHERE athlete_id=$1 AND deleted_at IS NULL AND performed_on <= $2
+      ORDER BY performed_on DESC,created_at DESC,id DESC`,[athlete.id,to]);
+    const visible=rows.filter(row=>canReadActivity(viewer,row));
+    const stravaVisible=!requireStravaConnection||!visible.some(row=>row.source_provider==='strava')||await canShowStrava(athlete,viewer);
+    return visible.filter(row=>stravaVisible||row.source_provider!=='strava').map(row=>({
+      id:row.id,athleteId:row.athlete_id,name:row.name,performedOn:dateString(row.performed_on),sport:row.sport,version:row.version,
+      input:{sport:row.sport,durationSeconds:row.duration_seconds,distanceMeters:row.distance_meters,distanceEstimated:row.distance_estimated,
+        startedAt:row.started_at,...(row.source_format?{source:{format:row.source_format}}:{})},
+      load:row.load,...activitySource(row),
+    }));
+  }
   async function missingOrConflict(athleteId,id,client=pool){
     const {rows}=await client.query('SELECT id FROM activities WHERE id=$1 AND athlete_id=$2 AND deleted_at IS NULL',[id,athleteId]);
     throw fail(rows[0]?409:404,rows[0]?'A atividade foi alterada em outro acesso. Recarregue antes de salvar.':'Atividade não encontrada.');
   }
-  async function accessiblePlans(req,athlete){
+  async function accessiblePlans(req,athlete,selectedId){
     // Self-authored historical plans stay private to their athlete after linking.
-    if(req.user.role==='coach')return (await pool.query('SELECT * FROM plans WHERE athlete_id=$1 AND coach_id=$2 ORDER BY updated_at DESC',[athlete.id,req.user.id])).rows;
-    return (await pool.query('SELECT * FROM plans WHERE athlete_id=$1 AND (coach_id=$1 OR published_document IS NOT NULL) ORDER BY updated_at DESC',[athlete.id])).rows;
+    const coach=req.user.role==='coach';
+    const condition=coach?'coach_id=$3':'(coach_id=$3 OR published_document IS NOT NULL)';
+    const document=coach?'document':'(CASE WHEN coach_id=$3 THEN document ELSE published_document END)';
+    return (await pool.query(`SELECT id,${document}->>'name' AS name,CASE WHEN id=$2 THEN ${document} ELSE NULL END AS selected_document
+      FROM plans WHERE athlete_id=$1 AND ${condition} ORDER BY updated_at DESC,id`,[athlete.id,selectedId,req.user.id])).rows;
   }
-  function viewedDocument(req,row){return req.user.role==='athlete'&&row.coach_id!==req.user.id?row.published_document:row.document;}
   async function canShowStrava(athlete,viewer){
     if(viewer.id!==athlete.id||!isStravaEnabled(config))return false;
     const result=await pool.query("SELECT status FROM strava_connections WHERE athlete_id=$1 AND status='connected'",[athlete.id]);
@@ -273,18 +290,26 @@ export function installV3(app,{pool,config,library,authenticated,csrf,limit,asyn
   }));
   app.get('/api/athletes/:id/training-load',authenticated,asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id),{from,to,today}=dateRange(req.query,{defaults:true,maxDays:730});
-    const [rows,plans]=await Promise.all([activityRows(athlete.id,{to:to<today?to:today},req.user),accessiblePlans(req,athlete)]);
-    const activities=rows.map(serialize);
+    const maxDate=to<today?to:today;
+    const planParameter=req.query.planId||null;
+    if(planParameter!==null&&(typeof planParameter!=='string'||!UUID.test(planParameter)))throw fail(404,'Plano não encontrado.');
+    const planId=planParameter?.toLowerCase()??null;
+    const summary=req.query.activities==='summary';
+    const page=Number(req.query.activityPage??1),pageSize=50;
+    if(summary&&(!Number.isSafeInteger(page)||page<1))throw fail(422,'Informe uma página válida para o diário.');
+    const [activities,plans,details]=await Promise.all([
+      activitySummaries(athlete,maxDate,req.user,{requireStravaConnection:summary}),accessiblePlans(req,athlete,planId),
+      !summary&&from<=maxDate?activityRows(athlete.id,{from,to:maxDate},req.user):[],
+    ]);
     const duplicatePairs=possibleActivityDuplicates(activities);
     const duplicateIds=new Set(duplicatePairs.flatMap(pair=>pair.activityIds));
     for(const activity of activities)if(duplicateIds.has(activity.id))activity.duplicateReview=true;
     const dailyActual=aggregate(activities,a=>a.performedOn,a=>a.duplicateReview?null:a.load,'activityCount');
-    const planOptions=plans.map(p=>({id:p.id,name:viewedDocument(req,p).name}));
+    const planOptions=plans.map(p=>({id:p.id,name:p.name}));
     const planned=[];let selectedPlan=null;
-    if(req.query.planId!==undefined&&req.query.planId!==''){
-      if(typeof req.query.planId!=='string'||!UUID.test(req.query.planId))throw fail(404,'Plano não encontrado.');
-      selectedPlan=plans.find(p=>p.id===req.query.planId);if(!selectedPlan)throw fail(404,'Plano não encontrado.');
-      const doc=viewedDocument(req,selectedPlan),metrics=await v2.metricsAt(athlete,today);
+    if(planId){
+      selectedPlan=plans.find(p=>p.id===planId);if(!selectedPlan)throw fail(404,'Plano não encontrado.');
+      const doc=selectedPlan.selected_document,metrics=await v2.metricsAt(athlete,today);
       for(const [week,list] of Object.entries(doc.schedule||{}))for(const session of list){
         if(isStrengthAllocation(session))continue;
         const date=shiftDay(doc.start,(Number(week)-1)*7+session.day-1);
@@ -300,6 +325,12 @@ export function installV3(app,{pool,config,library,authenticated,csrf,limit,asyn
     const warnings=[...(series.warnings||[])];if(req.user.id!==athlete.id)warnings.push(PRIVATE_ACTIVITY_NOTICE);
     if(duplicateIds.size)warnings.unshift('Há possíveis duplicatas entre origens. As cargas desses registros ficam pendentes no total até a revisão. Consulte as atividades marcadas no diário.');
     if(!selectedPlan&&to>today)warnings.push('Nenhum plano selecionado para a projeção; os dias futuros sem sessão informada usam carga zero.');
-    res.json({...series,athlete:{id:athlete.id,name:athlete.name},activities:activities.filter(a=>a.performedOn>=from&&a.performedOn<=to),baseline:series.baseline??baseline,configuredBaseline:baseline,canRecord:true,canManageBaseline:req.user.role==='coach'||!athlete.coach_id,planOptions,selectedPlanId:selectedPlan?.id||null,methods:[...new Set([...activities.map(a=>a.load?.method),...planned.map(p=>p.load?.method)].filter(Boolean))],warnings});
+    const diary=activities.filter(a=>a.performedOn>=from);
+    const totalPages=Math.max(1,Math.ceil(diary.length/pageSize)),selectedPage=Math.min(page,totalPages);
+    const activityPage=summary?{page:selectedPage,pages:totalPages,total:diary.length,
+      calculated:diary.filter(a=>!a.duplicateReview&&a.load?.available).length,
+      volume:summarizeActivityWeeks(diary,maxDate)}:undefined;
+    const records=summary?diary.slice((selectedPage-1)*pageSize,selectedPage*pageSize):details.map(row=>({...serialize(row),...(duplicateIds.has(row.id)?{duplicateReview:true}:{})}));
+    res.json({...series,athlete:{id:athlete.id,name:athlete.name},activities:records,activityPage,baseline:series.baseline??baseline,configuredBaseline:baseline,canRecord:true,canManageBaseline:req.user.role==='coach'||!athlete.coach_id,planOptions,selectedPlanId:selectedPlan?.id||null,methods:[...new Set([...activities.map(a=>a.load?.method),...planned.map(p=>p.load?.method)].filter(Boolean))],warnings});
   }));
 }

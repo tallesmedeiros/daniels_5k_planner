@@ -65,6 +65,8 @@ test('prévia distingue carga desconhecida, parcial, modelo indisponível e temp
   assert.match(html, /Total sugerido para revisão/);
   assert.match(html, /140 min/);
   assert.doesNotMatch(html, /ATL 0|CTL 0|TSB 0/);
+  const pending = { ...proposal.analysis, weeks: proposal.analysis.weeks.map(week => ({ ...week, duplicateReviewCount: 2 })) };
+  assert.match(renderWeekHistory(pending), /2 em revisão por possível duplicidade/);
 });
 
 test('proposta exibe dias reais, blocos, disponibilidade, fase e justificativas', () => {

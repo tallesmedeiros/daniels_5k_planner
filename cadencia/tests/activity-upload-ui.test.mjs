@@ -134,6 +134,7 @@ test('editar atividade importada preserva FC de bicicleta, amostras, voltas e pr
       requests.push({url,request});
       if(url.includes('/training-load?'))return response(url.includes('athlete-a')?'athlete-a':'athlete-b');
       if(url.endsWith('/estimate'))return {available:false,method:'unavailable'};
+      if(!request&&url.endsWith('/activity-1'))return {activity:imported};
       return {activity:{...imported,version:4},analysis:{state:'pending',candidates:[{planId:'p',publicationVersion:2,sessionId:'s',name:'Prescrição',date:imported.performedOn}]}};
     },openDialog:dom.openDialog,closeDialog(){},toast(){},onChanged:async()=>{await ui.open('athlete-b');}});
     await ui.open('athlete-a');ui.bind(dom.container);
@@ -165,6 +166,7 @@ test('edição sem mudar medidas preserva precisão de ritmo e duração importa
     const ui=createLoadUI({api:async(url,request)=>{
       requests.push({url,request});
       if(url.includes('/training-load?'))return {athlete:{id:'a',name:'Atleta'},activities:[activity],days:[],canRecord:true};
+      if(!request&&url.endsWith('/run-1'))return {activity};
       return {available:false,method:'unavailable'};
     },openDialog:dom.openDialog,closeDialog(){},toast(){}});
     await ui.open('a');ui.bind(dom.container);

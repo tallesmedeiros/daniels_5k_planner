@@ -7,6 +7,7 @@ import * as validation from '../public/validation.mjs';
 import * as catalog from '../public/catalog.mjs';
 import * as schedule from '../public/schedule.mjs';
 import * as availability from '../public/availability.mjs';
+import {createAthleteContextLoader} from '../public/athlete-context.mjs';
 
 // Exercise the real application's role/dirty-state guards and apply callback.
 // Network bootstrap and unrelated renderers are replaced, not the event handlers.
@@ -34,6 +35,7 @@ function fixture({role='coach',canEdit=true,dirty=false,totalWeeks=4,initialPhas
     createProfileUI:()=>({}),createLoadUI:()=>({}),createExecutionUI:()=>({}),
     createAdherenceUI:()=>({}),createStravaUI:()=>({}),createDeviceIntegrationsUI:()=>({}),
     createCoachProfessionalUI:()=>({reset(){}}),createPlanLibraryUI:()=>({}),createTrainingZonesUI:()=>({reset(){}}),
+    createAthleteContextLoader,
     createSessionGeneratorUI:()=>({reset(){}}),renderZonePicker:()=>'',keepBlockZoneSnapshot:()=>null,
     createRealizedCalendarUI:()=>({renderDay:()=>'',renderStatus:()=>'',loadWindow(){},reset(){},invalidate(){},bind(){}}),createReadinessUI:()=>({reset(){}}),
     messages,requests,calls,

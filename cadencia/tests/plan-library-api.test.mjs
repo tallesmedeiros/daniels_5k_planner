@@ -105,6 +105,7 @@ test(`biblioteca grava uma seleção de rascunho com autorização e idempotênc
   };
   const linked = await register('Atleta vinculado', 'library-linked@example.test');
   const solo = await register('Atleta independente', 'library-solo@example.test');
+  await pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[linked.user.id]);
   const { code } = expectStatus(await send(coach, 'post', '/api/connections/codes', { name: linked.user.name, email: linked.user.email }), 201);
   const accepted = expectStatus(await send(linked, 'post', '/api/connections/redeem', { code }), 200);
   linked.csrf = accepted.csrfToken;

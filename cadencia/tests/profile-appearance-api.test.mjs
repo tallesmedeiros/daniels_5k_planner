@@ -59,6 +59,7 @@ test('foto e avatar no cadastro, alteração própria e visibilidade apenas entr
   await t.test('treinador só recebe a aparência dos atletas vinculados e atleta vê seu treinador',async()=>{
     assert.deepEqual(ok(await coach.client.get('/api/athletes')).athletes,[]);
     assert.equal((await coach.client.get(`/api/athletes/${athlete.user.id}/profile`)).status,404);
+    await db.pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[athlete.user.id]);
     const code=ok(await send(coach,'post','/api/connections/codes',{email:athlete.user.email,name:athlete.user.name}));
     const linked=ok(await send(athlete,'post','/api/connections/redeem',{code:code.code}));assert.equal(linked.user.appearance.avatar,'swimmer');
     const people=ok(await coach.client.get('/api/athletes')).athletes;

@@ -2,6 +2,8 @@ import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { COACH_REGIONS, COACH_SPECIALTIES, COACH_DOCUMENT_LIMIT, COACH_CERTIFICATE_LIMIT, CREF_LOOKUP } from '../public/coach-credentials.mjs';
 import { normalizeCref, verifyCref } from './cref-verification.mjs';
+import { clearCoachSharing } from './athlete-connections.mjs';
+import { emailProofRequired } from './email-verification.mjs';
 
 const fail = (status,message) => Object.assign(Error(message), { status });
 const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
@@ -256,10 +258,12 @@ export function installCoachProfessionals(app,{pool,config,authenticated,csrf,li
   }));
 
   app.post(`${directory}/requests`,authenticated,athleteOnly,csrf,limit('coach-request',20,3600),asyncRoute(async(req,res)=>{
+    if (!req.user.email_verified_at) throw fail(403,emailProofRequired);
     const coachId = req.body?.coachId, athleteId = req.user.id;
     if (!uuid(coachId)) throw fail(404,'Treinador não encontrado.');
     const id = await transaction(async client=>{
-      const { rows:[athlete] } = await client.query('SELECT coach_id FROM users WHERE id=$1 FOR UPDATE',[athleteId]);
+      const { rows:[athlete] } = await client.query("SELECT coach_id,email_verified_at FROM users WHERE id=$1 AND active=TRUE AND role='athlete' FOR UPDATE",[athleteId]);
+      if (!athlete?.email_verified_at) throw fail(403,emailProofRequired);
       if (athlete?.coach_id) throw fail(409,'A conta já possui um treinador vinculado.');
       const { rows:[coach] } = await client.query("SELECT u.id FROM users u JOIN coach_professionals p ON p.coach_id=u.id WHERE u.id=$1 AND u.active=TRUE AND p.status='verified' AND p.listed=TRUE",[coachId]);
       if (!coach) throw fail(404,'Treinador não encontrado.');
@@ -284,10 +288,11 @@ export function installCoachProfessionals(app,{pool,config,authenticated,csrf,li
       const { rows:[request] } = await client.query(`SELECT * FROM coach_directory_requests WHERE id=$1 AND ${coach ? 'coach_id' : 'athlete_id'}=$2`,[id,req.user.id]);
       if (!request) throw fail(404,'Solicitação não encontrada.');
       if (request.status === decision) return;
-      const { rows:[athlete] } = await client.query("SELECT id,coach_id FROM users WHERE id=$1 AND active=TRUE AND role='athlete' FOR UPDATE",[request.athlete_id]);
+      const { rows:[athlete] } = await client.query("SELECT id,coach_id,email_verified_at FROM users WHERE id=$1 AND active=TRUE AND role='athlete' FOR UPDATE",[request.athlete_id]);
       if (!athlete) throw fail(404,'Atleta não encontrado.');
       if (decision === 'accepted') {
         if (athlete.coach_id) throw fail(409,'O atleta já possui um treinador vinculado.');
+        if (!athlete.email_verified_at) throw fail(409,'O atleta precisa confirmar o e-mail para concluir este vínculo.');
         const { rows:[profile] } = await client.query("SELECT status FROM coach_professionals WHERE coach_id=$1 AND status='verified' FOR UPDATE",[req.user.id]);
         if (!profile) throw fail(403,'A verificação profissional está pendente.');
       }
@@ -295,7 +300,7 @@ export function installCoachProfessionals(app,{pool,config,authenticated,csrf,li
       if (!result.rows.length) throw fail(409,'A solicitação já foi respondida.');
       if (decision === 'accepted') {
         await client.query("UPDATE users SET coach_id=$1,coaching_preference='coach' WHERE id=$2",[req.user.id,athlete.id]);
-        await client.query('UPDATE athlete_readiness_sharing SET coach_id=NULL,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE athlete_id=$1 AND coach_id IS NOT NULL',[athlete.id]);
+        await clearCoachSharing(client,athlete.id);
         await client.query("UPDATE coach_directory_requests SET status='cancelled',responded_at=CURRENT_TIMESTAMP WHERE athlete_id=$1 AND status='pending'",[athlete.id]);
       }
     });

@@ -22,7 +22,7 @@ A versão 4.3 acrescenta `007_device_integrations.sql`, conector Polar AccessLin
 | Aplicação Node.js | Serviço web no Render | Entregar a interface, autenticar usuários e aplicar as permissões. |
 | PostgreSQL | Banco gerenciado no Render | Guardar contas, vínculos, avaliações, preferências, bibliotecas particulares, planejamentos, publicações, atividades, bases de carga, execuções, retornos e comentários. |
 | Domínio | Registrador de sua escolha | Dar um endereço próprio ao sistema, se desejar. |
-| SMTP | Provedor de e-mail de sua escolha | Enviar recuperação de senha, se configurado. |
+| SMTP | Provedor de e-mail de sua escolha | Enviar recuperação de senha, confirmação de endereço e convites. |
 
 Não é necessário manter seu computador ligado depois da publicação. Não é necessário contratar um serviço separado para hospedar apenas os arquivos HTML.
 
@@ -218,7 +218,7 @@ O modo de produção exige HTTPS. O cookie de sessão não será usado em HTTP; 
 2. Ele pode começar sem treinador ou indicar que deseja conectar-se a um treinador. O vínculo não é obrigatório para criar a conta e pode ser feito posteriormente.
 3. O treinador entra na própria conta e informa o nome e o e-mail do atleta para gerar o código de vínculo.
 4. O treinador copia o código e o entrega diretamente ao atleta correspondente. A geração não envia e-mail ou mensagem automaticamente.
-5. O atleta entra na conta cadastrada com o mesmo e-mail e insere o código. O código vale por sete dias e pode ser usado apenas uma vez.
+5. O atleta entra na conta com o mesmo e-mail, confirma o endereço pelo link recebido e insere o código. O código vale por sete dias e pode ser usado apenas uma vez.
 6. Após a conexão, o atleta preenche o perfil e os dias disponíveis para corrida, bicicleta e força. Pode marcar várias modalidades no mesmo dia; o treinador pode prescrever uma delas ou várias em sessões independentes.
 7. O treinador atualiza sua lista, abre o perfil do atleta e registra as avaliações de aptidão. Para os novos cálculos de carga, informe LTP para ritmo de corrida, LTHR para frequência cardíaca e FTP para ciclismo, conforme as modalidades utilizadas.
 8. O treinador cria um planejamento e alterna o calendário entre semana e mês. As disponibilidades aparecem indicadas por cor e texto.
@@ -240,7 +240,7 @@ A conta inicial configurada em `ADMIN_EMAIL` usa **Revisão profissional** para 
 
 O formulário funciona com conferência pelo portal oficial sem credenciais adicionais. Para automatizar a consulta, configure um endpoint de fonte oficial autorizado para a instalação. O serviço recebe por `POST` o JSON `{name, region, registration}` e retorna `{name, region, registration, status}`. Use `regular` para confirmar registro compatível, `irregular` para uma situação não regular ou `not_found` quando o registro estiver ausente. O Cadência compara o nome, a UF e o número cadastrados. Se a consulta estiver indisponível ou os dados divergirem, a equipe pode conferir no portal e registrar o resultado. A revisão do diploma continua obrigatória. O endpoint e o token são lidos apenas da configuração do servidor.
 
-O atleta pode buscar um treinador verificado, consultar o currículo e pedir o vínculo. O vínculo é concluído quando o treinador aceita. O convite por código continua disponível para o treinador responsável.
+O atleta pode buscar um treinador verificado e consultar o currículo. Com o e-mail confirmado, pode pedir o vínculo ou usar o código entregue pelo treinador. Na busca, o vínculo é concluído quando o treinador aceita.
 
 Enquanto estiver sem treinador, o atleta pode organizar seus próprios planos. Depois do vínculo, a prescrição passa ao treinador responsável; o atleta mantém o acesso ao seu perfil e às preferências de disponibilidade. Um código não transfere silenciosamente uma conta que já tem treinador.
 
@@ -274,9 +274,9 @@ Associe uma ou mais atividades do mesmo atleta para comparar duração, distânc
 
 Salvar a atividade no diário e associá-la à sessão são ações distintas. A carga diária conta cada atividade uma única vez, independentemente do número de publicações em que sua sessão aparece. Corrigir uma atividade atualiza a comparação; excluí-la deixa seu vínculo identificado como indisponível. A prescrição publicada permanece preservada. Consulte [FLUXOS_V4.md](FLUXOS_V4.md) para os critérios de comparação, os campos de retorno e as permissões.
 
-## 8. Configurar recuperação de senha por e-mail
+## 8. Configurar os e-mails de conta
 
-SMTP é opcional para começar com cadastro independente e códigos de vínculo entregues manualmente. Para que o próprio usuário possa solicitar recuperação por e-mail, contrate ou use um serviço SMTP que autorize o remetente escolhido. Siga as configurações fornecidas por esse serviço.
+O cadastro independente e os vínculos já ativos funcionam sem SMTP. A confirmação de e-mail, a recuperação de senha e os convites enviados por e-mail exigem um provedor SMTP que autorize o remetente escolhido. Use os valores fornecidos pelo provedor.
 
 No **Environment** do serviço web, acrescente:
 
@@ -291,17 +291,21 @@ No **Environment** do serviço web, acrescente:
 
 Aplique as variáveis com redeploy. Se o provedor solicitar registros SPF/DKIM no DNS, copie os registros fornecidos por ele. Teste a recuperação para uma conta de teste e confira a caixa de entrada e o spam.
 
-Sem SMTP, o treinador pode gerar um link de recuperação para seus próprios atletas. A recuperação da conta do treinador exige acesso administrativo à hospedagem, conforme o procedimento a seguir. Nunca envie sua senha do Render ou do banco para um atleta.
+O titular solicita a recuperação em **Esqueci minha senha**. O treinador também pode usar **Enviar recuperação por e-mail** para um atleta vinculado. O link é enviado exclusivamente ao endereço cadastrado na conta. O painel do treinador informa o resultado do envio.
 
-### Recuperar a conta do treinador sem SMTP
+Sem SMTP, a tela orienta a procurar o suporte da instalação. A migração `014_password_reset_delivery.sql` invalida links emitidos antes desta atualização. Solicite um novo e-mail se houver um link anterior em circulação.
 
-Abra o **Shell** do serviço web no painel Render e execute, substituindo o e-mail:
+Para consultar convites por código ou criar um vínculo, o atleta seleciona **Enviar link de confirmação**, abre o e-mail recebido e confirma o endereço na conta que solicitou o link. O link vale por uma hora e é de uso único. Sem SMTP, o suporte da instalação precisa habilitar o envio antes de concluir a confirmação. A migração `015_email_verification.sql` preserva os vínculos anteriores e invalida convites antigos cujos links foram entregues ao treinador. O fluxo de convite por e-mail envia um novo link diretamente ao destinatário.
+
+### Recuperação excepcional pelo suporte da instalação
+
+Um operador autorizado deve confirmar a identidade do titular antes de iniciar a recuperação. No **Shell** do serviço web, execute com o e-mail cadastrado:
 
 ```bash
 node server/admin.mjs reset-link seu-email@exemplo.com
 ```
 
-O comando gera um link de uso único, válido por uma hora, para a conta já existente. Abra-o no seu navegador e defina a nova senha. Esse link permite assumir a conta: não o publique, não o inclua no Git e não o compartilhe com terceiros. O procedimento não cria conta nova nem redefine a senha por alteração de `ADMIN_PASSWORD`.
+O comando gera um link de uso único válido por uma hora. Entregue-o exclusivamente ao titular por um canal privado. Ao redefinir a senha, o sistema encerra as sessões anteriores e invalida os demais links pendentes.
 
 ## 9. Usar um domínio próprio
 

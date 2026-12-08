@@ -36,6 +36,7 @@ test(`fluxo completo Strava: autorização, histórico, webhook, privacidade e d
   const app=await createApp({pool:db.pool,config,stravaFetch:fakeFetch}),coach={http:request.agent(app)},athlete={http:request.agent(app)};
   const login=ok(await send(coach,'post','/api/auth/login',{email:config.adminEmail,password:PASSWORD}));coach.csrf=login.csrfToken;coach.user=login.user;
   const signup=ok(await send(athlete,'post','/api/auth/register',{name:'Atleta Strava',email:'strava-athlete@example.test',password:PASSWORD,role:'athlete',coachingPreference:'solo'}));athlete.csrf=signup.csrfToken;athlete.user=signup.user;
+  await db.pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[athlete.user.id]);
   const invite=ok(await send(coach,'post','/api/connections/codes',{name:athlete.user.name,email:athlete.user.email}));const connected=ok(await send(athlete,'post','/api/connections/redeem',{code:invite.code}));athlete.csrf=connected.csrfToken;
   const activityPath='/api/athletes/'+athlete.user.id+'/activities';
   const start=ok(await send(athlete,'post','/api/integrations/strava/connect',{consent:true,historyMonths:1}));

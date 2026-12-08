@@ -70,10 +70,11 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
     if(!plan||!plan.athlete_active)throw fail(404,'Plano não encontrado.');
     const self=req.user.id===plan.athlete_id;
     const soloPlan=plan.coach_id===plan.athlete_id;
+    const formerPlan=!soloPlan&&plan.coach_id!==plan.current_coach_id;
     if(self) {
-      if(!soloPlan&&plan.coach_id!==plan.current_coach_id)throw fail(404,'Plano não encontrado.');
+      if(formerPlan&&!(await client.query('SELECT version FROM plan_publications WHERE plan_id=$1 LIMIT 1',[id])).rows.length)throw fail(404,'Plano não encontrado.');
     } else if(req.user.role!=='coach'||plan.coach_id!==req.user.id||plan.current_coach_id!==req.user.id)throw fail(404,'Plano não encontrado.');
-    const writable=!(soloPlan&&plan.current_coach_id);
+    const writable=!formerPlan&&!(soloPlan&&plan.current_coach_id);
     return {plan,permissions:{canRecord:writable,canFeedback:writable&&self&&req.user.role==='athlete',canComment:writable}};
   }
   async function selectedPublication(planId,version,client=pool) {

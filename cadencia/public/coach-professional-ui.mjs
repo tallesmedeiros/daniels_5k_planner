@@ -43,13 +43,14 @@ function renderRequests(data,coach) {
   return `${heading('Solicitações de vínculo',action('refresh','Atualizar'))}<section class="panel professional-panel">${items.length?`<ul class="professional-list">${items.map(item=>`<li><div><strong>${esc(item.name)}</strong><div class="subtle">${requests[item.status]||''} · ${shortDate(item.requestedAt)}</div></div>${item.status==='pending'?`<div class="button-group">${coach?action('accepted','Aceitar',`data-id="${esc(item.id)}"`)+action('declined','Recusar',`data-id="${esc(item.id)}"`):action('cancelled','Cancelar',`data-id="${esc(item.id)}"`)}</div>`:''}</li>`).join('')}</ul>`:'<p>Nenhuma solicitação de vínculo.</p>'}</section>`;
 }
 
-function renderDirectory(data,filters,linked) {
+function renderDirectory(data,filters,account) {
   const coaches = data?.coaches??[];
+  const linked = !!account?.coachId, proofRequired = !linked && account?.emailVerified === false;
   return `${heading('Buscar treinador',action('requests','Minhas solicitações'))}<section class="panel professional-panel"><form class="professional-search" data-professional-form="search"><label class="field">Nome, cidade ou formação<input name="q" type="search" maxlength="80" value="${esc(filters.q)}"></label><label class="field">Modalidade<select name="sport">${option('','Todas',filters.sport)}${Object.entries(COACH_SPECIALTIES).map(([value,label])=>option(value,label,filters.sport)).join('')}</select></label><label class="field">UF<select name="region">${regions(filters.region,'Todas')}</select></label>${checkbox('remote','Atendimento online',filters.remote==='true')}<button class="btn primary" type="submit">Buscar</button></form></section>
-  <div class="professional-results">${coaches.map(coach=>`<article class="panel professional-panel"><h2>${esc(coach.name)}</h2><p class="subtle">${esc(coach.city)} · ${esc(coach.region)}${coach.remote?' · Atendimento online':''}</p>
+  ${proofRequired?'<div class="notice info">Confirme seu e-mail para solicitar vínculo. <button class="btn small" type="button" data-action="email-verification-request">Enviar link de confirmação</button></div>':''}<div class="professional-results">${coaches.map(coach=>`<article class="panel professional-panel"><h2>${esc(coach.name)}</h2><p class="subtle">${esc(coach.city)} · ${esc(coach.region)}${coach.remote?' · Atendimento online':''}</p>
     <p class="professional-status">CREF ${esc(coach.registration)}/${esc(coach.region)} · verificado em ${shortDate(coach.verifiedAt)}</p><p>${coach.specialties.map(value=>esc(COACH_SPECIALTIES[value])).join(' · ')}</p>
     <details><summary>Ver currículo</summary><p class="professional-curriculum">${esc(coach.curriculum)}</p>${coach.certificates?.length?`<h3>Certificações conferidas</h3><ul>${coach.certificates.map(value=>`<li>${esc(value)}</li>`).join('')}</ul>`:''}</details>
-    ${linked?'':data.requested?.includes(coach.id)?'<p class="subtle">Solicitação enviada</p>':action('contact','Solicitar vínculo',`data-id="${esc(coach.id)}"`)}</article>`).join('')||'<p class="panel empty-state">Nenhum treinador verificado corresponde aos filtros.</p>'}</div>
+    ${linked||proofRequired?'':data.requested?.includes(coach.id)?'<p class="subtle">Solicitação enviada</p>':action('contact','Solicitar vínculo',`data-id="${esc(coach.id)}"`)}</article>`).join('')||'<p class="panel empty-state">Nenhum treinador verificado corresponde aos filtros.</p>'}</div>
     ${data?.hasMore||filters.page>1?`<div class="button-group">${action('prev','Anterior',filters.page<=1?'disabled':'')}${action('next','Próxima',data?.hasMore?'':'disabled')}</div>`:''}`;
 }
 
@@ -99,7 +100,7 @@ export function createCoachProfessionalUI({ api,upload,getIdentity,onIdentityCha
   async function open(target) { reset({keepFilters:true}); mode=target; await run(load); }
 
   function render() {
-    const content = mode==='profile'?profileMarkup(data?.profile,data?.automated,profileDraft):mode==='directory'?renderDirectory(data,filters,getIdentity()?.coachId):mode==='requests'?renderRequests(data,getIdentity()?.role==='coach'):renderReview(data,selected);
+    const content = mode==='profile'?profileMarkup(data?.profile,data?.automated,profileDraft):mode==='directory'?renderDirectory(data,filters,getIdentity()):mode==='requests'?renderRequests(data,getIdentity()?.role==='coach'):renderReview(data,selected);
     return `<div data-coach-professional aria-busy="${pending}">${error?`<p class="notice error" role="alert">${esc(error)}</p>`:''}${notice?`<p class="notice info" role="status">${esc(notice)}</p>`:''}${pending?'<p role="status">Carregando…</p>':''}<div ${pending?'inert':''}>${content}</div></div>`;
   }
 

@@ -18,7 +18,8 @@ export function renderZonePicker(block, index, profiles = [], sport) {
   const assigned = block.zoneSnapshot;
   if (!compatible.length && !assigned) return '';
   const picker = compatible.length ? `<label class="field"><span>Aplicar zona do atleta</span><select data-training-zone-block="${index}"><option value="">Selecionar zona</option>${compatible.map(profile => `<optgroup label="${esc(profile.name)}">${profile.zones.map(zone => `<option value="${esc(profile.id)}:${esc(zone.id)}">${esc(zone.name)} · ${esc(zoneTargetLabel(zonePrescription(profile, zone.id)))}</option>`).join('')}</optgroup>`).join('')}</select></label>` : '';
-  const note = assigned ? `<p class="zone-block-note">Zona aplicada · ${esc(assigned.profileName)} / ${esc(assigned.zone.name)} · versão ${esc(assigned.profileVersion)}</p>` : '';
+  const label = assigned ? `Zona aplicada · ${assigned.profileName} / ${assigned.zone.name} · versão ${assigned.profileVersion}` : '';
+  const note = assigned ? `<p class="zone-block-note" data-zone-block-label="${index}" data-zone-applied="${esc(label)}" role="status">${esc(label)}</p>` : '';
   return `<div class="zone-block-control">${picker}${note}</div>`;
 }
 

@@ -66,6 +66,7 @@ test(`Atividades realizadas, TSS e evolução de carga (${realPostgres?'PostgreS
     actor.user=result.user;actor.csrf=result.csrfToken;return actor;
   }
   const athlete=await register('linked-v3');
+  await pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[athlete.user.id]);
   const solo=await register('solo-v3');
   const stranger=await register('stranger-v3');
   const otherCoach=await register('other-coach-v3','coach');
@@ -303,5 +304,79 @@ test(`Atividades realizadas, TSS e evolução de carga (${realPostgres?'PostgreS
     assert.equal(defaultRange.days[0].date,day(-89));assert.equal(defaultRange.days.at(-1).date,day(28));
     assert.ok(defaultRange.activities.every(activity=>activity.athleteId===athlete.user.id));
     assert.equal(defaultRange.athlete.id,athlete.user.id);
+  });
+
+  await t.test('diário resumido pagina atividades visíveis e conserva série, referência e detalhe',async()=>{
+    const path=`${base(athlete.user.id)}/training-load`,detail=id=>`${base(athlete.user.id)}/activities/${id}`;
+    const samples=Array.from({length:501},(_,i)=>({elapsedSeconds:2*i,distanceMeters:5*i,heartRate:140+i%10}));
+    const detailedInput={
+      sport:'run',durationSeconds:1000,distanceMeters:2500,paceSecondsPerKm:400,averageHeartRate:145,
+      source:{format:'tcx',fileName:'sensor-atleta.tcx'},importWarnings:['Aviso do arquivo de teste.'],samples,
+      blocks:[{kind:'work',durationSeconds:1000,distanceMeters:2500,heartRate:145}],
+    };
+    const sensor=await create(athlete,athlete,detailedInput,-1,{name:'Corrida com amostras de sensor'});
+    const hidden=await create(athlete,athlete,detailedInput,-2,{name:'Atividade Polar particular'});
+    await pool.query("UPDATE activities SET source_provider='polar',source_private=TRUE,external_id='polar-privado' WHERE id=$1",[hidden.id]);
+    const rows=[athlete.user.id,day(-2),JSON.stringify(bike(200,1800)),
+      JSON.stringify({available:true,points:20,method:'tss-power-np-v1'}),JSON.stringify(sensor.thresholds)];
+    const placeholders=Array.from({length:50},(_,index)=>{
+      const next=rows.length+1;
+      rows.push(randomUUID(),`Atividade paginada ${index+1}`);
+      return `($${next},$1,$1,$1,$${next+1},$2,'bike',$3,$4,$5)`;
+    });
+    await pool.query(`INSERT INTO activities(id,athlete_id,recorded_by,updated_by,name,performed_on,sport,input,load,thresholds)
+      VALUES ${placeholders.join(',')}`,rows);
+    const window={from:day(-4),to:day(7),planId:publishedPlan.id};
+    const report=async(actor,page)=>ok(await actor.client.get(path).query({...window,activities:'summary',activityPage:page}));
+    const [first,last,legacy]=await Promise.all([
+      report(athlete,1),report(athlete,2),series(athlete,athlete,-4,7,publishedPlan.id),
+    ]);
+    assert.equal(first.activityPage.total,52);
+    assert.equal(first.activityPage.pages,2);
+    assert.equal(first.activities.length,50);
+    assert.equal(last.activities.length,2);
+    assert.equal(last.activityPage.page,2);
+    assert.equal(legacy.activityPage,undefined);
+    assert.deepEqual(first.activities.concat(last.activities).map(item=>item.id),legacy.activities.map(item=>item.id));
+    assert.deepEqual(first.days,legacy.days);
+    assert.deepEqual(last.days,legacy.days);
+    assert.deepEqual(last.activityPage.volume,first.activityPage.volume);
+    assert.deepEqual(last.activityPage,(await report(athlete,999)).activityPage);
+    assert.ok(first.days.some(item=>item.projected&&item.plannedTss>0));
+    for(const invalid of ['0','1.5','-1','depois'])denied(await athlete.client.get(path).query({...window,activities:'summary',activityPage:invalid}),[422]);
+
+    const summary=first.activities.find(item=>item.id===sensor.id);
+    assert.equal(summary.input.durationSeconds,detailedInput.durationSeconds);
+    assert.equal(summary.input.distanceMeters,detailedInput.distanceMeters);
+    assert.deepEqual(summary.input.source,{format:'tcx'});
+    for(const key of ['samples','blocks','averageHeartRate','importWarnings'])assert.equal(Object.hasOwn(summary.input,key),false);
+    assert.equal(Object.hasOwn(summary,'thresholds'),false);
+    assert.ok(legacy.activities.find(item=>item.id===sensor.id).thresholds.LTP);
+    for(const reader of [athlete,owner]){
+      const {activity}=ok(await reader.client.get(detail(sensor.id)));
+      assert.deepEqual(activity.input,sensor.input);
+      assert.deepEqual(activity.thresholds,sensor.thresholds);
+    }
+    const coachReport=await report(owner,1);
+    assert.equal(coachReport.activityPage.total,51);
+    assert.deepEqual(coachReport.days,(await series(owner,athlete,-4,7,publishedPlan.id)).days);
+    const coachDiary=coachReport.activities.concat((await report(owner,2)).activities);
+    assert.equal(coachDiary.length,51);
+    assert.ok(!JSON.stringify(coachDiary).includes('polar-privado'));
+    assert.equal(seriesDay(coachReport,-2).activityCount,50);
+    assert.equal(seriesDay(first,-2).activityCount,51);
+    assert.deepEqual(ok(await athlete.client.get(detail(hidden.id))).activity.input.samples,samples);
+    for(const reader of [owner,stranger])denied(await reader.client.get(detail(hidden.id)),[403,404]);
+    denied(await stranger.client.get(path).query({...window,activities:'summary'}),[403,404]);
+    denied(await anonymous.client.get(path).query({...window,activities:'summary'}),[401]);
+
+    const residual=await create(athlete,athlete,detailedInput,-3,{name:'Espelho Strava sem conexão vigente'});
+    await pool.query("UPDATE activities SET source_provider='strava',external_id='444444' WHERE id=$1",[residual.id]);
+    const protectedReport=await report(athlete,1);
+    assert.deepEqual(protectedReport.activityPage,first.activityPage);
+    assert.deepEqual(protectedReport.days,first.days);
+    assert.ok(!protectedReport.activities.some(item=>item.id===residual.id));
+    assert.ok((await series(athlete,athlete,-4,7,publishedPlan.id)).activities.some(item=>item.id===residual.id));
+    denied(await athlete.client.get(detail(residual.id)),[404]);
   });
 });

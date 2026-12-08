@@ -84,6 +84,7 @@ test(`Cadastro, vínculo, aptidão e biblioteca v2 (${mode})`, async t => {
     const actor={client:request.agent(app)};
     const body=success(await send(actor,'post','/api/auth/register',{email,name:email.split('@')[0],password:PASSWORD,role,coachingPreference:'solo',...extra}));
     if(role==='coach')await pool.query('UPDATE users SET professional_required=FALSE WHERE id=$1',[body.user.id]);
+    else await pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[body.user.id]);
     actor.user=body.user;actor.csrf=body.csrfToken;
     assert.equal(actor.user.role,role);
     assert.equal(typeof actor.csrf,'string');

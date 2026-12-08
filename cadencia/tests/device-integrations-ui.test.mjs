@@ -127,7 +127,7 @@ test('treinador consulta detalhes compartilhados sem poder excluir o espelho',as
   const activity={id:'polar-activity',name:'Treino Polar',sourceProvider:'polar',sourcePrivate:false,sport:'run',performedOn:'2026-12-01',input:{durationSeconds:1200},load:{available:false}};
   const data={athlete:{id:'athlete',name:'Atleta'},canRecord:true,activities:[activity],days:[],warnings:[]};
   try{
-    let role='coach';const ui=createLoadUI({api:async()=>data,getIdentity:()=>({role}),openDialog:value=>{html=value;},closeDialog(){},toast(){}});
+    let role='coach';const ui=createLoadUI({api:async path=>path.endsWith('/activities/'+activity.id)?{activity}:data,getIdentity:()=>({role}),openDialog:value=>{html=value;},closeDialog(){},toast(){}});
     await ui.open('athlete');ui.bind(container);await click({target:{closest:()=>({dataset:{loadAction:'activity-detail',id:activity.id}})}});
     assert.match(html,/treinador vinculado/);assert.doesNotMatch(html,/data-load-modal-action="delete"/);assert.doesNotMatch(html,/data-load-modal-action="edit"/);
     role='athlete';await click({target:{closest:()=>({dataset:{loadAction:'activity-detail',id:activity.id}})}});assert.match(html,/data-load-modal-action="delete"/);

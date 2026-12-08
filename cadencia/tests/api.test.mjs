@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { EventEmitter, once } from 'node:events';
 import { createMemoryPool } from './memory-database.mjs';
 import pg from 'pg';
 import request from 'supertest';
 import { createApp } from '../server/app.mjs';
 import { migrate, bootstrapAdmin } from '../server/database.mjs';
 import { loadConfig } from '../server/config.mjs';
-import { digest, hashPassword } from '../server/security.mjs';
+import { digest, hashPassword, randomToken } from '../server/security.mjs';
+import { issuePasswordReset } from '../server/password-recovery.mjs';
 
 const ORIGIN = 'http://localhost:3000';
 const PASSWORD = 'Senha-exclusiva-dos-testes-2026!';
@@ -81,11 +83,12 @@ test(`Autenticação, permissões e publicação (${mode})`, async t => {
   if (process.env.CADENCIA_TEST_POSTGRES === '1') await migrate(pool);
   const config = loadConfig({
     NODE_ENV: 'test', APP_ORIGIN: ORIGIN, ADMIN_EMAIL: 'coach@example.test',
-    ADMIN_NAME: 'Treinador de teste', ADMIN_PASSWORD: PASSWORD,
+    ADMIN_NAME: 'Treinador de teste', ADMIN_PASSWORD: PASSWORD, SMTP_HOST: 'smtp.example.test', SMTP_FROM: 'acesso@example.test',
   });
   assert.equal(await bootstrapAdmin(pool, config), true);
   assert.equal(await bootstrapAdmin(pool, { ...config, adminPassword: NEW_PASSWORD }), false);
-  const app = await createApp({ pool, config });
+  const mailbox = new EventEmitter();
+  const app = await createApp({ pool, config, smtpTransport: { async sendMail(message) { mailbox.emit('message', message); } } });
   const anonymous = { client: request.agent(app) };
   const coach = { client: request.agent(app) };
   let athlete, secondCoach, secondAthlete, plan, publishedName;
@@ -100,16 +103,14 @@ test(`Autenticação, permissões e publicação (${mode})`, async t => {
     return response;
   }
   async function inviteAndAccept(owner, email, name) {
-    const invite = await unsafe(owner, 'post', '/api/invitations', { email, name });
-    assert.ok([200, 201].includes(invite.status), JSON.stringify(invite.body));
-    const token = new URL(invite.body.url).searchParams.get('invite');
-    assert.ok(token);
+    const { token } = await deliveredAfter(unsafe(owner, 'post', '/api/invitations', { email, name }), { email,key:'invite',status:201 });
     const actor = { client: request.agent(app) };
     const accepted = await unsafe(actor, 'post', '/api/auth/accept-invite', { token, name, password: PASSWORD, role: 'coach' });
     assert.ok([200, 201].includes(accepted.status), JSON.stringify(accepted.body));
     actor.csrf = accepted.body.csrfToken;
     actor.user = accepted.body.user;
     assert.equal(actor.user.role, 'athlete', 'Um convite de atleta não pode elevar privilégios.');
+    assert.equal(actor.user.emailVerified,true);
     return { actor, token };
   }
 
@@ -167,10 +168,17 @@ test(`Autenticação, permissões e publicação (${mode})`, async t => {
   });
 
   await t.test('convites expirados são rejeitados', async () => {
-    const invitation = await unsafe(coach, 'post', '/api/invitations', { email: 'expired@example.test', name: 'Convite expirado' });
-    const token = new URL(invitation.body.url).searchParams.get('invite');
+    const email='expired@example.test';
+    const { token } = await deliveredAfter(unsafe(coach, 'post', '/api/invitations', { email, name:'Convite expirado' }), { email,key:'invite',status:201 });
     await pool.query('UPDATE invitations SET expires_at=$1 WHERE token_hash=$2', [new Date(Date.now() - 60_000), digest(token)]);
     rejected(await unsafe(anonymous, 'post', '/api/auth/accept-invite', { token, name: 'Expirado', password: PASSWORD }));
+  });
+
+  await t.test('convite antigo entregue ao treinador não prova a posse do e-mail', async () => {
+    const legacy=randomToken();
+    await pool.query('INSERT INTO invitations(token_hash,coach_id,email,name,expires_at) VALUES($1,$2,$3,$4,$5)',
+      [digest(legacy),coach.user.id,'legacy@example.test','Convite antigo',new Date(Date.now()+60_000)]);
+    rejected(await unsafe(anonymous, 'post', '/api/auth/accept-invite', { token:legacy,name:'Convite antigo',password:PASSWORD }),[400]);
   });
 
   await t.test('rascunho é persistido e não é disponibilizado ao atleta', async () => {
@@ -192,7 +200,7 @@ test(`Autenticação, permissões e publicação (${mode})`, async t => {
       ['post', `/api/plans/${plan.id}/publish`, { version: plan.version }],
       ['post', `/api/plans/${plan.id}/unpublish`, { version: plan.version }],
       ['post', '/api/invitations', { email: 'unauthorized@example.test', name: 'Sem permissão' }],
-      ['post', `/api/athletes/${athlete.user.id}/reset-link`, {}],
+      ['post', `/api/athletes/${athlete.user.id}/request-password-reset`, {}],
     ]) rejected(await unsafe(athlete, method, url, payload), [403]);
   });
 
@@ -264,7 +272,7 @@ test(`Autenticação, permissões e publicação (${mode})`, async t => {
     for (const actor of [secondCoach, secondAthlete]) rejected(await actor.client.get(`/api/plans/${plan.id}`), [403, 404]);
     rejected(await unsafe(secondCoach, 'put', `/api/plans/${plan.id}`, { version: plan.version, document: planDocument() }), [403, 404]);
     rejected(await unsafe(secondCoach, 'post', `/api/plans/${plan.id}/publish`, { version: plan.version }), [403, 404]);
-    rejected(await unsafe(secondCoach, 'post', `/api/athletes/${athlete.user.id}/reset-link`, {}), [403, 404]);
+    rejected(await unsafe(secondCoach, 'post', `/api/athletes/${athlete.user.id}/request-password-reset`, {}), [403, 404]);
     rejected(await unsafe(coach, 'post', '/api/plans', { athleteId: secondAthlete.user.id, document: planDocument() }), [403, 404]);
     assert.deepEqual((await coach.client.get('/api/athletes')).body.athletes.map(a => a.id), [athlete.user.id]);
   });
@@ -287,27 +295,129 @@ test(`Autenticação, permissões e publicação (${mode})`, async t => {
     assert.equal((await coach.client.get(`/api/plans/${plan.id}`)).status, 200);
   });
 
-  await t.test('recuperação de senha não revela a existência da conta', async () => {
-    const known = await unsafe(anonymous, 'post', '/api/auth/forgot-password', { email: athlete.user.email });
+  async function deliveredAfter(response, {email=athlete.user.email,key='reset',status=200}={}) {
+    const [httpResponse,[message]] = await Promise.all([response,once(mailbox,'message',{signal:AbortSignal.timeout(3000)})]);
+    assert.equal(httpResponse.status, status, JSON.stringify(httpResponse.body));
+    assert.equal(message.to, email);
+    const token = new URL(message.text.split('\n').find(line => line.startsWith(ORIGIN))).searchParams.get(key);
+    assert.ok(token);
+    assert.ok(!JSON.stringify(httpResponse.body).includes(token));
+    assert.doesNotMatch(JSON.stringify(httpResponse.body), /reset=|invite=|verify-email=|"url"|"token"|expiresAt/);
+    return { response:httpResponse, token };
+  }
+
+  await t.test('recuperação do titular responde de modo neutro e entrega instruções apenas por e-mail', async () => {
+    const { response:known } = await deliveredAfter(unsafe(anonymous, 'post', '/api/auth/forgot-password', { email: athlete.user.email }));
     const unknown = await unsafe(anonymous, 'post', '/api/auth/forgot-password', { email: 'missing@example.test' });
     assert.equal(known.status, 200); assert.equal(unknown.status, 200);
     assert.deepEqual(known.body, unknown.body);
   });
 
+  await t.test('a posse da caixa postal libera pendências e novos vínculos; o uso independente já funciona', async () => {
+    const requestProof='/api/auth/request-email-verification', confirmProof='/api/auth/confirm-email';
+    async function newAthlete(email) {
+      const actor={client:request.agent(app)};
+      const response=await unsafe(actor,'post','/api/auth/register',{role:'athlete',name:'Atleta de verificação',email,password:PASSWORD});
+      assert.equal(response.status,201,JSON.stringify(response.body));
+      actor.user=response.body.user;actor.csrf=response.body.csrfToken;
+      return actor;
+    }
+    const email='proof-owner@example.test';
+    const owner=await newAthlete(email), another=await newAthlete('proof-second@example.test');
+    assert.equal(owner.user.emailVerified,false);
+    const code=(await unsafe(coach,'post','/api/connections/codes',{name:owner.user.name,email})).body.code;
+    assert.ok(code);
+    assert.deepEqual((await owner.client.get('/api/connections')).body.pending,[]);
+    rejected(await unsafe(owner,'post','/api/connections/redeem',{code}),[403]);
+    assert.equal((await unsafe(owner,'post','/api/plans',{athleteId:owner.user.id,document:planDocument()})).status,201);
+
+    rejected(await unsafe(owner,'post',requestProof,{email:'redirect@example.test'},'csrf-inválido'),[403]);
+    const sendProof=()=>deliveredAfter(unsafe(owner,'post',requestProof,{email:'redirect@example.test'}),{email,key:'verify-email'});
+    const {token:expired}=await sendProof();
+    await pool.query('UPDATE email_verifications SET expires_at=$1 WHERE token_hash=$2',[new Date(Date.now()-60_000),digest(expired)]);
+    rejected(await unsafe(owner,'post',confirmProof,{token:expired}),[400]);
+    const {token}=await sendProof();
+    rejected(await unsafe(another,'post',confirmProof,{token}),[400]);
+    rejected(await unsafe(anonymous,'post',confirmProof,{token}),[401]);
+    assert.equal((await owner.client.get('/api/session')).body.user.emailVerified,false);
+    assert.deepEqual((await unsafe(owner,'post',confirmProof,{token})).body,{ok:true,emailVerified:true});
+    rejected(await unsafe(owner,'post',confirmProof,{token}),[400]);
+    assert.equal((await owner.client.get('/api/session')).body.user.emailVerified,true);
+    const connections=(await owner.client.get('/api/connections')).body;
+    assert.equal(connections.pending.length,1);
+    assert.equal(connections.pending[0].coachName,coach.user.name);
+    const result=await unsafe(owner,'post','/api/connections/redeem',{code});
+    assert.equal(result.status,200,JSON.stringify(result.body));
+    assert.equal(result.body.user.emailVerified,true);
+    assert.equal(result.body.user.coachId,coach.user.id);
+  });
+
+  await t.test('treinador pede envio ao endereço cadastrado e a rota antiga fica indisponível', async () => {
+    const route = `/api/athletes/${athlete.user.id}/request-password-reset`;
+    rejected(await unsafe(coach, 'post', `/api/athletes/${athlete.user.id}/reset-link`, {}), [404]);
+    rejected(await unsafe(coach, 'post', route, {}, 'missing-token'), [403]);
+    rejected(await coach.client.post(route).set('Origin', 'http://example.test').set('X-CSRF-Token', coach.csrf).send({}), [403]);
+    const { response } = await deliveredAfter(unsafe(coach, 'post', route, { email:'nao-e-o-titular@example.test' }));
+    assert.deepEqual(response.body, { ok:true, message:'As instruções de recuperação foram enviadas ao e-mail cadastrado do atleta.' });
+  });
+
+  await t.test('instalação sem SMTP indica o suporte e conserva os tokens existentes', async () => {
+    const noMailApp = await createApp({ pool, config:{ ...config,smtp:null } });
+    const noMailCoach = { client:request.agent(noMailApp) };
+    await login(noMailCoach, config.adminEmail);
+    const before = await pool.query('SELECT token_hash FROM password_resets WHERE user_id=$1',[athlete.user.id]);
+    const response = await unsafe(noMailCoach, 'post', `/api/athletes/${athlete.user.id}/request-password-reset`, {});
+    rejected(response, [503]);
+    assert.match(response.body.error, /suporte da instalação/);
+    assert.deepEqual(Object.keys(response.body), ['error']);
+    const noMailAnonymous = { client:request.agent(noMailApp) };
+    const self = await unsafe(noMailAnonymous, 'post', '/api/auth/forgot-password',{email:athlete.user.email});
+    assert.equal(self.status, 200);
+    assert.match(self.body.message, /suporte da instalação/);
+    const after = await pool.query('SELECT token_hash FROM password_resets WHERE user_id=$1',[athlete.user.id]);
+    assert.deepEqual(after.rows, before.rows);
+
+    const noMailAthlete = {client:request.agent(noMailApp)};
+    const enrolled=await unsafe(noMailAthlete,'post','/api/auth/register',{role:'athlete',name:'Atleta sem SMTP',email:'solo-no-mail@example.test',password:PASSWORD});
+    assert.equal(enrolled.status,201);
+    noMailAthlete.csrf=enrolled.body.csrfToken;
+    const proof=await unsafe(noMailAthlete,'post','/api/auth/request-email-verification',{});
+    rejected(proof,[503]);
+    assert.match(proof.body.error,/suporte da instalação/);
+    assert.equal((await noMailAthlete.client.get('/api/plans')).status,200);
+  });
+
+  await t.test('token legado sem canal de entrega fica inoperante e seu registro permanece', async () => {
+    const legacy = randomToken();
+    await pool.query('INSERT INTO password_resets(token_hash,user_id,expires_at) VALUES($1,$2,$3)',[digest(legacy),athlete.user.id,new Date(Date.now()+60_000)]);
+    rejected(await unsafe(anonymous, 'post', '/api/auth/reset-password', { token:legacy, password:NEW_PASSWORD }), [400]);
+    const { rows:[stored] } = await pool.query('SELECT used_at,delivery_method FROM password_resets WHERE token_hash=$1',[digest(legacy)]);
+    assert.deepEqual(stored, { used_at:null, delivery_method:null });
+  });
+
   await t.test('link de recuperação tem expiração, uso único e revoga sessões antigas', async () => {
-    const expired = await unsafe(coach, 'post', `/api/athletes/${athlete.user.id}/reset-link`, {});
-    assert.equal(expired.status, 200);
-    const expiredToken = new URL(expired.body.url).searchParams.get('reset');
+    const route = `/api/athletes/${athlete.user.id}/request-password-reset`;
+    const { token:expiredToken } = await deliveredAfter(unsafe(coach, 'post', route, {}));
     await pool.query('UPDATE password_resets SET expires_at=$1 WHERE token_hash=$2', [new Date(Date.now() - 60_000), digest(expiredToken)]);
     rejected(await unsafe(anonymous, 'post', '/api/auth/reset-password', { token: expiredToken, password: NEW_PASSWORD }));
-    const reset = await unsafe(coach, 'post', `/api/athletes/${athlete.user.id}/reset-link`, {});
-    const token = new URL(reset.body.url).searchParams.get('reset');
+    const { token } = await deliveredAfter(unsafe(coach, 'post', route, {}));
     rejected(await unsafe(anonymous, 'post', '/api/auth/reset-password', { token, password: 'short' }), [422]);
     const changed = await unsafe(anonymous, 'post', '/api/auth/reset-password', { token, password: NEW_PASSWORD });
     assert.equal(changed.status, 200, JSON.stringify(changed.body));
     assert.equal((await athlete.client.get('/api/session')).body.user, null);
     rejected(await unsafe(anonymous, 'post', '/api/auth/reset-password', { token, password: PASSWORD }));
     rejected(await unsafe(anonymous, 'post', '/api/auth/login', { email: athlete.user.email, password: PASSWORD }), [401]);
+    await login(athlete, athlete.user.email, NEW_PASSWORD);
+  });
+
+  await t.test('redefinições simultâneas para uma conta aceitam apenas um token', { skip:process.env.CADENCIA_TEST_POSTGRES !== '1' }, async () => {
+    const [first,second] = await Promise.all(Array.from({length:2},()=>issuePasswordReset(pool,{
+      origin:ORIGIN,userId:athlete.user.id,deliveryMethod:'support_operator',
+    })));
+    const results = await Promise.all([first,second].map(url=>unsafe(anonymous, 'post', '/api/auth/reset-password', {
+      token:new URL(url).searchParams.get('reset'),password:NEW_PASSWORD,
+    })));
+    assert.deepEqual(results.map(result=>result.status).sort(),[200,400]);
     await login(athlete, athlete.user.email, NEW_PASSWORD);
   });
 

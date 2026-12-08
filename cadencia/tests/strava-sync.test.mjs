@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import pg from 'pg';
-import {createMemoryPool} from './memory-database.mjs';
+import {createMemoryPool,withQueryOverride} from './memory-database.mjs';
 import {migrate} from '../server/database.mjs';
 import {createStravaSync} from '../server/strava-sync.mjs';
 import {encryptToken,decryptToken} from '../server/strava-client.mjs';
@@ -14,10 +14,7 @@ async function setup(t,{expired=false,legacy=false}={}){
  let pool,close;
  if(real){const schema='strava_sync_'+randomUUID().replaceAll('-',''),control=new pg.Pool({connectionString:process.env.TEST_DATABASE_URL,max:1});await control.query('CREATE SCHEMA "'+schema+'"');pool=new pg.Pool({connectionString:process.env.TEST_DATABASE_URL,options:'-c search_path='+schema,max:8});close=async()=>{await pool.end();try{await control.query('DROP SCHEMA "'+schema+'" CASCADE');}finally{await control.end();}};}else{pool=createMemoryPool();close=()=>pool.end();}
  t.after(close);
- const legacyPool={
-  connect:()=>pool.connect(),
-  query:(sql,params)=>legacy&&sql==='SELECT name FROM schema_migrations WHERE name = $1'&&params?.[0]===progressMigration?{rowCount:1}:pool.query(sql,params)
- };
+ const legacyPool=withQueryOverride(pool,(sql,[params])=>sql==='SELECT name FROM schema_migrations WHERE name = $1'&&params?.[0]===progressMigration?{rowCount:1}:null);
  await migrate(legacy?legacyPool:pool);let clock=new Date();const athlete=randomUUID();
  await pool.query("INSERT INTO users(id,name,email,password_hash,role,coaching_preference) VALUES($1,'Atleta','sync@example.test','unused','athlete','solo')",[athlete]);
  await pool.query("INSERT INTO strava_connections(athlete_id,strava_athlete_id,access_token,refresh_token,expires_at,scope,connected_at,status,generation) VALUES($1,'77',$2,$3,$4,'activity:read activity:read_all',$5,'connected',1)",[athlete,encryptToken('access',key),encryptToken('refresh',key),new Date(clock.valueOf()+(expired?-1000:3600000)),new Date(clock.valueOf()-10000)]);

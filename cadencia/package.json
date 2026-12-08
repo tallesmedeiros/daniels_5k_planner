@@ -13,6 +13,7 @@
     "test": "node --test tests/*.test.mjs",
     "check": "node --check server/index.mjs && node --check public/app.mjs",
     "test:postgres": "node tests/run-postgres.mjs",
+    "test:browser": "node --test tests/browser/*.test.mjs",
     "dev": "node --env-file=.env server/index.mjs",
     "strava:webhook": "node server/strava-webhook-cli.mjs",
     "polar:webhook": "node server/polar-webhook-cli.mjs"
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "pg-mem": "3.0.14",
+    "playwright": "1.62.1",
     "supertest": "7.3.2"
   }
 }

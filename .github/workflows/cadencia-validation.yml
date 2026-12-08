@@ -1,0 +1,53 @@
+name: Validar Cadência
+
+on:
+  push:
+    branches: [main]
+    paths: ['cadencia/**', '.github/workflows/cadencia-validation.yml']
+  pull_request:
+    paths: ['cadencia/**', '.github/workflows/cadencia-validation.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cadencia-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cadencia
+    services:
+      database:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_DB: cadencia_test
+          POSTGRES_USER: cadencia_test
+          POSTGRES_PASSWORD: local-ci-fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U cadencia_test -d cadencia_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: cadencia/.nvmrc
+          cache: npm
+          cache-dependency-path: cadencia/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:postgres
+        env:
+          TEST_DATABASE_URL: postgresql://cadencia_test:local-ci-fixture@127.0.0.1:5432/cadencia_test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

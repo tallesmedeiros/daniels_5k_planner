@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import pg from 'pg';
 import request from 'supertest';
-import {createMemoryPool} from './memory-database.mjs';
+import {createMemoryPool,withQueryOverride} from './memory-database.mjs';
 import {createApp} from '../server/app.mjs';
 import {migrate,bootstrapAdmin} from '../server/database.mjs';
 import {loadConfig} from '../server/config.mjs';
@@ -68,6 +68,7 @@ test('Acompanhamento, publicação imutável e comentários ('+(realPostgres?'Po
     actor.user=result.user;actor.csrf=result.csrfToken;return actor;
   }
   async function connect(actor){
+    await pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[actor.user.id]);
     const code=ok(await send(owner,'post','/api/connections/codes',{name:actor.user.name,email:actor.user.email}));
     const result=ok(await send(actor,'post','/api/connections/redeem',{code:code.code}));
     actor.user=result.user;actor.csrf=result.csrfToken;
@@ -401,11 +402,8 @@ test('Migração v3 preserva a publicação existente para acompanhamento ('+(re
   // pg-mem cannot plan this idempotent CREATE after this fixture created the
   // migration table. Model only that known no-op; every migration query and
   // transaction still runs. PostgreSQL exercises migrate() unmodified twice.
-  const migrationPool=realPostgres?pool:{
-    query:(sql,...args)=>sql==='CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)'
-      ?Promise.resolve({rows:[],rowCount:0}):pool.query(sql,...args),
-    connect:(...args)=>pool.connect(...args),
-  };
+  const migrationPool=realPostgres?pool:withQueryOverride(pool,sql=>sql==='CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)'
+    ?{rows:[],rowCount:0}:null);
   await migrate(migrationPool);if(realPostgres)await migrate(pool);
   const app=await createApp({pool,config:configFor('legacy-v4')});
   const actor={client:request.agent(app)};

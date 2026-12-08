@@ -73,9 +73,9 @@ O adaptador implementado utiliza **Polar AccessLink v3**. Ele recebe exercícios
 
 Essa é uma limitação do contrato v3 utilizado aqui, não uma afirmação de que toda API da Polar possui a mesma janela. A Polar também documenta uma API v4 com outro contrato; ela não está implementada nesta versão. As opções de histórico do Strava não são reaproveitadas para Polar.
 
-Após conectar, o Cadencia solicita uma busca inicial. Depois, processa as notificações de novos exercícios e faz buscas periódicas das atividades disponíveis. **Buscar atividades disponíveis** permite solicitar uma nova busca; não altera a janela oferecida pela Polar e não aceita uma quantidade de meses.
+Após conectar, o Cadencia solicita uma busca inicial. Depois, processa as notificações e busca periodicamente exercícios ainda desconhecidos. Use **Buscar atividades disponíveis** para atualizar os exercícios já importados e aplicar os filtros atuais aos que foram recusados anteriormente. A busca usa a janela oferecida pela Polar.
 
-O processamento ocorre em fila persistida no PostgreSQL. Notificações repetidas da mesma origem não somam novamente a carga do mesmo exercício. Limites de API e falhas temporárias adiam o processamento. O painel mostra fila, falhas e última sincronização; a conclusão pode não ser imediata.
+O processamento ocorre em fila persistida no PostgreSQL. Quando a Polar retorna as mesmas medidas, o Cadencia preserva a atividade, a carga, a avaliação usada e as análises associadas. Limites de API e falhas temporárias adiam o processamento. O painel mostra a fila, as falhas e a última sincronização.
 
 As notificações v3 utilizadas informam novos exercícios. Não se deve presumir que toda edição ou exclusão posterior no Polar Flow será notificada ou refletida imediatamente. A busca das atividades ainda disponíveis pode atualizar seus dados; não existe nesta versão uma garantia de espelhamento de todas as alterações remotas.
 

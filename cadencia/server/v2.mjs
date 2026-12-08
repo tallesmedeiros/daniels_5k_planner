@@ -1,5 +1,7 @@
 import { randomUUID, randomBytes } from 'node:crypto';
 import { hashPassword, emailAddress, personName, digest } from './security.mjs';
+import { clearCoachSharing } from './athlete-connections.mjs';
+import { emailProofRequired } from './email-verification.mjs';
 import { isStrengthAllocation, validateSession } from '../public/validation.mjs';
 import { calculateAssessment, assessmentStatus } from '../public/fitness.mjs';
 import { decorateCatalog } from '../public/catalog.mjs';
@@ -29,7 +31,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
 
   async function userById(id){
     if(!UUID.test(id||''))throw fail(404,'Atleta não encontrado.');
-    const {rows}=await pool.query('SELECT id,name,email,role,coach_id,coaching_preference,profile,active FROM users WHERE id=$1 AND active=TRUE',[id]);
+    const {rows}=await pool.query('SELECT id,name,email,email_verified_at,role,coach_id,coaching_preference,profile,active FROM users WHERE id=$1 AND active=TRUE',[id]);
     if(!rows[0])throw fail(404,'Atleta não encontrado.');
     return rows[0];
   }
@@ -138,6 +140,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     const own=await userById(req.user.id);
     let assigned=null;
     if(own.coach_id){const user=await userById(own.coach_id);assigned={id:user.id,name:user.name,appearance:publicAppearance(user.profile?.appearance)};}
+    if (!own.email_verified_at) return res.json({coach:assigned,pending:[],issued:[]});
     const {rows}=await pool.query('SELECT c.id,c.expires_at,u.name AS coach_name FROM connection_codes c JOIN users u ON u.id=c.coach_id WHERE c.email=$1 AND c.used_at IS NULL AND c.expires_at>$2 AND u.active=TRUE ORDER BY c.created_at DESC LIMIT 100',[own.email,new Date()]);
     res.json({coach:assigned,pending:rows.map(row=>({id:row.id,coachName:row.coach_name,expiresAt:row.expires_at})),issued:[]});
   }));
@@ -152,6 +155,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
   }));
   app.post('/api/connections/redeem',authenticated,csrf,limit('connection-redeem',15),asyncRoute(async(req,res)=>{
     if(req.user.role!=='athlete')throw fail(403,'Somente atletas podem conectar uma conta de treinador.');
+    if(!req.user.email_verified_at)throw fail(403,emailProofRequired);
     await rateLimit(`redeem-user:${req.user.id}`,10);
     if(typeof req.body?.code!=='string'||req.body.code.length>80)throw fail(422,'Informe um código válido.');
     const normalized=req.body.code.replace(/[-\s]/g,'').toUpperCase();
@@ -159,14 +163,17 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     const client=await pool.connect();let updated;
     try{
       await client.query('BEGIN');
+      const {rows:[athlete]}=await client.query("SELECT id,email,email_verified_at,coach_id FROM users WHERE id=$1 AND role='athlete' AND active=TRUE FOR UPDATE",[req.user.id]);
+      if(!athlete?.email_verified_at)throw fail(403,emailProofRequired);
+      if(athlete.coach_id)throw fail(409,'A conta já está vinculada a um treinador.');
       const now=new Date();
-      const {rows}=await client.query('UPDATE connection_codes SET used_at=$1,used_by=$2 WHERE code_hash=$3 AND email=$4 AND used_at IS NULL AND expires_at>$1 RETURNING coach_id',[now,req.user.id,digest(normalized),req.user.email]);
+      const {rows}=await client.query('UPDATE connection_codes SET used_at=$1,used_by=$2 WHERE code_hash=$3 AND email=$4 AND used_at IS NULL AND expires_at>$1 RETURNING coach_id',[now,athlete.id,digest(normalized),athlete.email]);
       if(!rows[0])throw fail(400,'Código inválido, expirado ou destinado a outra conta.');
       const trainer=await client.query("SELECT u.id FROM users u LEFT JOIN coach_professionals p ON p.coach_id=u.id WHERE u.id=$1 AND u.role='coach' AND u.active=TRUE AND (u.professional_required=FALSE OR p.status='verified')",[rows[0].coach_id]);
       if(!trainer.rowCount)throw fail(400,'Código indisponível. Solicite outro ao treinador.');
-      const result=await client.query("UPDATE users SET coach_id=$1,coaching_preference='coach' WHERE id=$2 AND role='athlete' AND coach_id IS NULL AND active=TRUE RETURNING id,name,email,role,coach_id,coaching_preference,profile",[rows[0].coach_id,req.user.id]);
+      const result=await client.query("UPDATE users SET coach_id=$1,coaching_preference='coach' WHERE id=$2 AND coach_id IS NULL RETURNING id,name,email,email_verified_at,role,coach_id,coaching_preference,profile",[rows[0].coach_id,athlete.id]);
       if(!result.rowCount)throw fail(409,'A conta já está vinculada a um treinador.');
-      await client.query('UPDATE athlete_readiness_sharing SET coach_id=NULL, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE athlete_id=$1 AND coach_id IS NOT NULL',[req.user.id]);
+      await clearCoachSharing(client,req.user.id);
       await client.query("UPDATE coach_directory_requests SET status='cancelled',responded_at=CURRENT_TIMESTAMP WHERE athlete_id=$1 AND status='pending'",[req.user.id]);
       updated=result.rows[0];
       await client.query('COMMIT');
@@ -237,11 +244,19 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     res.status(201).json({assessment:serializeAssessment(rows[0])});
   }));
   app.get('/api/dashboard',authenticated,asyncRoute(async(req,res)=>{
-    let athletes;
-    if(req.user.role==='coach')athletes=(await pool.query("SELECT id,name,email,role,coach_id,coaching_preference,profile,active FROM users WHERE coach_id=$1 AND role='athlete' AND active=TRUE ORDER BY name LIMIT 1000",[req.user.id])).rows;
-    else athletes=[await userById(req.user.id)];
+    const athletes=req.user.role==='coach'?(await pool.query("SELECT id,name,profile->'reviewDays' AS review_days FROM users WHERE coach_id=$1 AND role='athlete' AND active=TRUE ORDER BY name LIMIT 1000",[req.user.id])).rows:
+      [{id:req.user.id,name:req.user.name,review_days:req.user.profile?.reviewDays}];
+    const ids=athletes.map(row=>row.id);
+    const latest=ids.length?(await pool.query(`SELECT DISTINCT ON (athlete_id,metric) athlete_id,metric,assessed_at
+      FROM assessments WHERE athlete_id=ANY($1::text[]) ORDER BY athlete_id,metric,assessed_at DESC,record_order DESC`,[ids])).rows:[];
+    const assessmentDates=new Map(latest.map(row=>[`${row.athlete_id}:${row.metric}`,dateString(row.assessed_at)]));
     const alerts=[];
-    for(const athlete of athletes){const p=await profileResponse(athlete);for(const alert of p.alerts)if(alert.status!=='current')alerts.push({athleteId:athlete.id,athleteName:athlete.name,...alert});}
+    for(const athlete of athletes)for(const metric of METRICS){
+      const assessedAt=assessmentDates.get(`${athlete.id}:${metric}`);
+      const reviewDays=Number.isInteger(athlete.review_days?.[metric])?athlete.review_days[metric]:84;
+      const status=assessmentStatus(assessedAt?{assessedAt}:null,{reviewDays});
+      if(status.status!=='current')alerts.push({athleteId:athlete.id,athleteName:athlete.name,metric,...status});
+    }
     res.json({alerts,counts:{athletes:athletes.length,due:alerts.filter(a=>a.status==='due').length,missing:alerts.filter(a=>a.status==='missing').length}});
   }));
   app.get('/api/library',authenticated,asyncRoute(async(req,res)=>{

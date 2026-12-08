@@ -58,6 +58,7 @@ test(`readiness self-report, current relationship and independent consent (${rea
   const athlete = await register('readiness-athlete','athlete');
   const coach = await register('readiness-coach','coach');
   const otherCoach = await register('readiness-next-coach','coach');
+  await db.pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[athlete.user.id]);
   const { code } = ok(await send(coach,'post','/api/connections/codes',{name:athlete.user.name,email:athlete.user.email}),201);
   ok(await send(athlete,'post','/api/connections/redeem',{code}));
   const base = `/api/athletes/${athlete.user.id}/readiness`;

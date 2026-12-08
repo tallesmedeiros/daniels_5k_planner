@@ -34,6 +34,7 @@ test('Strava provenance protects raw data, derived indicators and mutations ('+(
   const app=await createApp({pool,config}),coach={client:request.agent(app)},athlete={client:request.agent(app)};
   const login=ok(await send(coach,'post','/api/auth/login',{email:config.adminEmail,password:PASSWORD}));coach.user=login.user;coach.csrf=login.csrfToken;
   const signup=ok(await send(athlete,'post','/api/auth/register',{name:'Atleta privado',email:'privacy-athlete@example.test',password:PASSWORD,role:'athlete',coachingPreference:'solo'}));athlete.user=signup.user;athlete.csrf=signup.csrfToken;
+  await pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[athlete.user.id]);
   const code=ok(await send(coach,'post','/api/connections/codes',{name:athlete.user.name,email:athlete.user.email}));const linked=ok(await send(athlete,'post','/api/connections/redeem',{code:code.code}));athlete.user=linked.user;athlete.csrf=linked.csrfToken;
   let plan=ok(await send(coach,'post','/api/plans',{athleteId:athlete.user.id,document:document()})).plan;
   plan=ok(await send(coach,'post','/api/plans/'+plan.id+'/publish',{version:plan.version})).plan;

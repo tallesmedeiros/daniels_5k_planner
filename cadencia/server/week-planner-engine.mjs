@@ -69,9 +69,11 @@ function qualityZone(phase,history,sport,friel=false){
   const minimumSeconds={M:360,T:360,I:180,R:60};
   return order.slice(0,order.indexOf(desired)+1).reverse().find(zone=>history.filter(row=>row.load?.method!=='tss-power-np-v1'&&(row.load?.blocks||[]).some(block=>finite(block.relativeIntensity)&&block.relativeIntensity>=ratios[zone]&&finite(block.durationSeconds)&&block.durationSeconds>=minimumSeconds[zone]&&['W','s/km'].includes(block.intensityUnit))).length>=2)||null;
 }
-function observedWeek(rows,start,end,complete){
+function observedWeek(rows,start,end,complete,duplicates){
   const selected=rows.filter(row=>row.date>=start&&row.date<=end);
-  return {start,end,complete,activityCount:selected.length,recordedDays:unique(selected.map(row=>row.date)).length,durationMinutes:round(sum(selected.map(duration))),...loadSummary(selected)};
+  const duplicateReviewCount=duplicates.filter(row=>row.date>=start&&row.date<=end).length;
+  return {start,end,complete,activityCount:selected.length,recordedDays:unique(selected.map(row=>row.date)).length,
+    durationMinutes:round(sum(selected.map(duration))),...loadSummary(selected),...(duplicateReviewCount?{tss:null,duplicateReviewCount}:{})};
 }
 
 function prescribedMinutes(session,template,profile,metrics,end){
@@ -207,11 +209,14 @@ export function generateWeekProposal({document,targetWeek,today,profile={},metri
   // analysis without interpreting them as a dose supported near the target.
   const historyAnchor=allowPlanned&&!recentTarget?shift(start,-7*Math.ceil((distance(start,today)-14)/7)):start;
   const earliest=shift(historyAnchor,-WEEK_PLANNER_POLICY.historyDays),cutoff=shift(historyAnchor,-1)<today?shift(historyAnchor,-1):today;
-  const rows=(Array.isArray(activities)?activities:[]).map(row=>({...row,date:isoDate(row.performed_on??row.performedOn)})).filter(row=>!row.deleted_at&&validDate(row.date)&&row.date>=earliest&&row.date<=cutoff&&finite(row.input?.durationSeconds)&&row.input.durationSeconds>0&&row.input.durationSeconds<=86400).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
+  const candidates=(Array.isArray(activities)?activities:[]).map(row=>({...row,date:isoDate(row.performed_on??row.performedOn)})).filter(row=>!row.deleted_at&&validDate(row.date)&&row.date>=earliest&&row.date<=cutoff&&finite(row.input?.durationSeconds)&&row.input.durationSeconds>0&&row.input.durationSeconds<=86400);
+  const duplicates=candidates.filter(row=>row.duplicateReview===true);
+  const rows=candidates.filter(row=>row.duplicateReview!==true).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
   const historyNotice=allowPlanned?'O histórico realizado inclui atividades registradas e acessíveis. Semanas planejadas e propostas iniciais não comprovam treino realizado nem tolerância à carga.':'A proposta usa apenas atividades registradas e acessíveis. Dias sem registros não comprovam descanso; confirme se o diário está completo antes de aplicar.';
   const warnings=[historyNotice,'Os limites de duração, intensidade e redução são heurísticas do Cadencia. Não diagnosticam sobrecarga, prontidão ou risco de lesão.'];
+  if(duplicates.length)warnings.push('Há possíveis duplicatas entre os registros acessíveis. Até revisar o diário, esses registros ficam fora da frequência, dos minutos, do TSS e da evidência de intensidade usados na proposta.');
   const reasons=[],blockedReasons=[],sessions=[],sessionDetails=[],sports=[];
-  const weeks=Array.from({length:6},(_,index)=>{const weekStart=shift(historyAnchor,-7*(6-index)),weekEnd=shift(weekStart,6);return observedWeek(rows,weekStart,weekEnd,weekEnd<=today);});
+  const weeks=Array.from({length:6},(_,index)=>{const weekStart=shift(historyAnchor,-7*(6-index)),weekEnd=shift(weekStart,6);return observedWeek(rows,weekStart,weekEnd,weekEnd<=today,duplicates);});
   const completeWeeks=weeks.filter(week=>week.complete),references=completeWeeks.slice(-WEEK_PLANNER_POLICY.referenceWeeks);
   const activeReferences=references.filter(week=>week.activityCount>=WEEK_PLANNER_POLICY.minimumActivitiesPerReferenceWeek);
   const enoughObserved=activeReferences.length>=WEEK_PLANNER_POLICY.minimumCompleteActiveWeeks;
@@ -219,12 +224,14 @@ export function generateWeekProposal({document,targetWeek,today,profile={},metri
   if(allowPlanned&&!recentTarget)warnings.push('A semana começa depois dos próximos 14 dias. O histórico realizado aparece para consulta e o planejamento anterior ou a proposta inicial orientam a sugestão de longo prazo.');
   if(references.some(week=>week.activityCount===0))warnings.push('Há semanas completas sem atividades registradas. Elas não foram interpretadas como descanso nem como autorização para aumentar a carga.');
   const recentStart=shift(today,-6),recentRows=rows.filter(row=>row.date>=recentStart),recentLoad=loadSummary(recentRows);
+  if(duplicates.some(row=>row.date>=recentStart))recentLoad.tss=null;
   const referenceMinutes=median(activeReferences.map(week=>week.durationMinutes));
   const recentMinutes=round(sum(recentRows.map(duration)));
-  const allComparable=rows.length>0&&rows.every(usableLoad)&&SPORTS.filter(sport=>rows.some(row=>row.sport===sport)).every(sport=>unique(rows.filter(row=>row.sport===sport).map(methodKey)).length===1);
+  const remainingComparable=rows.length>0&&rows.every(usableLoad)&&SPORTS.filter(sport=>rows.some(row=>row.sport===sport)).every(sport=>unique(rows.filter(row=>row.sport===sport).map(methodKey)).length===1);
+  const allComparable=!duplicates.length&&remainingComparable;
   const referenceTss=allComparable?median(activeReferences.map(week=>week.tss).filter(finite)):null;
   if(rows.some(row=>!usableLoad(row)))warnings.push('Há atividades sem TSS calculável. Carga desconhecida não recebeu zero; a sugestão usa duração e frequência, sem acrescentar sessões de qualidade.');
-  if(!allComparable&&rows.some(usableLoad))warnings.push('Métodos ou referências de TSS variam no histórico, ou há cargas ausentes. Os valores registrados foram preservados; a comparação quantitativa de TSS não orienta o aumento da proposta.');
+  if(!remainingComparable&&rows.some(usableLoad))warnings.push('Métodos ou referências de TSS variam no histórico, ou há cargas ausentes. Os valores registrados foram preservados; a comparação quantitativa de TSS não orienta o aumento da proposta.');
   if(rows.some(row=>!SPORTS.includes(row.sport)))warnings.push('Há atividades de outras modalidades no histórico. Elas entram no contexto de duração total, mas não são convertidas em sessões de corrida, ciclismo ou musculação.');
   if(Array.isArray(profile.availability?.swim)&&profile.availability.swim.length)warnings.push('A disponibilidade de natação permanece visível no calendário. Esta versão não gera sessões de natação nem converte essa disponibilidade em corrida ou ciclismo.');
   const recentFeedback=(Array.isArray(feedback)?feedback:[]).filter(item=>validDate(isoDate(item.date??item.performedOn??item.performed_on))&&isoDate(item.date??item.performedOn??item.performed_on)>=shift(today,-13)&&isoDate(item.date??item.performedOn??item.performed_on)<=today).map(item=>item.feedback||item).filter(item=>['rpe','discomfort','difficulty','objectiveMet'].some(key=>item[key]!==undefined&&item[key]!==null)||typeof item.note==='string'&&item.note.trim());
@@ -396,8 +403,8 @@ export function generateWeekProposal({document,targetWeek,today,profile={},metri
   if(!sessions.length)blockedReasons.push(allowPlanned?'A disponibilidade e os compromissos atuais não deixaram espaço para sessões. Revise os dias informados ou tente outra semana.':'Não foi possível montar sessões com o histórico, a disponibilidade e os compromissos atuais. Revise esses dados antes de gerar.');
   if(sessions.filter(session=>['run','bike'].includes(session.sport)).length<3&&sessions.length)warnings.push('Esta proposta tem menos de três sessões de corrida/ciclismo. O gerador não acrescenta carga para cumprir a regra de publicação; o treinador precisa revisar a semana antes de publicar.');
   let ctl=null,atl=null,tsb=null;
-  const modelNotice='CTL/ATL/TSB são apresentados apenas como modelo descritivo dos registros, supondo diário completo e dias sem registro como zero. Não comprovam recuperação e não determinam progressão, intensidade ou risco de lesão nesta proposta.';
-  if(rows.length&&rows.every(usableLoad)){
+  const modelNotice=duplicates.length?'CTL, ATL e TSB ficam indisponíveis nesta proposta enquanto houver registros com carga em revisão por possível duplicidade.':'CTL/ATL/TSB são apresentados apenas como modelo descritivo dos registros, supondo diário completo e dias sem registro como zero. Não comprovam recuperação e não determinam progressão, intensidade ou risco de lesão nesta proposta.';
+  if(!duplicates.length&&rows.length&&rows.every(usableLoad)){
     try{
       const dailyActual=unique(rows.map(row=>row.date)).map(date=>{const selected=rows.filter(row=>row.date===date);return {date,tss:sum(selected.map(row=>row.load.points)),activityCount:selected.length,missingCount:0};});
       const usableBaseline=baseline&&validDate(baseline.date)&&baseline.date<earliest?baseline:null;

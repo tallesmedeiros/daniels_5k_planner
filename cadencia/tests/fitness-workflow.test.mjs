@@ -25,6 +25,7 @@ test(`fitness workflow permissions, provenance and calendar lifecycle (${real?'P
     actor.user=body.user;actor.csrf=body.csrfToken;return actor;
   }
   const coach=await register('fitness-coach','coach'),athlete=await register('fitness-athlete'),stranger=await register('fitness-stranger'),solo=await register('fitness-solo');
+  await db.pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[athlete.user.id]);
   const code=ok(await send(coach,'post','/api/connections/codes',{name:athlete.user.name,email:athlete.user.email}),201);
   ok(await send(athlete,'post','/api/connections/redeem',{code:code.code}));
   const base=id=>`/api/athletes/${id}`;

@@ -8,13 +8,14 @@ import * as catalog from '../public/catalog.mjs';
 import * as schedule from '../public/schedule.mjs';
 import * as availability from '../public/availability.mjs';
 import * as calendarOperations from '../public/calendar-operations.mjs';
+import { createAthleteContextLoader } from '../public/athlete-context.mjs';
 
 // Run the real app handlers with a small DOM adapter. Only network bootstrap and
 // unrelated page rendering are omitted; editor collection, validation and saving run unchanged.
 const source = readFileSync(new URL('../public/app.mjs', import.meta.url), 'utf8')
   .replace(/^import .*;\n/gm, '').split("try{const response=await fetch('./data/sessions.json')")[0];
 function node(value = '', extra = {}) {
-  return { value, focus() {}, setAttribute() {}, removeAttribute() {}, querySelectorAll() { return []; }, classList: { add() {}, remove() {} }, ...extra };
+  return { value, focus() {}, setAttribute() {}, removeAttribute() {}, querySelectorAll() { return []; }, classList: { add() {}, remove() {}, toggle() {} }, ...extra };
 }
 function fixture(preferences = { run: [1], bike: [1], strength: [1] }, options = {}) {
   const events = {}, messages = [], requests = [], calendarCalls = [];
@@ -51,10 +52,10 @@ function fixture(preferences = { run: [1], bike: [1], strength: [1] }, options =
       return [];
     },
   };
-  const document = { activeElement: null, querySelector: selector => selector === '#dialog' ? dialog : node(), addEventListener: (type, callback) => { events[type] = callback; } };
+  const document = { activeElement: null, body: node(), querySelector: selector => selector === '#dialog' ? dialog : node(), addEventListener: (type, callback) => { events[type] = callback; } };
   const context = vm.createContext({
     ...validation, ...catalog, ...schedule, ...availability, ...calendarOperations,
-    document, location: { search: '' }, URLSearchParams, Set, crypto: { randomUUID },
+    document, location: { search: '' }, URLSearchParams, Set, crypto: { randomUUID }, confirm: () => true, createAthleteContextLoader,
     requestAnimationFrame: callback => callback(), setTimeout: () => 0, clearTimeout() {},
     window: { addEventListener() {}, scrollTo() {} },
     createCalendarInteractions: options => { calendarOptions = options; return { bind() {}, close() { calendarCalls.push('close'); }, reset() { calendarCalls.push('reset'); } }; },
@@ -67,11 +68,17 @@ function fixture(preferences = { run: [1], bike: [1], strength: [1] }, options =
   vm.runInContext(source + `
     render=()=>{}; toast=message=>messages.push(message); refreshLists=async()=>{};
     globalThis.fixtureApp={
-      initialize(preferences,options){identity={id:options.role==='athlete'?'athlete':'coach',role:options.role||'coach',coachId:options.role==='athlete'?'coach':null};currentPlan={id:'plan',athleteId:'athlete',canEdit:options.canEdit!==false,version:3,publishedVersion:2,hasPublished:true};currentProfile={profile:{availability:preferences,level:'beginner'}};state={schema:1,name:'Plano',athlete:'Atleta',start:'2026-11-30',totalWeeks:2,frequency:3,mesocycles:[{id:'m',phase:'Base',weeks:2}],weekPhases:{},schedule:{1:[],2:[]},completed:false};selectedWeek=1;monthDate=dateAt(1);calendarMode=options.mode||'week';currentPlan.document=clone(state);dirty=false;localRevision=0;},
+      initialize(preferences,options){identity={id:options.role==='athlete'?'athlete':'coach',role:options.role||'coach',coachId:options.role==='athlete'?'coach':null};currentPlan={id:'plan',athleteId:'athlete',canEdit:options.canEdit!==false,version:3,publishedVersion:2,hasPublished:true};athleteContext={actorId:identity.id,athleteId:currentPlan.athleteId};currentProfile={profile:{availability:preferences,level:'beginner'}};state={schema:1,name:'Plano',athlete:'Atleta',start:'2026-11-30',totalWeeks:2,frequency:3,mesocycles:[{id:'m',phase:'Base',weeks:2}],weekPhases:{},schedule:{1:[],2:[]},completed:false};selectedWeek=1;monthDate=dateAt(1);calendarMode=options.mode||'week';currentPlan.document=clone(state);dirty=false;localRevision=0;},
       get state(){return state},get target(){return addTargetDay},get sport(){return pendingSession?.sport},get week(){return selectedWeek},get mode(){return calendarMode},get selectedId(){return selectedId},get dirty(){return dirty},get revision(){return localRevision},get plan(){return currentPlan},get month(){return monthDate?.toISOString()},
       setMode(mode){calendarMode=mode;},setMonthAt(week){monthDate=dateAt(week);},setBusy(value){networkBusy=value;},
       seed({week=1,day=1,id='session-qa',sport='run',name='Treino de teste',combination=null}={}){const slot={id,day,time:'07:15',sport,classification:'E',custom:{name,sport,classification:'E',notes:'Orientação de teste',blocks:[baseBlock('warmup',sport),baseBlock('main',sport),baseBlock('cooldown',sport)]},...(combination?{combination}:{})};state.schedule[week].push(slot);return slot;},
       prepareSaveReply(plan){api=async(path,options)=>{requests.push({path,options:clone(options)});return {plan:clone(plan)};};},
+      useNetwork(reply){api=async path=>{requests.push(path);return reply(path);};},
+      attachContext(snapshot){setAthleteContext(snapshot);},
+      openStandaloneLibrary(id,snapshot){currentPlan=null;state=null;view='library';libraryAthleteId=id;setAthleteContext(snapshot);},
+      keepLocalEdit(name){state.name=name;persist();view='home';},
+      get scope(){return {view,athleteId:currentAthleteId(),profile:currentProfile?.profile.name,library:personalSessions.map(item=>item.id),tests:fitnessTests.map(item=>item.id),zones:(zoneProfilesByAthlete.get(currentAthleteId())||[]).map(item=>item.id)};},
+      changeLibraryAthlete,openRemotePlan,
       saveRemotePlan,useRemotePlan,renderDay,renderMonth,pickDay,renderLibrary,availabilityAt,
     };`, context);
   const app = context.fixtureApp;
@@ -97,6 +104,67 @@ async function addManual(f, sport, action = 'add-day', day = '1', week = '1') {
   assert.match(f.dialog.html, /Dia escolhido ·/);
   f.dialog.pickButtons.find(b => b.dataset.pickDay === day).click();
 }
+
+const contextSnapshot = (athleteId, name) => ({
+  athleteId, actorId: 'coach', profile: { profile: { name } },
+  catalog: { sessions: [], personalSessions: [{ id: athleteId+'-library' }] },
+  tests: [{ id: athleteId+'-test' }], zones: [{ id: athleteId+'-zone' }],
+});
+function contextService(athleteId, name, { fail = false, plan } = {}) {
+  const snapshot = contextSnapshot(athleteId, name);
+  return path => {
+    if (path === '/api/plans/'+plan?.id) return { plan };
+    if (path === `/api/athletes/${athleteId}/profile`) {
+      if (fail) throw Error('Perfil indisponível');
+      return snapshot.profile;
+    }
+    if (path === `/api/athletes/${athleteId}/fitness-tests`) return { tests: snapshot.tests };
+    if (path === `/api/athletes/${athleteId}/training-zones`) return { profiles: snapshot.zones };
+    if (path.startsWith(`/api/library?athleteId=${athleteId}&`)) return snapshot.catalog;
+    throw Error(`Rota inesperada: ${path}`);
+  };
+}
+
+test('falha ao trocar o atleta da biblioteca reverte o seletor e conserva o contexto completo', async () => {
+  const f = fixture(), selector = { value: 'beta' };
+  f.app.openStandaloneLibrary('alfa', contextSnapshot('alfa', 'Alfa'));
+  const previous = JSON.stringify(f.app.scope);
+  f.app.useNetwork(contextService('beta', 'Beta', { fail: true }));
+  await f.app.changeLibraryAthlete(selector);
+  assert.equal(selector.value, 'alfa');
+  assert.equal(JSON.stringify(f.app.scope), previous);
+  assert.ok(f.messages.includes('Perfil indisponível'));
+  f.app.useNetwork(contextService('beta', 'Beta'));
+  selector.value = 'beta';
+  await f.app.changeLibraryAthlete(selector);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.app.scope)), {
+    view: 'library', athleteId: 'beta', profile: 'Beta',
+    library: ['beta-library'], tests: ['beta-test'], zones: ['beta-zone'],
+  });
+});
+
+test('falha no contexto de outro plano mantém a rota atual e o rascunho anterior', async () => {
+  const f = fixture();
+  const plan = JSON.parse(JSON.stringify(f.app.plan));
+  plan.id = 'plano-beta'; plan.athleteId = 'beta'; plan.document.athlete = 'Beta';
+  f.app.attachContext(contextSnapshot('athlete', 'Alfa'));
+  f.app.keepLocalEdit('Rascunho modificado');
+  const previous = JSON.stringify(f.app.scope);
+  f.app.useNetwork(contextService('beta', 'Beta', { fail: true, plan }));
+  await assert.rejects(f.app.openRemotePlan(plan.id), /Perfil indisponível/);
+  assert.equal(f.app.plan.id, 'plan');
+  assert.equal(f.app.state.name, 'Rascunho modificado');
+  assert.equal(f.app.dirty, true);
+  assert.equal(JSON.stringify(f.app.scope), previous);
+  f.app.useNetwork(contextService('beta', 'Beta', { plan }));
+  await f.app.openRemotePlan(plan.id);
+  assert.equal(f.app.plan.id, plan.id);
+  assert.equal(f.app.dirty, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.app.scope)), {
+    view: 'plan', athleteId: 'beta', profile: 'Beta',
+    library: ['beta-library'], tests: ['beta-test'], zones: ['beta-zone'],
+  });
+});
 
 test('Adicionar sessão permite corrida, bike e musculação no mesmo dia sem substituições', async () => {
   const f = fixture();

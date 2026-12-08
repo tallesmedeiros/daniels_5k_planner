@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto';
 import {normalizeDocument} from './validation.mjs';
-import {canReadActivity,PRIVATE_ACTIVITY_NOTICE} from './activity-access.mjs';
+import {activitySource,canReadActivity,PRIVATE_ACTIVITY_NOTICE} from './activity-access.mjs';
 import {generateWeekProposal} from './week-planner-engine.mjs';
+import {possibleActivityDuplicates} from '../public/training-review.mjs';
 
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const METRICS=['VDOT','FTP','CP','CS','LTP','LTHR'];
@@ -65,7 +66,16 @@ export function installWeekPlanner(app,{pool,authenticated,coach,csrf,limit,asyn
     }
     const from=shift(today,-55);
     const allActivities=(await client.query('SELECT * FROM activities WHERE athlete_id=$1 AND deleted_at IS NULL AND performed_on >= $2 AND performed_on <= $3 ORDER BY performed_on,id',[plan.athlete_id,from,today])).rows;
-    const activities=allActivities.filter(row=>canReadActivity(req.user,row)).map(row=>({id:row.id,version:row.version,performed_on:dateString(row.performed_on),sport:row.sport,input:{durationSeconds:row.input?.durationSeconds,distanceMeters:row.input?.distanceMeters},load:row.load}));
+    const visible=allActivities.filter(row=>canReadActivity(req.user,row));
+    const duplicatePairs=possibleActivityDuplicates(visible.map(row=>({
+      id:row.id,performedOn:dateString(row.performed_on),sport:row.sport,sourceProvider:activitySource(row).sourceProvider,input:row.input,
+    })));
+    const duplicateIds=new Set(duplicatePairs.flatMap(pair=>pair.activityIds));
+    const activities=visible.map(row=>({
+      id:row.id,version:row.version,performed_on:dateString(row.performed_on),sport:row.sport,
+      input:{durationSeconds:row.input?.durationSeconds,distanceMeters:row.input?.distanceMeters},load:row.load,
+      ...(duplicateIds.has(row.id)?{duplicateReview:true}:{}),
+    }));
     // Athlete-authored feedback belongs to the prescription's actual date.
     // A late edit does not move an old session into the recent window.
     const records=(await client.query('SELECT e.*,pp.document AS publication_document FROM session_executions e JOIN plans p ON p.id=e.plan_id JOIN plan_publications pp ON pp.plan_id=e.plan_id AND pp.version=e.publication_version WHERE p.athlete_id=$1 AND p.coach_id=$2 ORDER BY e.feedback_at DESC NULLS LAST,e.publication_version DESC,e.updated_at DESC,e.id',[plan.athlete_id,req.user.id])).rows;

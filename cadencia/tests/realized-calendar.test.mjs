@@ -113,6 +113,7 @@ test(`servidor limita o calendário por data, permissão, origem e vínculo publ
   const coach = await register('Treinador', 'coach');
   const athlete = await register('Atleta', 'athlete');
   const other = await register('Outro', 'coach');
+  await pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[athlete.user.id]);
   const { code } = ok(await send(coach, 'post', '/api/connections/codes', { name: athlete.user.name, email: athlete.user.email }));
   athlete.csrf = ok(await send(athlete, 'post', '/api/connections/redeem', { code })).csrfToken;
   const athleteId = athlete.user.id;

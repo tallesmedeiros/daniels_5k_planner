@@ -108,10 +108,15 @@ test(`cadastro profissional, consultas oficiais, documentos privados e vínculo 
   assert.equal(listed.email,undefined);
   assert.doesNotMatch(JSON.stringify(listed),new RegExp(`${diplomaId}|${certificateId}`));
   assert.deepEqual(ok(await send(athlete,'get',`${directory}?sport=swim`)).coaches,[]);
+  assert.equal((await send(athlete,'post',`${directory}/requests`,{coachId:coach.user.id})).status,403);
+  await pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[athlete.user.id]);
   const link=ok(await send(athlete,'post',`${directory}/requests`,{coachId:coach.user.id}),201);
   assert.equal(ok(await send(athlete,'post',`${directory}/requests`,{coachId:coach.user.id}),201).id,link.id);
   assert.equal((await send(athlete,'put',`${directory}/requests/${link.id}`,{decision:'accepted'})).status,422);
   assert.equal(ok(await send(coach,'get',`${directory}/requests`)).requests[0].name,athlete.user.name);
+  await pool.query('UPDATE users SET email_verified_at=NULL WHERE id=$1',[athlete.user.id]);
+  assert.equal((await send(coach,'put',`${directory}/requests/${link.id}`,{decision:'accepted'})).status,409);
+  await pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[athlete.user.id]);
   ok(await send(coach,'put',`${directory}/requests/${link.id}`,{decision:'accepted'}));
   assert.equal(ok(await send(athlete,'get','/api/session')).user.coachId,coach.user.id);
   assert.equal((await send(athlete,'post',`${directory}/requests`,{coachId:coach.user.id})).status,409);

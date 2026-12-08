@@ -14,6 +14,8 @@ export function createMemoryPool() {
     const query=client.query.bind(client);
     client.query=async(sql,...args)=>{
       let statement=sql;
+      // Advisory locks are exercised in the real PostgreSQL startup suite.
+      if(typeof statement==='string'&&/^SELECT pg_advisory_(lock|unlock)\(/.test(statement))return {rows:[{}],rowCount:1};
       if(typeof statement==='string'&&statement.includes('CREATE TABLE users ('))statement=statement.replace("CHECK ((role = 'coach' AND coach_id IS NULL) OR (role = 'athlete' AND coach_id IS NOT NULL))", "CONSTRAINT users_check CHECK ((role = 'coach' AND coach_id IS NULL) OR (role = 'athlete' AND coach_id IS NOT NULL))");
       if(typeof statement==='string'&&statement.includes('CREATE TABLE assessments ('))statement=statement.replace("metric TEXT NOT NULL CHECK", "metric TEXT NOT NULL CONSTRAINT assessments_metric_check CHECK");
       const result=await query(statement,...args);
@@ -32,4 +34,14 @@ export function createMemoryPool() {
   const connect=pool.connect.bind(pool);
   pool.connect=async(...args)=>patch(await connect(...args));
   return pool;
+}
+
+export function withQueryOverride(pool,override) {
+  return {connect:async()=>{
+    const client=await pool.connect();
+    return {
+      query:(sql,...args)=>override(sql,args)??client.query(sql,...args),
+      release:error=>client.release(error),
+    };
+  }};
 }

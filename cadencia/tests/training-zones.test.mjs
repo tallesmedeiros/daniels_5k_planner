@@ -120,6 +120,7 @@ test(`perfis por atleta, permissões, versões e alvo preservado no plano e bibl
   }
   const athlete = await register('zonas-atleta');
   const other = await register('zonas-outro');
+  await db.pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1',[athlete.user.id]);
   const code = ok(await send(coach, 'post', '/api/connections/codes', { email: athlete.user.email, name: athlete.user.name }), 201).code;
   athlete.csrf = ok(await send(athlete, 'post', '/api/connections/redeem', { code })).csrfToken;
   const base = `/api/athletes/${athlete.user.id}`, endpoint = `${base}/training-zones`;

@@ -23,6 +23,7 @@ try {
       await pool.query('DELETE FROM invitations WHERE expires_at<$1',[new Date()]);
       await pool.query('DELETE FROM connection_codes WHERE expires_at<$1',[new Date()]);
       await pool.query('DELETE FROM password_resets WHERE expires_at<$1',[new Date()]);
+      await pool.query('DELETE FROM email_verifications WHERE expires_at<$1',[new Date()]);
     }catch{console.error('Não foi possível limpar registros de autenticação expirados.');}
   },60*60*1000);
   cleanup.unref();
