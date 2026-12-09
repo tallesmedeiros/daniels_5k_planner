@@ -76,6 +76,23 @@ A personalização permite editar sessões contínuas ou intervaladas, incluindo
 
 Para ciclismo, a intensidade pode ser prescrita em watts ou em percentual de FTP/CP. A referência percentual deve estar explícita. Para corrida, podem ser usados ritmo ou zona; PSE e frequência cardíaca continuam disponíveis como formas de prescrição.
 
+### Biblioteca de ciclismo
+
+Em **Biblioteca**, escolha **Ciclismo** no filtro de modalidade e abra um tipo de treinamento. Os 21 modelos incluem recuperação, endurance, longos, tempo, sublimiar, limiar, VO₂máx, capacidade anaeróbia, potência neuromuscular, sprints e ritmo variável. Cada modelo apresenta aquecimento, bloco principal e desaquecimento. Os esforços e as recuperações são definidos por tempo.
+
+Em **Ver sessão**, selecione **Prescrever por** para atualizar os alvos da prévia. A opção **Personalizar** abre o editor para ajustar os blocos e salvar uma cópia na biblioteca do atleta. Com um plano aberto, **Adicionar à semana** permite copiar a prescrição para um dia do calendário.
+
+| Referência | Como usar |
+|---|---|
+| PSE, de 0 a 10 | Disponível em todos os modelos. Use a descrição do esforço como guia, especialmente nas acelerações e nos sprints. |
+| FTP | Alvos relativos ao FTP nos modelos de potência. O modelo de VO₂máx de 4 × 3 min, por exemplo, usa 106–120% do FTP nos esforços. |
+| Potência crítica (CP) | Opção em três modelos de limiar, com faixas próprias. Selecione CP quando a avaliação do ciclista foi feita com esse método. |
+| Frequência cardíaca (FC) | Nos modelos sustentados, informe a FC de limiar medida no ciclismo para converter a faixa em bpm. Em endurance estável, a faixa é de 81–89% do limiar. |
+
+Nos esforços de VO₂máx e de capacidade anaeróbia, use a opção de potência ou PSE. As acelerações neuromusculares e os sprints usam PSE com recuperações longas e instruções para preservar a qualidade das repetições. A FC demora a responder a um esforço curto, e um percentual fixo do FTP não representa a potência de sprint de todos os atletas. [Intervalos segundo Joe Friel](https://joefrieltraining.com/intervals-part-5/) · [Níveis de potência de Andrew Coggan](https://www.trainingpeaks.com/blog/power-training-levels/)
+
+As sessões são adaptações do Cadência. As faixas de FC seguem a referência de ciclismo de Friel. As faixas de FTP seguem os níveis de potência de Coggan, e as escolhas de estímulo e recuperação também se apoiam nos exemplos de Hunter Allen. Os alvos de CP são faixas próprias do catálogo. [Zonas de Joe Friel](https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/) · [Interpretação da potência por Hunter Allen](https://www.trainingpeaks.com/blog/how-to-interpret-power-data-and-what-to-do-with-it/) · [Comparação de CP e FTP](https://pmc.ncbi.nlm.nih.gov/articles/PMC8136559/)
+
 ## 5. Salvar na biblioteca particular do atleta
 
 Depois de personalizar uma sessão, salve uma cópia na biblioteca particular do aluno se pretender reutilizá-la. Essa ação preserva o modelo geral e cria um recurso associado àquele atleta.

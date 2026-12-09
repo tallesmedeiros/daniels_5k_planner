@@ -5,6 +5,7 @@ import { emailProofRequired } from './email-verification.mjs';
 import { isStrengthAllocation, validateSession } from '../public/validation.mjs';
 import { calculateAssessment, assessmentStatus } from '../public/fitness.mjs';
 import { decorateCatalog } from '../public/catalog.mjs';
+import { CYCLING_TEMPLATES } from '../public/cycling-catalog.mjs';
 import { estimatePlannedTss } from '../public/training-load.mjs';
 import { normalizeBlockZoneSnapshot } from '../public/training-zones.mjs';
 import { normalizeAppearance, publicAppearance, installProfileAppearance } from './profile-appearance.mjs';
@@ -26,8 +27,9 @@ export const canPrescribe=user=>user?.role==='coach'||(user?.role==='athlete'&&!
 
 export function installV2(app,{pool,config,library,authenticated,coach,csrf,limit,rateLimit,asyncRoute,startSession,identity}) {
   installProfileAppearance(app,{pool,authenticated,csrf,asyncRoute});
-  const globalSessions=decorateCatalog(library.sessions);
-  const templates=new Map(globalSessions.map(session=>[session.id,session]));
+  const originalSessions=decorateCatalog(library.sessions);
+  const globalSessions=[...originalSessions,...decorateCatalog(CYCLING_TEMPLATES)];
+  const templates=new Map(originalSessions.map(session=>[session.id,session]));
 
   async function userById(id){
     if(!UUID.test(id||''))throw fail(404,'Atleta não encontrado.');
