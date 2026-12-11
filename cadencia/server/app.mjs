@@ -19,6 +19,7 @@ import { gateCoachProfessional, installCoachProfessionals, isCoachReviewer } fro
 import { installTrainingZones } from './training-zones.mjs';
 import { installSessionGenerator } from './session-generator.mjs';
 import { installAthleteConnections } from './athlete-connections.mjs';
+import { installMailbox } from './mailbox.mjs';
 import { publicAppearance, normalizeAppearance } from './profile-appearance.mjs';
 import { createStravaClient } from './strava-client.mjs';
 import { createStravaSync } from './strava-sync.mjs';
@@ -140,6 +141,7 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
   installEmailVerification(app,{pool,config,mailer,authenticated,csrf,limit,rateLimit,asyncRoute,validToken});
   installCoachProfessionals(app,{pool,config,authenticated,csrf,limit,asyncRoute,crefFetch});
   installAthleteConnections(app,{pool,authenticated,csrf,limit,asyncRoute,identity});
+  installMailbox(app,{pool,authenticated,csrf,limit,rateLimit,asyncRoute});
   installTrainingZones(app,{pool,authenticated,csrf,limit,asyncRoute,v2});
   installSessionGenerator(app,{authenticated,csrf,limit,asyncRoute,v2});
   installPlanManagement(app,{pool,authenticated,planner:v2.planner,csrf,asyncRoute});

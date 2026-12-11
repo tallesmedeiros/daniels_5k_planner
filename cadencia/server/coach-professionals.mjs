@@ -18,7 +18,8 @@ export const isCoachReviewer = (config,user) => user?.role === 'coach' && !user.
 
 export function gateCoachProfessional(req,_res,next) {
   const path = req.path;
-  if (!needsProfessionalReview(req.user) || path === '/session' || path === '/health' || path === '/account/appearance' || path.startsWith('/auth/') || path === '/coach-professional' || path.startsWith('/coach-professional/')) return next();
+  const mailboxHistory = ['GET','PATCH','DELETE'].includes(req.method) && (path === '/mailbox' || path.startsWith('/mailbox/'));
+  if (!needsProfessionalReview(req.user) || mailboxHistory || path === '/session' || path === '/health' || path === '/account/appearance' || path.startsWith('/auth/') || path === '/coach-professional' || path.startsWith('/coach-professional/')) return next();
   next(fail(403,'Conclua a verificação profissional para acessar os recursos de treinador.'));
 }
 

@@ -12,6 +12,10 @@ Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendá
 - Em **Biblioteca → Ciclismo**, escolha entre 21 modelos, com recuperação, longos, limiar, VO₂máx, capacidade anaeróbia e sprints. Escolha a referência de intensidade em **Ver sessão**. [Como usar a biblioteca de ciclismo](docs/FLUXOS_V2.md#biblioteca-de-ciclismo)
 - O cadastro de treinador inclui uma ficha profissional, diploma e certificações opcionais. Os atletas podem usar o convite existente ou **Buscar treinador**, consultar o currículo e solicitar vínculo. O diretório mostra os treinadores verificados que optaram por aparecer. [Operação da verificação](docs/PUBLICACAO.md#verificação-profissional)
 
+## Mensagens entre atleta e treinador
+
+Em **Mensagens**, o atleta pode enviar uma mensagem ao treinador habilitado com quem tem vínculo ativo. O ícone indica quantas mensagens recebidas ainda estão para ler. Abra a mensagem para ler e responder ou use **Enviadas** para consultar o que você mandou. Cada pessoa pode excluir a própria cópia. As mensagens já enviadas continuam no histórico de cada pessoa, inclusive depois de encerrar o vínculo ou durante uma revisão profissional do treinador.
+
 ## 🗓️ Novidades da versão 4.6 — edição direta no calendário
 
 | Ação | Como usar no calendário semanal ou mensal |

@@ -61,6 +61,7 @@ function fixture(preferences = { run: [1], bike: [1], strength: [1] }, options =
     createCalendarInteractions: options => { calendarOptions = options; return { bind() {}, close() { calendarCalls.push('close'); }, reset() { calendarCalls.push('reset'); } }; },
     createWeekPlannerUI: () => ({}), createPlanManagementUI: () => ({}), createFitnessWorkflowUI: () => ({}), renderFitnessCalendarTests: () => '', createProfileUI: () => ({}), createLoadUI: () => ({}), createExecutionUI: () => ({}), createAdherenceUI: () => ({}), createStravaUI: () => ({}), createDeviceIntegrationsUI: () => ({}),
     createCoachProfessionalUI:()=>({reset(){}}),createPlanLibraryUI:()=>({}),createTrainingZonesUI:()=>({reset(){}}),
+    createMailboxUI:()=>({reset(){},connectionChanged(){},hasUnsavedMessage:()=>false}),
     createSessionGeneratorUI:()=>({reset(){}}),renderZonePicker:()=>'',keepBlockZoneSnapshot:()=>null,
     createRealizedCalendarUI:()=>({renderDay:()=>'',renderStatus:()=>'',loadWindow(){},reset(){},invalidate(){},bind(){}}),createReadinessUI:()=>({reset(){}}),
     messages, requests,
