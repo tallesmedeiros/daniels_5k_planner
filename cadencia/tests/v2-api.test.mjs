@@ -109,7 +109,7 @@ test(`Cadastro, vínculo, aptidão e biblioteca v2 (${mode})`, async t => {
     assert.equal(solo.user.coachingPreference,'solo');
     const initialProfile=await profile(solo,solo.user.id);
     assert.equal(initialProfile.profile.coachId,null);
-    assert.deepEqual(initialProfile.profile.reviewDays,{VDOT:84,FTP:84,CP:84,CS:84,LTP:84,LTHR:84},'Novas contas começam com reavaliação a cada 12 semanas para as seis métricas.');
+    assert.deepEqual(initialProfile.profile.reviewDays,{VDOT:84,FTP:84,CP:84,CS:84,LTP:84,LTHR:84,CSS:84},'Novas contas começam com reavaliação a cada 12 semanas para as sete métricas.');
     assert.deepEqual(initialProfile.alerts.map(alert=>alert.reviewDays),[84,84,84,84,84,84]);
     otherCoach=await register('other-coach-v2@example.test','coach',{coachId:owner.user.id});
     assert.deepEqual(success(await otherCoach.client.get('/api/athletes')).athletes,[]);

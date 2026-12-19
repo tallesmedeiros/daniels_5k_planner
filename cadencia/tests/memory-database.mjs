@@ -18,6 +18,7 @@ export function createMemoryPool() {
       if(typeof statement==='string'&&/^SELECT pg_advisory_(lock|unlock)\(/.test(statement))return {rows:[{}],rowCount:1};
       if(typeof statement==='string'&&statement.includes('CREATE TABLE users ('))statement=statement.replace("CHECK ((role = 'coach' AND coach_id IS NULL) OR (role = 'athlete' AND coach_id IS NOT NULL))", "CONSTRAINT users_check CHECK ((role = 'coach' AND coach_id IS NULL) OR (role = 'athlete' AND coach_id IS NOT NULL))");
       if(typeof statement==='string'&&statement.includes('CREATE TABLE assessments ('))statement=statement.replace("metric TEXT NOT NULL CHECK", "metric TEXT NOT NULL CONSTRAINT assessments_metric_check CHECK");
+      if(typeof statement==='string'&&statement.includes('CREATE TABLE activities ('))statement=statement.replace("sport TEXT NOT NULL CHECK", "sport TEXT NOT NULL CONSTRAINT activities_sport_check CHECK");
       const result=await query(statement,...args);
       // pg-mem emits DATE at UTC midnight; pg emits it at local midnight.
       // Match the actual driver's civil-date semantics without changing rows in storage.

@@ -23,7 +23,7 @@ export function installFitnessWorkflow(app,{pool,authenticated,csrf,limit,asyncR
   app.get(`${base}/fitness-estimates`,authenticated,limit('fitness-estimates',120),asyncRoute(async(req,res)=>{
     const athlete=await v2.authorizeAthlete(req,req.params.id);
     const result=await estimates(pool,athlete.id);
-    if(req.query.metric!==undefined){if(!['VDOT','FTP','CP','CS','LTP','LTHR'].includes(req.query.metric))throw fail(422,'Métrica inválida.');result.candidates=result.candidates.filter(candidate=>candidate.metric===req.query.metric);result.unavailable=result.unavailable.filter(item=>item.metric===req.query.metric);}
+    if(req.query.metric!==undefined){if(!['VDOT','FTP','CP','CS','LTP','LTHR','CSS'].includes(req.query.metric))throw fail(422,'Métrica inválida.');result.candidates=result.candidates.filter(candidate=>candidate.metric===req.query.metric);result.unavailable=result.unavailable.filter(item=>item.metric===req.query.metric);}
     res.json(result);
   }));
   app.post(`${base}/fitness-estimates/accept`,authenticated,csrf,limit('fitness-estimate-accept',30),asyncRoute(async(req,res)=>{

@@ -27,12 +27,12 @@ export function mapStravaActivity(activity,streams={}){
  if(!positive(duration)||duration>86400)fail('A atividade precisa ter duração entre zero e 24 horas.');
  const start=new Date(activity.start_date);if(!Number.isFinite(start.valueOf())||start.getUTCFullYear()<2000)fail('Data da atividade Strava inválida.');
  const kind=activity.sport_type||activity.type;
- const sport=['Run','TrailRun','VirtualRun'].includes(kind)?'run':['Ride','VirtualRide','MountainBikeRide','GravelRide','EBikeRide','EMountainBikeRide'].includes(kind)?'bike':['WeightTraining','Crossfit'].includes(kind)?'strength':'other';
+ const sport=['Run','TrailRun','VirtualRun'].includes(kind)?'run':['Ride','VirtualRide','MountainBikeRide','GravelRide','EBikeRide','EMountainBikeRide'].includes(kind)?'bike':['WeightTraining','Crossfit'].includes(kind)?'strength':kind==='Swim'?'swim':'other';
  const metadata=stravaImportMetadata(activity);
  const warnings=[],input={sport,durationSeconds:duration,startedAt:start.toISOString(),source:{format:'strava',fileName:'Strava',...metadata},paceReliable:true};
  if(finite(activity.moving_time)&&activity.moving_time>=0&&activity.moving_time<=duration)input.movingSeconds=activity.moving_time;
  if(positive(activity.distance)&&activity.distance<=2000000)input.distanceMeters=activity.distance;
- if(sport==='run'&&positive(input.distanceMeters))input.paceSecondsPerKm=duration*1000/input.distanceMeters;
+ if(['run','swim'].includes(sport)&&positive(input.distanceMeters))input.paceSecondsPerKm=duration*1000/input.distanceMeters;
  if(finite(activity.average_heartrate)&&activity.average_heartrate>=20&&activity.average_heartrate<=260)input.averageHeartRate=activity.average_heartrate;
  if(sport==='bike'&&activity.device_watts===true&&finite(activity.average_watts)&&activity.average_watts>=0&&activity.average_watts<=3000)input.averagePowerWatts=activity.average_watts;
  else if(sport==='bike'&&finite(activity.average_watts))warnings.push('Potência estimada pelo Strava não foi usada como medição de potência.');

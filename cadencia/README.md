@@ -1,8 +1,23 @@
-# Cadencia Studio — versão 4.6.0
+# Cadencia Studio — versão 4.7.0
 
 Aplicação de planejamento de treinos e acompanhamento de carga, com cadastro independente de atletas e treinadores, vínculo por código e dados armazenados em PostgreSQL. A interface, a API e o banco são preparados para hospedagem independente.
 
 Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendário, execução e comentários estão em [FLUXOS_V4.md](docs/FLUXOS_V4.md). Consulte [FLUXOS_V3.md](docs/FLUXOS_V3.md) para registro de atividades, TSS e gráficos de evolução; [FLUXOS_V2.md](docs/FLUXOS_V2.md) descreve cadastro, vínculo, calendário e biblioteca. As metodologias estão em [METODOLOGIA_APTIDAO.md](docs/METODOLOGIA_APTIDAO.md) e [METODOLOGIA_CARGA.md](docs/METODOLOGIA_CARGA.md).
+
+## 🏊 Natação e calendário no celular · 4.7
+
+1. Em **Perfil e aptidão**, informe o ritmo crítico de natação (CSS) em minutos e segundos por 100 m. Para prescrever por ritmo manual, PSE ou FC, você pode pular essa etapa.
+2. Selecione **Adicionar sessão → Natação**. Escolha uma piscina de 20, 25 ou 50 m ou águas abertas. Em cada bloco, defina o estilo, a distância ou o tempo e a intensidade. Confira os valores iniciais antes de publicar.
+3. Para montar uma série como **4 × 100 m crawl com 20 s de pausa**, selecione **Intervalado**, use 4 repetições de 100 m e informe 20 na recuperação em segundos. Deixe desmarcada a última recuperação para incluir apenas três pausas. **Usar CSS** copia o ritmo avaliado para o bloco, que continua editável.
+4. Salve o rascunho e publique após a revisão. O atleta pode registrar a sessão no diário, informar a distância em metros e o ritmo por 100 m ou associar uma atividade importada. Consulte os [critérios de estimativa da carga](docs/METODOLOGIA_CARGA.md).
+
+A natação pode coexistir com outras sessões no mesmo dia. A publicação continua exigindo três sessões semanais de corrida ou ciclismo. A geração assistida de semana ainda deixa a prescrição de natação a cargo do treinador. Atividades antigas classificadas como “Outra atividade” mantêm o histórico original.
+
+📱 **Em telas de até 760 px**, a visão mensal organiza os dias em uma agenda vertical. Toque na sessão para abrir seus detalhes. O treinador pode usar **⋯ → Mover para outra data** ou **Copiar sessão** e depois **⋯ → Colar sessão neste dia** no destino. Mover uma etapa transfere o combinado inteiro. Copiar cria uma sessão independente.
+
+**Atualização de instalações existentes.** Faça o backup habitual do PostgreSQL antes de atualizar. A migração `017_swimming.sql` é aplicada pelo sistema de migrações e amplia os valores aceitos para modalidades e avaliações. Preserve o volume de dados.
+
+**Testes de calendário.** Após instalar as dependências com `npm ci`, instale o Chromium com `npx playwright install chromium` e execute `npm run test:browser`. O conjunto inclui edição, arraste, cópia, movimentação por data, publicação e uso da agenda por toque.
 
 ## Biblioteca, zonas e cadastro profissional
 

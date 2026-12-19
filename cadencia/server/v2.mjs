@@ -11,7 +11,7 @@ import { normalizeBlockZoneSnapshot } from '../public/training-zones.mjs';
 import { normalizeAppearance, publicAppearance, installProfileAppearance } from './profile-appearance.mjs';
 import { installPlanLibraryBatch } from './plan-library.mjs';
 
-const METRICS=['VDOT','FTP','CP','CS','LTP','LTHR'];
+const METRICS=['VDOT','FTP','CP','CS','LTP','LTHR','CSS'];
 const TYPES=['easy','long','tempo','interval','fartlek','repetition'];
 const LEVELS=['beginner','intermediate','advanced'];
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -69,7 +69,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
       return [metric,latest.rows[0]?serializeAssessment(latest.rows[0]):null];
     }));
     const metrics=Object.fromEntries(currentRows.map(([metric,current])=>[metric,current?{...current,reviewDays:profile.reviewDays[metric]}:null]));
-    const alerts=METRICS.map(metric=>({metric,...assessmentStatus(metrics[metric],{reviewDays:profile.reviewDays[metric]})}));
+    const alerts=METRICS.filter(metric=>metric!=='CSS'||metrics.CSS||profile.availability?.swim?.length).map(metric=>({metric,...assessmentStatus(metrics[metric],{reviewDays:profile.reviewDays[metric]})}));
     return {profile,assessments,metrics,alerts};
   }
   async function profileForId(id){return profileResponse(await userById(id));}
@@ -255,6 +255,7 @@ export function installV2(app,{pool,config,library,authenticated,coach,csrf,limi
     const alerts=[];
     for(const athlete of athletes)for(const metric of METRICS){
       const assessedAt=assessmentDates.get(`${athlete.id}:${metric}`);
+      if(metric==='CSS'&&!assessedAt)continue;
       const reviewDays=Number.isInteger(athlete.review_days?.[metric])?athlete.review_days[metric]:84;
       const status=assessmentStatus(assessedAt?{assessedAt}:null,{reviewDays});
       if(status.status!=='current')alerts.push({athleteId:athlete.id,athleteName:athlete.name,metric,...status});

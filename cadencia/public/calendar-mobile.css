@@ -1,0 +1,72 @@
+.swim-context {
+  padding: 14px 16px;
+  margin: 12px 0;
+  background: #edf6fa;
+  color: #18516a;
+  border-radius: 12px;
+  line-height: 1.5;
+}
+.swim-context p { margin: 8px 0 4px; font-weight: 600; }
+.agenda-day { display: none; }
+
+/* Keep one calendar DOM for pointer, touch, keyboard and screen reader users. */
+@media (max-width: 760px) {
+  .month-panel.panel { overflow: visible; padding: 12px; min-width: 0; }
+  .month-panel > .week-title { max-width: none; flex-wrap: wrap; gap: 8px; }
+  .month-panel .month-grid {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    border: none;
+  }
+  .month-weekday { display: none; }
+  .month-grid .month-cell {
+    min-height: 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    scroll-margin-block: 12px 100px;
+  }
+  .realized-month .realized-grid { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  .realized-month .realized-weekday, .realized-month .realized-adjacent-month { display: none; }
+  .realized-month .realized-cell { border-right: 0; min-height: 0; }
+  .realized-month .realized-cell > time { font-size: 0; }
+  .realized-month .realized-cell > time::before { content: attr(aria-label); font-size: 15px; }
+  .month-grid .month-cell.other-month { display: none; }
+  .month-cell > .month-date, .month-cell:has(>.calendar-day-menu) > .month-date {
+    padding: 0; min-height: 0; font-size: 19px;
+  }
+  .agenda-day { display: block; flex: 1; font-size: 14px; font-weight: 600; }
+  .month-cell > .calendar-day-menu { position: static; }
+  .month-cell .availability-icons { margin-left: auto; flex-wrap: wrap; }
+  .month-cell .month-week { font-size: 13px; min-height: 40px; }
+  .month-cell .month-session { font-size: 14px; padding: 10px; min-height: 48px; }
+  .month-session > span, .session-card > span { min-width: 0; overflow-wrap: anywhere; }
+  .month-cell .month-session small { font-size: 13px; }
+  .calendar-session-row, .month-cell .realized-activity { flex-basis: 100%; }
+  .month-cell .month-add { width: 100%; justify-content: center; font-size: 14px; min-height: 44px; }
+  .month-cell .calendar-menu-button, .calendar-menu-button, .day-actions .add-day,
+  .week-nav .icon-btn, .calendar-controls button { min-width: 44px; min-height: 44px; }
+  .calendar-context-menu {
+    inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px !important;
+    width: auto;
+    max-height: 70dvh;
+    padding: 12px;
+    border-radius: 16px;
+  }
+  .calendar-context-menu button { min-height: 48px; font-size: 16px; }
+  .day-content, .day-sessions, .block-editor, .measure-pair > * { min-width: 0; }
+  .day-actions, .calendar-controls .button-group, .dialog-foot .button-group { flex-wrap: wrap; }
+  .day-row, .calendar-session-row, .month-add { scroll-margin-bottom: 100px; }
+  .sidebar { padding-bottom: env(safe-area-inset-bottom); height: calc(70px + env(safe-area-inset-bottom)); }
+  .nav:has(.mailbox-navigation) { scroll-padding-inline: 12px; gap: 8px; }
+  .nav:has(.mailbox-navigation) .nav-btn { min-height: 48px; padding-inline: 6px; font-size: 11px; }
+  .dialog-body :is(input, select, textarea) { min-width: 0; font-size: 16px; }
+  #session-form .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .dialog-foot { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+}

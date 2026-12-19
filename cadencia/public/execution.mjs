@@ -4,7 +4,7 @@ import { rawBlocks } from './fitness.mjs';
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const positive = value => finite(value) && value > 0;
 const round = value => finite(value) ? Number(value.toFixed(3)) : null;
-const SPORTS = { run: 'Corrida', bike: 'Bicicleta', strength: 'Musculação', other: 'Outra atividade' };
+const SPORTS = { run: 'Corrida', bike: 'Bicicleta', swim: 'Natação', strength: 'Musculação', other: 'Outra atividade' };
 const STATUSES = new Set(['completed', 'partial', 'substituted', 'not_done']);
 const tss = load => load?.available === true && finite(load.points) && load.points >= 0 && String(load.method).startsWith('tss-');
 const family = method => String(method).startsWith('tss-power-') ? 'power' : String(method).startsWith('tss-pace-') ? 'pace' : String(method).startsWith('tss-hr-') ? 'hr' : null;
@@ -18,10 +18,11 @@ const paceLabel = value => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min/km`;
 };
 const number = value => Number(value.toFixed(2)).toLocaleString('pt-BR');
-function intensityLabel(block) {
+function intensityLabel(block,sport) {
+  if(sport==='swim'&&block.assumedEasy)return block.distanceMeters?'Recuperação nadada':'Pausa';
   const i = block.intensity || {};
   switch (block.prescription) {
-    case 'pace': return `${i.paceFast}–${i.paceSlow} min/km`;
+    case 'pace': return `${i.paceFast}–${i.paceSlow} min/${sport==='swim'?'100 m':'km'}`;
     case 'hr': return `${i.hrMin}–${i.hrMax} bpm`;
     case 'power': return `${i.powerMin}–${i.powerMax} W`;
     case 'powerPct': return `${i.percentMin}–${i.percentMax}% ${i.basis}`;
@@ -46,9 +47,9 @@ function prescribedSummary(prescription, load, warnings) {
     if (time !== null) durationKnown += time;
     if (meters !== null) distanceKnown += meters;
     let pace = null;
-    if (sport === 'run' && block.prescription === 'pace') {
+    if (['run','swim'].includes(sport) && block.prescription === 'pace') {
       const fast = paceSeconds(block.intensity?.paceFast), slow = paceSeconds(block.intensity?.paceSlow);
-      if (fast && slow) pace = (fast + slow) / 2;
+      if (fast && slow) pace = (fast + slow) / 2 * (sport==='swim'?10:1);
     }
     // Frozen publication values may supply a zone estimate. Never use today's threshold here.
     const frozen = load?.available && load.blocks?.length === blocks.length ? load.blocks[index] : null;
@@ -56,6 +57,7 @@ function prescribedSummary(prescription, load, warnings) {
     if (time === null && meters !== null && pace) { time = meters * pace / 1000; durationEstimated = true; }
     if (meters === null && time !== null && pace) { meters = time * 1000 / pace; distanceEstimated = true; }
     if (time === null) completeDuration = false; else duration += time;
+    if (sport==='swim' && block.assumedEasy && time && !meters) meters=0;
     if (meters === null) completeDistance = false; else distance += meters;
   });
   if (!completeDuration && load?.available && positive(load.durationMinutes)) {
@@ -73,13 +75,13 @@ function prescribedSummary(prescription, load, warnings) {
     knownDurationSeconds: round(durationKnown), knownDistanceMeters: round(distanceKnown),
     loadPoints: tss(load) ? round(load.points) : null,
     method: load?.method || null, loadEstimated: load?.estimated ?? true,
-    intensity: blocks.map(block => `${block.label}${block.count > 1 ? ` (${block.count} repetições)` : ''}: ${intensityLabel(block)}`),
+    intensity: blocks.map(block => `${block.label}${block.count > 1 ? ` (${block.count} repetições)` : ''}: ${intensityLabel(block,sport)}`),
   };
 }
 
 function actualDistance(input) {
   if (positive(input.distanceMeters)) return { value: input.distanceMeters, estimated: false };
-  if (input.sport !== 'run' || input.paceReliable === false) return { value: null, estimated: false };
+  if (!['run','swim'].includes(input.sport) || input.paceReliable === false) return { value: null, estimated: false };
   if (positive(input.durationSeconds) && positive(input.paceSecondsPerKm)) return { value: input.durationSeconds * 1000 / input.paceSecondsPerKm, estimated: true };
   if (input.blocks?.length && input.blocks.every(block => positive(block.durationSeconds) && positive(block.paceSecondsPerKm))) {
     return { value: input.blocks.reduce((sum, block) => sum + block.durationSeconds * 1000 / block.paceSecondsPerKm, 0), estimated: true };
@@ -89,6 +91,7 @@ function actualDistance(input) {
 
 function actualIntensity(activity) {
   const i = activity.input || {}, values = [];
+  if (i.sport === 'swim' && positive(i.paceSecondsPerKm)) values.push(paceLabel(i.paceSecondsPerKm/10).replace('/km','/100 m'));
   if (i.sport === 'run' && positive(i.paceSecondsPerKm)) values.push(`${paceLabel(i.paceSecondsPerKm)}${i.paceReliable === false ? ' (marcado como não confiável)' : ''}`);
   if (i.sport === 'bike' && finite(i.averagePowerWatts)) values.push(`${number(i.averagePowerWatts)} W médios`);
   if (i.sport === 'bike' && finite(i.normalizedPowerWatts)) values.push(`${number(i.normalizedPowerWatts)} W NP`);

@@ -37,13 +37,13 @@ export function mapPolarExercise(detail){
  if(!detail||typeof detail!=='object'||Array.isArray(detail))fail('Exercício Polar inválido.');
  const externalId=polarExerciseId(detail.id),duration=durationSeconds(detail.duration),start=startDate(detail);
  let externalUserId;try{const url=new URL(detail.polar_user);if(!['www.polaraccesslink.com','polaraccesslink.com','www.polaraccesslink'].includes(url.hostname)||url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error();const match=/^\/v3\/users\/([1-9][0-9]{0,19})$/.exec(url.pathname);if(!match)throw Error();externalUserId=polarId(match[1]);}catch{fail('A Polar não identificou o proprietário do exercício.');}
- const category=polarCategory(detail),sport=category.startsWith('run')?'run':category.startsWith('bike')?'bike':category==='strength'?'strength':'other';
+ const category=polarCategory(detail),sport=category.startsWith('run')?'run':category.startsWith('bike')?'bike':category==='strength'?'strength':category==='swim'?'swim':'other';
  const deviceName=typeof detail.device==='string'?detail.device.trim().slice(0,100):null;
  const deviceId=typeof detail.device_id==='string'&&detail.device_id.trim()&&detail.device_id.length<=128&&!/[\x00-\x1f]/.test(detail.device_id)?detail.device_id.trim():deviceName?'model:'+deviceName:null;
  const warnings=['A Polar v3 informa duração e amostras por taxa de gravação, sem posições explícitas das pausas. A aderência usa medidas agregadas; intervalos e pausas não são confirmados por esta importação.'];
  const input={sport,durationSeconds:duration,startedAt:start.toISOString(),timelineReliable:false,paceReliable:true,source:{format:'polar',fileName:'Polar Flow',category,deviceId,deviceName}};
  if(finite(detail.distance)&&detail.distance>=0&&detail.distance<=2000000)input.distanceMeters=detail.distance;
- if(sport==='run'&&input.distanceMeters>0)input.paceSecondsPerKm=duration*1000/input.distanceMeters;
+ if(['run','swim'].includes(sport)&&input.distanceMeters>0)input.paceSecondsPerKm=duration*1000/input.distanceMeters;
  if(finite(detail.heart_rate?.average)&&detail.heart_rate.average>=20&&detail.heart_rate.average<=260)input.averageHeartRate=detail.heart_rate.average;
  const hearts=sampleChannel(detail,0,duration,warnings),distances=sampleChannel(detail,10,duration,warnings),power=sampleChannel(detail,4,duration,warnings);
  let distanceValid=!!distances,last=0;if(distances)for(const value of distances.values){if(value===null)continue;if(value<last||value<0||value>2000000||(input.distanceMeters!==undefined&&value>input.distanceMeters+1)){distanceValid=false;break;}last=value;}

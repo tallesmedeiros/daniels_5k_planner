@@ -2,7 +2,7 @@
 import { assessmentStatus, rawBlocks, validateMetricValue } from './fitness.mjs';
 
 const DAY=86400000;
-const SPORTS=['run','bike','strength','other'];
+const SPORTS=['run','bike','swim','strength','other'];
 const RUN_ZONE_SPEED={E:0.75,M:0.90,T:1,I:1.08,R:1.18};
 const BIKE_ZONE_POWER={E:0.65,M:0.85,T:1,I:1.10,R:1.30};
 const HR_RATES={1:30,2:55,3:70,4:80,'5a':100,'5b':120,'5c':140};
@@ -103,6 +103,27 @@ export function calculateActivityTss(input,metrics,{asOf}={}){
     return loadResult(squaredBlocks(power.segments,ftp.value),{basis:'FTP',method:'tss-power-average-estimate-v1',referenceValue:ftp.value,warnings});
   }
   let paceReason;
+  if(input.sport==='swim'){
+    const css=threshold(metrics,'CSS',asOf);
+    const swimPace = part => {
+      if (part.distanceMeters===0 && part.kind==='recovery') return 0;
+      const seconds = part.paceSecondsPerKm !== undefined ? part.paceSecondsPerKm/10
+        : positiveDuration(part.distanceMeters) ? part.durationSeconds*100/part.distanceMeters : null;
+      return validNumber(seconds,15,3600) ? seconds : null;
+    };
+    if(!css.reason && input.paceReliable!==false){
+      let parts=blocks||[input];
+      const warnings=[...css.warnings];
+      if(blocks && blocks.some(b=>swimPace(b)===null)){
+        parts=[input];
+        warnings.push('Ritmo médio da sessão inteira. As pausas não foram separadas.');
+      }
+      if(parts.every(b=>swimPace(b)!==null) && parts.some(b=>swimPace(b)>0)){
+        return swimLoad(parts.map(b=>({durationSeconds:b.durationSeconds,value:swimPace(b)})),css,'actual',warnings);
+      }
+    }
+    paceReason=css.reason||'Não há ritmo confiável de natação por 100 m.';
+  }
   if(input.sport==='run'){
     const ltp=threshold(metrics,'LTP',asOf);
     const pace=input.paceReliable===false?null:channel(blocks,'paceSecondsPerKm',input.paceSecondsPerKm,duration,validPace);
@@ -122,10 +143,41 @@ export function calculateActivityTss(input,metrics,{asOf}={}){
   return loadResult(hrBlocks(heart.segments,lthr.value),{basis:'LTHR',method:'tss-hr-estimate-v1',referenceValue:lthr.value,warnings});
 }
 
-function paceText(value){
+// CSS and swim targets are seconds per 100 m. A timed rest keeps elapsed time
+// but contributes no swimming distance or pace-based load.
+function swimLoad(parts,css,source,warnings){
+  const segments=parts.map(({durationSeconds,value,label})=>{
+    const relativeIntensity=value===0?0:css.value/value;
+    return {durationSeconds,intensity:value||null,intensityUnit:'s/100 m',relativeIntensity,
+      points:100*durationSeconds/3600*relativeIntensity**2,...(label?{label}:{})};
+  });
+  return loadResult(segments,{basis:'CSS',method:'tss-pace-css-estimate-v1',referenceValue:css.value,
+    source,warnings:[...warnings,'Estimativa por ritmo relativo à CSS. As pausas passivas identificadas têm carga zero.']});
+}
+
+function plannedSwim(blocks,metrics,asOf){
+  const css=threshold(metrics,'CSS',asOf),parts=[];
+  const missing=reason=>unavailable(reason,null,{basis:'CSS',source:'planned'});
+  if(css.reason)return missing(css.reason);
+  for(const block of blocks){
+    let value=0;
+    if(!block.assumedEasy){
+      const i=block.intensity;
+      const target=block.prescription==='pace'?midpoint(paceText(i?.paceFast,15),paceText(i?.paceSlow,15),v=>validNumber(v,15,3600)):null;
+      if(target===null)return missing('Informe o ritmo por 100 m em cada bloco para estimar a carga pela CSS.');
+      value=target;
+    }
+    const durationSeconds=durationFor(block,value*10);
+    if(!positiveDuration(durationSeconds))return missing('Recuperação nadada sem ritmo definido. Use um bloco com ritmo ou uma pausa por tempo.');
+    parts.push({durationSeconds,value,label:block.label});
+  }
+  return swimLoad(parts,css,'planned',css.warnings);
+}
+
+function paceText(value,minimum=60){
   if(typeof value!=='string'||!/^\d{1,2}:[0-5]\d$/.test(value))return null;
   const [min,sec]=value.split(':').map(Number),pace=min*60+sec;
-  return validPace(pace)?pace:null;
+  return validNumber(pace,minimum,7200)?pace:null;
 }
 function midpoint(min,max,valid){return valid(min)&&valid(max)&&max>=min?(min+max)/2:null;}
 function durationFor(block,pace=null){
@@ -140,7 +192,8 @@ export function estimatePlannedTss(session,metrics,{template,asOf}={}){
   if(!SPORTS.includes(sport))return unavailable('Modalidade não reconhecida para o planejamento.',null,{source:'planned'});
   let blocks;
   try{blocks=rawBlocks(session,template);}catch(error){return unavailable(error.message,null,{source:'planned'});}
-  if(sport==='strength'||sport==='other'){
+  if(sport==='swim' && !blocks.every(b=>b.assumedEasy||b.prescription==='hr'))return plannedSwim(blocks,metrics,asOf);
+  if(sport==='strength'||sport==='other'||sport==='swim'){
     const durations=blocks.map(block=>durationFor(block));
     const knownDuration=durations.every(positiveDuration)?durations.reduce((sum,value)=>sum+value,0):null;
     const lthr=threshold(metrics,'LTHR',asOf);
@@ -148,7 +201,7 @@ export function estimatePlannedTss(session,metrics,{template,asOf}={}){
     const segments=[];
     for(const [index,block] of blocks.entries()){
       const durationSeconds=durations[index];
-      if(!positiveDuration(durationSeconds))return unavailable('Musculação e outras modalidades precisam de duração explícita em todos os blocos.',null,{basis:'LTHR',source:'planned'});
+      if(!positiveDuration(durationSeconds))return unavailable('A estimativa por FC requer duração explícita em todos os blocos.',null,{basis:'LTHR',source:'planned'});
       const value=block.prescription==='hr'?midpoint(block.intensity?.hrMin,block.intensity?.hrMax,validHr):null;
       const assumedEasy=block.assumedEasy===true;
       if(value===null&&!assumedEasy)return unavailable('PSE não é convertida automaticamente em TSS. Para estimar carga cardiovascular, prescreva FC e registre LTHR.',knownDuration,{basis:'LTHR',source:'planned'});

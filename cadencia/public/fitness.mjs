@@ -4,6 +4,7 @@ export const METRIC_INFO=Object.freeze({
   FTP:{label:'FTP',unit:'W',min:1,max:2000},
   CP:{label:'Potência crítica',unit:'W',min:1,max:2000},
   CS:{label:'Velocidade crítica',unit:'m/s',min:0.1,max:15},
+  CSS:{label:'Ritmo crítico de natação (CSS)',unit:'s/100 m',min:30,max:1800},
   LTP:{label:'Ritmo de limiar',unit:'s/km',min:120,max:1800},
   LTHR:{label:'Frequência cardíaca de limiar',unit:'bpm',min:40,max:230},
 });

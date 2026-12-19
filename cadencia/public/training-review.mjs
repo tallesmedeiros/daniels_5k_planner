@@ -10,7 +10,7 @@ const sourceOf = activity => activity.sourceProvider || activity.input?.source?.
 // Different records may describe the same effort. These pairs require review;
 // no record is merged or deleted based on similar measurements.
 export function possibleActivityDuplicates(activities) {
-  const candidates = activities.filter(activity => ['run', 'bike'].includes(sportOf(activity))).map(activity => ({
+  const candidates = activities.filter(activity => ['run', 'bike', 'swim'].includes(sportOf(activity))).map(activity => ({
     id: activity.id, date: activity.performedOn, sport: sportOf(activity), source: sourceOf(activity),
     start: Date.parse(activity.input?.startedAt), seconds: activity.input?.durationSeconds,
     distance: activity.input?.distanceMeters, distanceEstimated: activity.input?.distanceEstimated,
@@ -35,7 +35,7 @@ export function possibleActivityDuplicates(activities) {
 export function summarizeActivityWeeks(activities, through) {
   const end = dayTime(through);
   if (!finite(end)) return [];
-  return ['run', 'bike'].map(sport => {
+  return ['run', 'bike', 'swim'].map(sport => {
     const weeks = Array.from({ length: 5 }, () => ({ minutes: 0, sessions: 0 }));
     for (const activity of activities) {
       const day = dayTime(activity.performedOn), duration = minutes(activity);

@@ -157,7 +157,7 @@ function parseTcx(root) {
   const activity = activities[0], laps = children(activity, 'Lap');
   if (!laps.length) fail('O TCX não contém voltas com duração.');
   if (laps.length > ACTIVITY_IMPORT_LIMITS.blocks) fail('O TCX contém mais de 200 voltas; exporte uma atividade menor.');
-  const sport = { Running: 'run', Biking: 'bike', Other: 'other' }[activity.attrs.Sport];
+  const sport = { Running: 'run', Biking: 'bike', Swimming: 'swim', Other: 'other' }[activity.attrs.Sport];
   if (!sport) fail('A modalidade do TCX não é reconhecida.');
   const warnings = [], points = [], blocks = [];
   const declaredStart = instant(valueOf(activity, 'Id'), false);
@@ -174,7 +174,7 @@ function parseTcx(root) {
     if (distance === null) allDistances = false; else summedDistance += distance;
     const block = { durationSeconds: duration };
     if (distance !== null) block.distanceMeters = distance;
-    if (distance > 0 && sport === 'run') block.paceSecondsPerKm = duration * 1000 / distance;
+    if (distance > 0 && ['run','swim'].includes(sport)) block.paceSecondsPerKm = duration * 1000 / distance;
     const hr = heartRate(numeric(child(lap, 'AverageHeartRateBpm'), 'Value'));
     if (hr !== undefined) block.heartRate = hr;
     if (valueOf(lap, 'Intensity') === 'Resting') block.kind = 'recovery';
@@ -218,7 +218,7 @@ function parseTcx(root) {
   else warnings.push('O tempo decorrido inclui pausas entre voltas; os totais ativos das voltas não foram usados como sequência completa.');
   if (input.samples) { input.averageHeartRate = sampleAverage(input.samples); warnGaps(input.samples, warnings); }
   if (input.averageHeartRate === undefined && blocks.every(block => finite(block.heartRate))) input.averageHeartRate = blocks.reduce((sum, block) => sum + block.durationSeconds * block.heartRate, 0) / summedDuration;
-  if (sport === 'run' && input.distanceMeters > 0) input.paceSecondsPerKm = input.durationSeconds * 1000 / input.distanceMeters;
+  if (['run','swim'].includes(sport) && input.distanceMeters > 0) input.paceSecondsPerKm = input.durationSeconds * 1000 / input.distanceMeters;
   if (!input.samples) warnings.push('O TCX não contém uma série temporal suficiente. Voltas e totais não demonstram, sozinhos, o cumprimento de todas as pausas.');
   if (!input.samples && !blocks.some(block => block.kind)) warnings.push('As voltas não identificam estímulos e recuperações; intervalos programados podem permanecer sem avaliação.');
   return { name: valueOf(activity, 'Notes') || `Atividade ${sport === 'run' ? 'de corrida' : sport === 'bike' ? 'de ciclismo' : 'importada'}`, performedOn: dateBrazil(start), input, warnings };
@@ -236,7 +236,7 @@ function parseGpx(root) {
   if (tracks.length !== 1) fail('Importe um GPX contendo exatamente uma trilha de atividade.');
   const track = tracks[0], segments = children(track, 'trkseg'), samples = [];
   const type = valueOf(track, 'type').toLowerCase();
-  const sport = ['cycling', 'biking', 'bike', 'ride', 'ciclismo'].includes(type) ? 'bike' : ['running', 'run', 'corrida'].includes(type) ? 'run' : 'other';
+  const sport = ['cycling', 'biking', 'bike', 'ride', 'ciclismo'].includes(type) ? 'bike' : ['running', 'run', 'corrida'].includes(type) ? 'run' : ['swimming','swim','natação','natacao'].includes(type) ? 'swim' : 'other';
   const warnings = ['A distância do GPX foi estimada pelas coordenadas GPS; precisão e lacunas de gravação podem alterar o resultado.'];
   if (!type) warnings.push('O GPX não informa a modalidade. Selecione a modalidade correta antes de salvar.');
   else if (sport === 'other') warnings.push('A modalidade indicada no GPX não foi reconhecida. Selecione a modalidade correta antes de salvar.');
@@ -262,7 +262,7 @@ function parseGpx(root) {
   }
   if (samples.length < 2) fail('O GPX precisa de pelo menos dois pontos com horário.');
   const input = { sport, durationSeconds: (lastTime - start) / 1000, startedAt: new Date(start).toISOString(), samples, distanceEstimated: true, paceReliable: true };
-  if (distance > 0) { input.distanceMeters = distance; if (sport === 'run') input.paceSecondsPerKm = input.durationSeconds * 1000 / distance; }
+  if (distance > 0) { input.distanceMeters = distance; if (['run','swim'].includes(sport)) input.paceSecondsPerKm = input.durationSeconds * 1000 / distance; }
   input.averageHeartRate = sampleAverage(samples);
   if (segments.length > 1) warnings.push('O GPX tem interrupções entre segmentos: o tempo das lacunas foi preservado, sem inventar distância entre os segmentos.');
   warnGaps(samples, warnings);
@@ -297,7 +297,7 @@ function parseJson(source) {
 function validateActivity(activity) {
   const input = activity.input;
   if (!validDate(activity.performedOn) || activity.performedOn < '2000-01-01') fail('Informe uma data de realização válida a partir do ano 2000.');
-  if (!['run', 'bike', 'strength', 'other'].includes(input.sport)) fail('A modalidade da atividade não é válida.');
+  if (!['run', 'bike', 'swim', 'strength', 'other'].includes(input.sport)) fail('A modalidade da atividade não é válida.');
   if (!finite(input.durationSeconds) || input.durationSeconds <= 0 || input.durationSeconds > 86400) fail('A atividade deve durar mais de zero e no máximo 24 horas.');
   if (input.startedAt !== undefined) instant(input.startedAt);
   if (input.distanceMeters !== undefined && (!finite(input.distanceMeters) || input.distanceMeters <= 0 || input.distanceMeters > 2_000_000)) fail('A distância da atividade deve ser positiva, de até 2.000 km.');

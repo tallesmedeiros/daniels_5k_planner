@@ -6,8 +6,9 @@ const DAY = '[data-calendar-day]';
 const MENU = '[data-calendar-menu]';
 const positiveInteger = value => Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
 
-export function createCalendarInteractions({ getContext, onMove, onCopy, onPaste, onError = () => {} }) {
+export function createCalendarInteractions({ getContext, onMove, onChooseDate, onCopy, onPaste, onError = () => {} }) {
   let root = null, ownerDocument = null, clipboard = null, dragging = null, popup = null;
+  let menuAnchor = null, ignoredSession = null;
   let menuOrigin = null, dropTarget = null, ignoredClickUntil = 0, serial = 0;
   const removers = [];
 
@@ -45,8 +46,8 @@ export function createCalendarInteractions({ getContext, onMove, onCopy, onPaste
   function close(restoreFocus = false) {
     const origin = menuOrigin;
     if (origin?.dataset?.calendarMenu) origin.setAttribute('aria-expanded', 'false');
-    popup?.remove(); popup = null; menuOrigin = null;
-    if (restoreFocus && origin?.isConnected) origin.focus?.();
+    popup?.remove(); popup = null; menuOrigin = null; menuAnchor = null;
+    if (restoreFocus && origin?.isConnected) origin.focus?.({preventScroll:true});
   }
   function clearDropTarget() { dropTarget?.classList.remove('calendar-drop-target'); dropTarget = null; }
   function clearDrag() {
@@ -70,7 +71,7 @@ export function createCalendarInteractions({ getContext, onMove, onCopy, onPaste
     menu.setAttribute('aria-label', session ? 'Ações da sessão de treino' : 'Ações do dia');
     menu.tabIndex = -1;
     const title = ownerDocument.createElement('p');
-    title.className = 'calendar-context-title'; title.textContent = session ? 'Sessão de treino' : 'Dia do calendário';
+    title.className = 'calendar-context-title'; title.textContent = session ? 'Sessão de treino' : (anchor?.getAttribute?.('aria-label') || 'Dia do calendário');
     menu.appendChild(title);
     const addItem = (label, callback, disabled = false) => {
       const button = ownerDocument.createElement('button');
@@ -90,6 +91,9 @@ export function createCalendarInteractions({ getContext, onMove, onCopy, onPaste
       if (clipboard?.planId !== context().planId) return;
       onPaste({ snapshot: structuredClone(clipboard.snapshot), week: day.week, day: day.day });
     }, !clipboard || clipboard.planId !== saved.planId);
+    if (session && onChooseDate) addItem('Mover para outra data', () => {
+      onChooseDate({week:session.week, sessionId:session.sessionId});
+    });
     const note = ownerDocument.createElement('p'); note.className = 'calendar-context-note';
     note.textContent = clipboard ? 'A cópia será uma nova sessão, sem registros de execução.' : 'Copie uma sessão e abra o menu do dia de destino para colar.';
     menu.appendChild(note);
@@ -97,20 +101,21 @@ export function createCalendarInteractions({ getContext, onMove, onCopy, onPaste
     if (menuOrigin?.dataset?.calendarMenu) menuOrigin.setAttribute('aria-expanded', 'true');
     ownerDocument.body.appendChild(menu);
     const rect = (anchor || target)?.getBoundingClientRect?.() || { left: 12, bottom: 12 };
+    menuAnchor = {node:anchor || target, left:rect.left, bottom:rect.bottom};
     const keyboard = anchor || !event || (!event.clientX && !event.clientY);
     const x = keyboard ? rect.left : event.clientX, y = keyboard ? rect.bottom : event.clientY;
     const viewport = ownerDocument.defaultView;
     const width = menu.offsetWidth || 270, height = menu.offsetHeight || 180;
     menu.style.left = `${Math.max(8, Math.min(x, (viewport?.innerWidth || 1024) - width - 8))}px`;
     menu.style.top = `${Math.max(8, Math.min(y, (viewport?.innerHeight || 768) - height - 8))}px`;
-    (focusableItems()[0] || menu).focus();
+    (focusableItems()[0] || menu).focus({preventScroll:true});
     return true;
   }
   function onContextMenu(event) {
     if (showMenu(event.target, event)) { event.preventDefault(); event.stopPropagation(); }
   }
   function onClick(event) {
-    if (Date.now() < ignoredClickUntil && within(event.target, SESSION)) {
+    if (Date.now() < ignoredClickUntil && ignoredSession === sessionAt(event.target)?.sessionId) {
       event.preventDefault(); event.stopPropagation(); return;
     }
     const trigger = within(event.target, MENU);
@@ -143,6 +148,7 @@ export function createCalendarInteractions({ getContext, onMove, onCopy, onPaste
       event.dataTransfer.clearData();
       event.dataTransfer.setData(DRAG_TYPE, token); event.dataTransfer.effectAllowed = 'move';
     } catch (error) { clearDrag(); event.preventDefault(); onError(error); return; }
+    ignoredSession=session.sessionId;
     session.node.classList.add('calendar-dragging'); ignoredClickUntil = Date.now() + 350;
   }
   function validDrag(event) {
@@ -178,8 +184,19 @@ export function createCalendarInteractions({ getContext, onMove, onCopy, onPaste
     listen(root, 'dragleave', event => { if (dropTarget && !dropTarget.contains(event.relatedTarget)) clearDropTarget(); });
     listen(ownerDocument, 'keydown', onKeyDown, true);
     listen(ownerDocument, 'pointerdown', event => { if (popup && !popup.contains(event.target)) close(); }, true);
-    listen(ownerDocument, 'scroll', () => close(), true);
-    if (ownerDocument.defaultView) listen(ownerDocument.defaultView, 'resize', () => close());
+    // On small screens the menu is a fixed action sheet. A delayed scroll
+    // event or the mobile address bar resizing must not dismiss it.
+    const closeFloating = event => {
+      if (!popup || (event.type==='scroll' && popup.contains(event.target))) return;
+      if (ownerDocument.defaultView?.matchMedia?.('(max-width: 760px)').matches) return;
+      if (event.type==='scroll' && menuAnchor) {
+        const pos = menuAnchor.node.getBoundingClientRect?.();
+        if (pos && pos.left===menuAnchor.left && pos.bottom===menuAnchor.bottom) return;
+      }
+      close();
+    };
+    listen(ownerDocument, 'scroll', closeFloating, true);
+    if (ownerDocument.defaultView) listen(ownerDocument.defaultView, 'resize', closeFloating);
   }
   function reset() { close(); clearDrag(); clipboard = null; ignoredClickUntil = 0; }
   return { bind, reset, close };

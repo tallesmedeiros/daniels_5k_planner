@@ -96,7 +96,7 @@ test(`Atividades realizadas, TSS e evolução de carga (${realPostgres?'PostgreS
 
   await t.test('novos limiares coexistem com métricas anteriores e mantêm prazo padrão de 12 semanas',async()=>{
     const profile=ok(await athlete.client.get(`${base(athlete.user.id)}/profile`));
-    assert.deepEqual(profile.profile.reviewDays,{VDOT:84,FTP:84,CP:84,CS:84,LTP:84,LTHR:84});
+    assert.deepEqual(profile.profile.reviewDays,{VDOT:84,FTP:84,CP:84,CS:84,LTP:84,LTHR:84,CSS:84});
     for(const [metric,value] of [['LTP',300],['LTHR',170],['FTP',250],['CP',350]])await assess(owner,athlete,metric,value);
     await assess(history,history,'FTP',250,-90);
     await assess(empty,empty,'FTP',250,-90);

@@ -206,7 +206,7 @@ test('mês mostra os quatro emojis de disponibilidade nos dias anteriores ao pla
   const cell = f.app.renderMonth().match(/class="month-cell  outside-plan"><span class="month-date">2<\/span>(.*?)<\/div>/)?.[1];
   assert.ok(cell);
   for (const sport of ['run', 'bike', 'swim', 'strength']) assert.match(cell, new RegExp(`data-availability-sport="${sport}"`));
-  assert.equal(cell.replace(/<[^>]*>/g, ''), '🏃🚴🏊🏋️');
+  assert.equal(cell.replace(/<[^>]*>/g, ''), 'Seg · nov🏃🚴🏊🏋️');
 });
 
 test('caminho Biblioteca → Criar sessão também conserva o dia e permite escolher modalidade', async () => {

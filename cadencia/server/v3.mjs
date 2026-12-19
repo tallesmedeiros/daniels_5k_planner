@@ -52,7 +52,7 @@ function uniqueCurrentMatches(rows,visible,kind){
 }
 
 function normalizedInput(raw){
-  if(!object(raw)||!['run','bike','strength','other'].includes(raw.sport))throw fail(422,'Escolha uma modalidade válida para a atividade.');
+  if(!object(raw)||!['run','bike','swim','strength','other'].includes(raw.sport))throw fail(422,'Escolha uma modalidade válida para a atividade.');
   if(!finite(raw.durationSeconds)||raw.durationSeconds<=0||raw.durationSeconds>86400)throw fail(422,'Informe a duração da atividade, em segundos, entre zero e 24 horas.');
   const input={sport:raw.sport,durationSeconds:raw.durationSeconds};
   if(raw.distanceMeters!==undefined&&raw.distanceMeters!==null){

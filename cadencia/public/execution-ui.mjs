@@ -1,7 +1,7 @@
 import { loadMethodLabel } from './load-ui.mjs';
 import { renderSessionAnalysis } from './adherence-ui.mjs';
 
-const SPORTS = { run: 'Corrida', bike: 'Bicicleta', strength: 'Musculação', other: 'Outra atividade' };
+const SPORTS = { run: 'Corrida', bike: 'Bicicleta', swim: 'Natação', strength: 'Musculação', other: 'Outra atividade' };
 const STATUSES = { unreported: 'Ainda não informado', completed: 'Concluído', partial: 'Parcialmente realizado', substituted: 'Substituído', not_done: 'Não realizado' };
 const DIFFICULTIES = { easier: 'Mais fácil que o esperado', as_expected: 'Como esperado', harder: 'Mais difícil que o esperado' };
 const OBJECTIVES = { yes: 'Sim', partly: 'Parcialmente', no: 'Não' };
@@ -190,10 +190,10 @@ export function createExecutionUI({ api, openDialog, closeDialog, toast, onDirty
       <form id="execution-quick-form" ${quickOpen ? '' : 'hidden'}><div class="form-grid">
       ${field('Nome da atividade', 'quick.name', q.name, 'type="text" maxlength="100" required')}${field('Data em que treinou', 'quick.performedOn', q.performedOn, `type="date" min="2000-01-01" max="${todayBr()}" required`)}
       ${select('Modalidade realizada', 'quick.sport', q.sport, Object.entries(SPORTS))}${field('Duração realizada · minutos', 'quick.durationMinutes', q.durationMinutes, 'type="number" min="0.016667" max="1440" step="any" required')}
-      ${['run', 'bike'].includes(q.sport) ? field('Distância realizada · km', 'quick.distanceKm', q.distanceKm, 'type="number" min="0.001" max="1000" step="any"', 'Opcional. Informe a medida da atividade, não a meta prescrita.') : ''}
-      ${q.sport === 'run' ? field('Ritmo médio · min:seg/km', 'quick.pace', q.pace, 'type="text" placeholder="05:30" pattern="[0-9]{1,2}:[0-5][0-9]"') : ''}
+      ${['run', 'bike', 'swim'].includes(q.sport) ? field(q.sport==='swim'?'Distância realizada · m':'Distância realizada · km', 'quick.distanceKm', q.distanceKm, q.sport==='swim'?'type="number" min="1" max="1000000" step="any"':'type="number" min="0.001" max="1000" step="any"', 'Opcional. Informe a medida da atividade, não a meta prescrita.') : ''}
+      ${['run','swim'].includes(q.sport) ? field(q.sport==='swim'?'Ritmo médio · min:seg/100 m':'Ritmo médio · min:seg/km', 'quick.pace', q.pace, 'type="text" placeholder="05:30" pattern="[0-9]{1,2}:[0-5][0-9]"') : ''}
       ${q.sport === 'bike' ? field('Potência normalizada · W', 'quick.normalizedPowerWatts', q.normalizedPowerWatts, 'type="number" min="0" max="3000" step="any"') + field('Potência média · W', 'quick.averagePowerWatts', q.averagePowerWatts, 'type="number" min="0" max="3000" step="any"', 'Sem potência normalizada, permite uma estimativa.') : field('Frequência cardíaca média · bpm', 'quick.averageHeartRate', q.averageHeartRate, 'type="number" min="1" max="250" step="any"')}
-      </div>${q.sport === 'run' ? `<label class="execution-checkbox"><input type="checkbox" name="quick.paceUnreliable" ${q.paceUnreliable ? 'checked' : ''}>Ritmo não confiável; avaliar carga pela frequência cardíaca</label>` : ''}
+      </div>${['run','swim'].includes(q.sport) ? `<label class="execution-checkbox"><input type="checkbox" name="quick.paceUnreliable" ${q.paceUnreliable ? 'checked' : ''}>Ritmo não confiável; avaliar carga pela frequência cardíaca</label>` : ''}
       <p class="footer-minor">Informe apenas os dados medidos disponíveis. Limiares da data são consultados pelo servidor. Para atividades detalhadas por blocos, use Carga e evolução.</p><div class="execution-preview" id="execution-quick-preview" aria-live="polite">${previewMarkup()}</div><div class="button-group"><button class="btn" type="button" data-execution-action="estimate">Calcular prévia</button><button class="btn primary" type="submit" ${preview ? '' : 'disabled'}>Salvar atividade no diário</button></div></form></section>`;
   }
   function previewMarkup() {
@@ -230,7 +230,7 @@ export function createExecutionUI({ api, openDialog, closeDialog, toast, onDirty
     quick?.addEventListener('input', () => { readQuick(); quickDirty = true; invalidatePreview(); signalDirty(); });
     quick?.addEventListener('change', e => {
       readQuick(); quickDirty = true; invalidatePreview(); signalDirty();
-      if (e.target.name === 'quick.sport') { stash(); render(); }
+      if (e.target.name === 'quick.sport') { stash(); quickDraft.pace=''; quickDraft.distanceKm=''; render(); }
     });
     quick?.addEventListener('submit', saveQuickActivity);
     panel.querySelector('#execution-comment-form')?.addEventListener('input', () => { readComment(); commentDirty = commentDraft.length > 0; signalDirty(); });
@@ -331,9 +331,9 @@ export function createExecutionUI({ api, openDialog, closeDialog, toast, onDirty
     if (minutes === undefined || minutes > 1440) throw Error('Informe uma duração entre 1 segundo e 24 horas.');
     const input = { sport: q.sport, durationSeconds: Math.round(minutes * 60) };
     if (input.durationSeconds < 1) throw Error('A duração precisa ser de pelo menos 1 segundo.');
-    if (['run', 'bike'].includes(q.sport)) { const km = numeric('distanceKm', true); if (km !== undefined) input.distanceMeters = km * 1000; }
-    if (q.sport === 'run') {
-      if (q.pace.trim()) { if (!/^\d{1,2}:[0-5]\d$/.test(q.pace.trim())) throw Error('Informe o ritmo em min:seg, como 05:30.'); const [m, s] = q.pace.trim().split(':').map(Number); input.paceSecondsPerKm = m * 60 + s; if (!input.paceSecondsPerKm) throw Error('O ritmo precisa ser maior que zero.'); }
+    if (['run', 'bike', 'swim'].includes(q.sport)) { const km = numeric('distanceKm', true); if (km !== undefined) input.distanceMeters = km * (q.sport==='swim'?1:1000); }
+    if (['run','swim'].includes(q.sport)) {
+      if (q.pace.trim()) { if (!/^\d{1,2}:[0-5]\d$/.test(q.pace.trim())) throw Error('Informe o ritmo em min:seg, como 05:30.'); const [m, s] = q.pace.trim().split(':').map(Number); input.paceSecondsPerKm = (m * 60 + s) * (q.sport==='swim'?10:1); if (!input.paceSecondsPerKm) throw Error('O ritmo precisa ser maior que zero.'); }
       input.paceReliable = !q.paceUnreliable;
     }
     for (const key of q.sport === 'bike' ? ['normalizedPowerWatts', 'averagePowerWatts'] : ['averageHeartRate']) { const value = numeric(key, key === 'averageHeartRate'); if (value !== undefined) input[key] = value; }

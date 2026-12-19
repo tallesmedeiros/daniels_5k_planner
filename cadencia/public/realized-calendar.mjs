@@ -40,7 +40,7 @@ export function renderRealizedActivity(activity, { planId, publicationVersion } 
   const source = lookup(PROVIDERS, activity.sourceProvider) || lookup(FORMATS, activity.sourceFormat) || 'Registro manual';
   const name = activity.name || sport;
   const match = activity.match && (!planId || activity.match.planId === planId && activity.match.publicationVersion === publicationVersion);
-  const distance = finite(activity.distanceMeters) ? `${activity.distanceEstimated ? '≈ ' : ''}${number.format(activity.distanceMeters / 1000)} km` : '';
+  const distance = finite(activity.distanceMeters) ? `${activity.distanceEstimated ? '≈ ' : ''}${activity.sport==='swim'?number.format(activity.distanceMeters)+' m':number.format(activity.distanceMeters/1000)+' km'}` : '';
   const duration = finite(activity.durationSeconds) ? `${number.format(activity.durationSeconds / 60)} min` : '';
   const load = finite(activity.loadPoints) ? `${number.format(activity.loadPoints)} TSS` : 'TSS indisponível';
   return `<button type="button" class="realized-activity" data-realized-activity="${esc(activity.id)}"><strong>${esc(name)}</strong><span>${esc(sport)} · ${esc(source)}</span><span>${[duration, distance, load].filter(Boolean).join(' · ')}</span>${match ? '<span>Vinculada à prescrição</span>' : ''}${activity.duplicateReview === true ? '<span class="realized-duplicate">Possível duplicidade</span>' : ''}</button>`;

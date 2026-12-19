@@ -5,7 +5,7 @@ import {generateWeekProposal} from './week-planner-engine.mjs';
 import {possibleActivityDuplicates} from '../public/training-review.mjs';
 
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-const METRICS=['VDOT','FTP','CP','CS','LTP','LTHR'];
+const METRICS=['VDOT','FTP','CP','CS','LTP','LTHR','CSS'];
 const fail=(status,message)=>Object.assign(Error(message),{status});
 const todayBR=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const dateString=value=>value instanceof Date?`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`:String(value).slice(0,10);

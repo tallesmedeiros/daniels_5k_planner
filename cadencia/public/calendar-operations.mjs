@@ -99,7 +99,7 @@ const intensitySnapshot = (prescription, intensity) => Object.fromEntries(intens
 
 /** Whitelist prescription fields at every level so execution data cannot leak into a copy. */
 function prescriptionSnapshot(session) {
-  if (!object(session) || !['run','bike','strength','other'].includes(session.sport) || !['Q1','Q2','E','L'].includes(session.classification)) {
+  if (!object(session) || !['run','bike','swim','strength','other'].includes(session.sport) || !['Q1','Q2','E','L'].includes(session.classification)) {
     throw Error('Selecione uma sessão válida para copiar.');
   }
   if (isStrengthAllocation(session) && (session.templateId !== undefined || session.combination !== undefined)) {
@@ -121,9 +121,10 @@ function prescriptionSnapshot(session) {
     }
     snapshot.custom = {name:custom.name, sport:custom.sport, classification:custom.classification, notes:custom.notes || ''};
     if (Array.isArray(custom.blocks)) {
+      if (custom.sport === 'swim' && custom.poolLengthMeters !== undefined) snapshot.custom.poolLengthMeters = custom.poolLengthMeters;
       if (isStrengthAllocation(session)) snapshot.custom.allocationOnly = true;
       snapshot.custom.blocks = custom.blocks.map(block => ({
-        stage:block.stage, kind:block.kind, work:partSnapshot(block.work),
+        stage:block.stage, kind:block.kind, ...(block.stroke?{stroke:block.stroke}:{}), work:partSnapshot(block.work),
         prescription:block.prescription, intensity:intensitySnapshot(block.prescription, block.intensity),
         ...(block.kind === 'interval' ? {reps:block.reps, lastRecovery:block.lastRecovery, recovery:partSnapshot(block.recovery)} : {}),
       }));

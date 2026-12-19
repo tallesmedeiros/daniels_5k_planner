@@ -149,4 +149,37 @@ test('Análise automática, associação explícita e resumo ('+(realPostgres?'P
    const summary=ok(await athlete.client.get('/api/adherence/summary?period=month&date='+start));assert.equal(summary.athletes[0].sessions.filter(s=>s.planId===concurrent.id&&s.sessionId===id).length,1);
  });
 
+
+ await t.test('CSS, publicação, registro na piscina e análise automática são independentes da corrida',async()=>{
+   const reference={metric:'CSS',method:'manual',value:100,assessedAt:shift(start,-2),notes:'Referência da piscina'};
+   const base='/api/athletes/'+athlete.user.id;
+   const css=ok(await send(owner,'post',base+'/assessments',reference)).assessment;
+   assert.equal(css.unit,'s/100 m');
+   const document=doc();
+   const id=randomUUID();
+   const custom={name:'Piscina',sport:'swim',classification:'E',poolLengthMeters:50,
+     blocks:[{stage:'main',kind:'continuous',work:{value:400,unit:'m'},prescription:'pace',intensity:{paceFast:'1:40',paceSlow:'1:40'}}]};
+   document.schedule[1].push({id,day:1,sport:'swim',classification:'E',custom});
+   const swimming=await createPlan(document);
+   const result=ok(await send(athlete,'post',path,{name:'Piscina',performedOn:start,input:{
+     sport:'swim',durationSeconds:400,distanceMeters:400,paceSecondsPerKm:1000,
+   }}));
+   assert.equal(result.activity.load.basis,'CSS');
+   assert.equal(result.activity.load.points,11.11);
+   assert.equal(result.analysis.state,'matched');
+   assert.equal(result.analysis.sessions[0].sessionId,id);
+   // A summary alone cannot prove a constant pace throughout the session.
+   assert.equal(result.analysis.sessions[0].analysis.score,99);
+   assert.equal(result.analysis.sessions[0].analysis.confidence,'partial');
+   const samples=Array.from({length:9},(_,i)=>({elapsedSeconds:50*i,distanceMeters:50*i}));
+   ok(await send(athlete,'put',path+'/'+result.activity.id,{
+     version:result.activity.version,name:'Piscina',performedOn:start,input:{...result.activity.input,samples},
+   }));
+   for(const actor of [owner,athlete]){
+     const item=ok(await actor.client.get('/api/plans/'+swimming.id+'/execution')).sessions.find(s=>s.id===id);
+     assert.equal(item.analysis.score,100);
+     assert.equal(item.comparison.planned.durationSeconds,400);
+     assert.equal(item.comparison.delta.loadPoints,0);
+   }
+ });
 });

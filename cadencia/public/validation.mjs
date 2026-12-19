@@ -4,7 +4,11 @@ import { normalizeBlockZoneSnapshot } from './training-zones.mjs';
 export const PHASES = Object.freeze(['Base', 'EarlyQ', 'Threshold', 'Interval', 'Repetition', 'RS', 'Taper']);
 
 export const MAX_SESSIONS_PER_WEEK = 28;
-const SPORTS = ['run', 'bike', 'strength', 'other'];
+export const SWIM_STROKES = Object.freeze({
+  free:'Livre', crawl:'Crawl', back:'Costas', breast:'Peito', fly:'Borboleta',
+  medley:'Medley', drill:'Educativo', kick:'Pernada', pull:'Braçada',
+});
+const SPORTS = ['run', 'bike', 'swim', 'strength', 'other'];
 const COMPLEMENTARY_SPORTS = ['strength', 'other'];
 const safeId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
 export const countEnduranceSessions = sessions => Array.isArray(sessions) ? sessions.filter(s => s && ['run', 'bike'].includes(s.sport)).length : 0;
@@ -102,7 +106,7 @@ export function validatePlan(plan) {
           add(path, 'Selecione uma sessão válida.');
           return;
         }
-        if (!SPORTS.includes(session.sport)) add(`${path}.sport`, 'Selecione corrida, bicicleta, musculação ou outra atividade.');
+        if (!SPORTS.includes(session.sport)) add(`${path}.sport`, 'Selecione corrida, bicicleta, natação, musculação ou outra atividade.');
         if (['run', 'bike'].includes(session.sport)) count++;
         if (!integerBetween(session.day, 1, 7)) add(`${path}.day`, 'Escolha um dia válido, de segunda a domingo.');
         if (isStrengthAllocation(session) && (session.templateId !== undefined || session.combination !== undefined)) {
@@ -155,8 +159,9 @@ export function validateSession(session) {
   const add = (field, message) => errors.push({ field, message });
   if (!object(session)) return [{ field: 'session', message: 'Informe os dados da sessão.' }];
   if (!text(session.name)) add('name', 'Dê um nome à sessão.');
-  if (!SPORTS.includes(session.sport)) add('sport', 'Selecione corrida, bicicleta, musculação ou outra atividade.');
+  if (!SPORTS.includes(session.sport)) add('sport', 'Selecione corrida, bicicleta, natação, musculação ou outra atividade.');
   if (!CLASSIFICATIONS.includes(session.classification)) add('classification', 'Escolha Q1, Q2, E ou L.');
+  if (session.sport === 'swim' && !['pace','hr','rpe'].includes(session.prescription)) add('prescription', 'Para natação, use ritmo por 100 m, FC ou PSE.');
   if (!PRESCRIPTIONS.includes(session.prescription)) add('prescription', 'Escolha a forma de prescrever a intensidade.');
   if (COMPLEMENTARY_SPORTS.includes(session.sport) && !['rpe', 'hr'].includes(session.prescription)) add('prescription', 'Para musculação e outras atividades, use PSE ou frequência cardíaca.');
   if (!integerBetween(session.reps, 1, 100)) add('reps', 'Use de 1 a 100 repetições inteiras.');
@@ -191,9 +196,10 @@ export function validateSession(session) {
       if (!ZONES.includes(intensity.zone)) add('intensity.zone', 'Escolha uma zona: E, M, T, I ou R.');
       break;
     case 'pace': {
-      if (session.sport !== 'run') add('prescription', 'Ritmo em min/km é destinado à corrida.');
+      if (!['run','swim'].includes(session.sport)) add('prescription', 'Use ritmo para corrida ou natação.');
       const fast = paceSeconds(intensity.paceFast);
       const slow = paceSeconds(intensity.paceSlow);
+      if (session.sport==='swim' && fast!==null && slow!==null && (fast<15 || slow>3600)) add('intensity.paceFast','Use de 0:15 a 60:00 por 100 m.');
       if (fast === null) add('intensity.paceFast', 'Use um ritmo positivo em min:ss, como 04:00.');
       if (slow === null) add('intensity.paceSlow', 'Use um ritmo positivo em min:ss, como 04:10.');
       if (fast !== null && slow !== null && fast > slow) add('intensity.paceSlow', 'O ritmo mais lento deve ter um tempo por km maior ou igual ao mais rápido.');
@@ -294,13 +300,16 @@ export function validateBlockSession(session) {
   const errors=[];
   const add=(field,message)=>errors.push({field,message});
   if(!text(session.name) || session.name.length>100) add('name','Use um nome de 1 a 100 caracteres.');
-  if(!SPORTS.includes(session.sport)) add('sport','Selecione corrida, bicicleta, musculação ou outra atividade.');
+  if(!SPORTS.includes(session.sport)) add('sport','Selecione corrida, bicicleta, natação, musculação ou outra atividade.');
   if(!CLASSIFICATIONS.includes(session.classification)) add('classification','Escolha Q1, Q2, E ou L.');
   if(session.notes!==undefined && (typeof session.notes!=='string'||session.notes.length>1200)) add('notes','Use até 1.200 caracteres nas orientações.');
   if(session.allocationOnly!==undefined) {
     if(session.allocationOnly!==true||session.sport!=='strength'||session.classification!=='E') add('allocationOnly','A reserva de dia é exclusiva de musculação e usa a classificação E.');
     if(!Array.isArray(session.blocks)||session.blocks.length||Object.keys(session).some(field=>!ALLOCATION_FIELDS.includes(field))) add('blocks','Deixe a reserva de musculação sem prescrição ou blocos de treino.');
     return errors;
+  }
+  if(session.poolLengthMeters !== undefined && (session.sport !== 'swim' || ![0,20,25,50].includes(session.poolLengthMeters))) {
+    add('poolLengthMeters','Escolha uma piscina de 20, 25 ou 50 m ou águas abertas.');
   }
   if(!Array.isArray(session.blocks)||session.blocks.length<1||session.blocks.length>60) {add('blocks','Use de 1 a 60 blocos.');return errors;}
   let hasMain=false,previousStage=-1;
@@ -319,6 +328,17 @@ export function validateBlockSession(session) {
       if(typeof b.lastRecovery!=='boolean')add(`${f}.lastRecovery`,'Informe se há recuperação após a última repetição.');
       if(!object(b.recovery)||!finite(b.recovery.value)||b.recovery.value<0||b.recovery.value>1000000||!UNITS.includes(b.recovery.unit))add(`${f}.recovery`,'Defina recuperação não negativa em tempo ou distância.');
       if(COMPLEMENTARY_SPORTS.includes(session.sport) && b.recovery?.unit !== 'min') add(`${f}.recovery`, 'Para musculação e outras atividades, informe recuperação em minutos.');
+    }
+    if(b.stroke!==undefined && (session.sport!=='swim'||typeof b.stroke!=='string'||!Object.hasOwn(SWIM_STROKES,b.stroke))){
+      add(`${f}.stroke`,'Escolha um estilo de natação válido.');
+    }
+    if(session.sport==='swim' && finite(session.poolLengthMeters) && session.poolLengthMeters>0){
+      for(const key of b.kind==='interval'?['work','recovery']:['work']){
+        const item=b[key];
+        if(!['m','km'].includes(item?.unit)||!finite(item.value))continue;
+        const lengths=item.value*(item.unit==='km'?1000:1)/session.poolLengthMeters;
+        if(Math.abs(lengths-Math.round(lengths))>1e-8)add(`${f}.${key}.value`,'A distância deve corresponder a um número inteiro de comprimentos da piscina.');
+      }
     }
     const dummy={name:'Bloco',sport:session.sport,classification:session.classification,prescription:b.prescription,intensity:b.intensity,reps:1,lastRecovery:false};
     for(const stage of STAGES)dummy[stage]={value:1,unit:'min'};

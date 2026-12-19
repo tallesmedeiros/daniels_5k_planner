@@ -14,6 +14,7 @@ Esta versão utiliza TSS por potência e estimativas de TSS por ritmo ou frequê
 | Ciclismo | Potência média ou blocos completos de potência | FTP, em watts | `tss-power-average-estimate-v1` |
 | Corrida | Ritmo confiável, completo e duração | LTP: ritmo de limiar, em segundos/km | `tss-pace-estimate-v1` |
 | Corrida | FC quando o ritmo não é utilizável ou falta LTP | LTHR: FC de limiar, em bpm | `tss-hr-estimate-v1` |
+| Natação | Ritmo confiável por bloco ou média, informado ou obtido da distância e do tempo | CSS em segundos por 100 m | `tss-pace-css-estimate-v1` |
 | Musculação e outras atividades | FC média ou FC em todos os blocos | LTHR, em bpm | `tss-hr-estimate-v1` |
 
 No ciclismo, FC e CP não substituem FTP como referência de TSS. Na corrida, VDOT e velocidade crítica não são convertidos automaticamente em uma avaliação medida de LTP. LTP e LTHR devem ser registrados explicitamente, com data e procedência.
@@ -177,3 +178,19 @@ Canal ausente ou inutilizável gera `available: false`, `points: null` e motivo.
 8. TrainingPeaks Help Center. **Form (TSB)**. https://help.trainingpeaks.com/hc/en-us/articles/204071764-Form-TSB
 
 TSS, NP, IF, rTSS e hrTSS são denominações associadas aos métodos do TrainingPeaks. A identificação das fontes e fórmulas não implica integração, afiliação ou certificação do Cadência por essa plataforma.
+
+## Natação e ritmo crítico (CSS)
+
+O Cadencia usa uma estimativa própria para a natação. A CSS é informada como ritmo, em segundos por 100 m. O alvo do bloco usa minutos e segundos por 100 m. O diário e os arquivos JSON preservam o campo comum `paceSecondsPerKm`. Por exemplo, 1 min 40 s por 100 m corresponde a 100 na avaliação CSS e a 1.000 em `paceSecondsPerKm`.
+
+Para cada trecho nadado de duração $t_i$ em segundos e ritmo $p_i$ em segundos por 100 m, o sistema estima
+
+$$
+C = 100 \sum_i \frac{t_i}{3600} \left(\frac{CSS}{p_i}\right)^2.
+$$
+
+Na prescrição, usa-se o ponto médio da faixa de ritmos e, quando preciso, $t_i = d_i p_i / 100$ para distância em metros. As pausas por tempo contam na duração e não acrescentam carga por ritmo. Na execução, uma pausa passiva é identificada por um bloco de recuperação com distância zero. Uma recuperação nadada sem ritmo não fornece duração suficiente para estimar a carga planejada. Para definir o ritmo da recuperação, use um bloco próprio.
+
+Em uma série de 4 × 100 m a 1 min 40 s por 100 m, com CSS de 1 min 40 s e três pausas de 20 s, o tempo total é de 460 s. A carga estimada é de 11,11 pontos para os 400 s nadados. Uma média global que inclui pausas pode produzir outra estimativa. A precisão depende dos dados disponíveis.
+
+Para a atividade realizada, se faltar CSS ou ritmo confiável, o sistema tenta a estimativa cardíaca com FC e LTHR disponíveis. O perfil possui uma única LTHR. Confira sua aplicabilidade à modalidade. Sem referência utilizável, a carga permanece indisponível. A PSE não é convertida em pontos. Esta estimativa não foi validada experimentalmente.

@@ -225,7 +225,7 @@ test('colar também elimina metadados injetados no snapshot e pode alcançar exa
 });
 
 test('cópia rejeita prescrições inválidas em vez de criar sessões que não podem ser salvas', () => {
-  for (const original of [null,slot('../bad'),slot('bad',8),{...slot('bad'),time:'25:00'},{...slot('bad'),sport:'swim'},{...slot('bad'),templateId:'../model'}, {...customSlot(),classification:'E'}]) {
+  for (const original of [null,slot('../bad'),slot('bad',8),{...slot('bad'),time:'25:00'},{...slot('bad'),sport:'unknown-sport'},{...slot('bad'),templateId:'../model'}, {...customSlot(),classification:'E'}]) {
     assert.throws(() => copyCalendarSession(original));
   }
 });

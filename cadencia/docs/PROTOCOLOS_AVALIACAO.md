@@ -52,7 +52,7 @@ O algoritmo deve explicar a indisponibilidade quando faltarem dados, em vez de a
 
 O campo legado `LTHR` representa uma única referência no perfil. A FC de limiar de corrida e ciclismo pode ser diferente: mantenha a modalidade nas observações e confira a aplicação antes de trocar essa referência. Por essa razão, o catálogo oferece o teste de LTHR somente para corrida. Essa limitação não deve ser interpretada como equivalência entre as modalidades [4].
 
-A disponibilidade de natação e musculação no calendário não cria automaticamente métricas de aptidão dessas modalidades. CSS de natação não pode ocupar silenciosamente o campo CS de corrida; 1RM por exercício não pode ocupar FTP ou LTHR. Essas avaliações demandam parâmetros próprios, unidades, histórico e regras de prescrição específicos.
+A disponibilidade de natação e musculação no calendário não cria automaticamente métricas de aptidão dessas modalidades. Registre a CSS manualmente em minutos e segundos por 100 m, com a origem e a data da avaliação. Ela possui histórico e prazo de reavaliação próprios, separados da CS de corrida. O sistema ainda não calcula CSS a partir de um protocolo agendado. A força máxima por exercício (1RM) continua sem campo específico.
 
 ## Referências
 

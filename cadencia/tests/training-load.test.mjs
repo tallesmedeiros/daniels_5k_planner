@@ -95,7 +95,7 @@ test('invalid channels return unavailable instead of throwing or fabricating a t
   }
 });
 test('invalid shared structure is rejected with status 422',()=>{
-  for(const input of [null,activity('swim'),activity('run',{durationSeconds:0}),activity('run',{durationSeconds:86401}),activity('run',{paceReliable:'false'}),activity('run',{blocks:[]}),activity('run',{blocks:[null]}),activity('run',{blocks:[{durationSeconds:3598}]})])throws422(()=>calculateActivityTss(input,metrics));
+  for(const input of [null,activity('unknown-sport'),activity('run',{durationSeconds:0}),activity('run',{durationSeconds:86401}),activity('run',{paceReliable:'false'}),activity('run',{blocks:[]}),activity('run',{blocks:[null]}),activity('run',{blocks:[{durationSeconds:3598}]})])throws422(()=>calculateActivityTss(input,metrics));
   throws422(()=>calculateActivityTss(activity('run'),metrics,{asOf:'2026-02-30'}));
 });
 test('one-second duration tolerance does not drift the activity total',()=>{

@@ -1,4 +1,4 @@
-import {PHASES, validatePlan, validateSession, sessionTotals, isRestorablePlan, isStrengthAllocation} from './validation.mjs';
+import {PHASES, SWIM_STROKES, validatePlan, validateSession, sessionTotals, isRestorablePlan, isStrengthAllocation} from './validation.mjs';
 import {SESSION_TYPES, LEVELS, decorateCatalog} from './catalog.mjs';
 import {CYCLING_LTHR_RANGE, CYCLING_TEMPLATES, materializeCyclingSession} from './cycling-catalog.mjs';
 import {createProfileUI} from './profile-ui.mjs';
@@ -36,11 +36,11 @@ const shortNames={Base:'Base',EarlyQ:'Qualidade',Threshold:'Limiar',Interval:'In
 const colors={Base:['#548875','#edf4ee'],EarlyQ:['#51829c','#edf3f6'],Threshold:['#9b6a32','#f8f1e6'],Interval:['#7064a2','#f0edf7'],Repetition:['#a35b85','#f6edf3'],RS:['#426ea7','#ebf0f8'],Taper:['#668247','#edf2e5']};
 const stylePhase=p=>`--phase:${colors[p]?.[0]||'#548875'};--tint:${colors[p]?.[1]||'#edf4ee'}`;
 const DAYS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
-const SPORT_NAMES={run:'Corrida',bike:'Bicicleta',strength:'Musculação',other:'Outra atividade'};
+const SPORT_NAMES={run:'Corrida',bike:'Bicicleta',swim: 'Natação', strength:'Musculação',other:'Outra atividade'};
 const LIBRARY_SPORTS={...SPORT_NAMES,bike:'Ciclismo'};
 const CYCLING_TYPES={easy:'Leves e recuperação',long:'Longos',tempo:'Tempo e limiar',interval:'VO₂máx e anaeróbio',fartlek:'Ritmo variável',repetition:'Sprints e neuromuscular'};
 const CYCLING_TARGET_LABELS={PSE:'Percepção subjetiva de esforço (PSE)',FTP:'Percentual do FTP',CP:'Percentual da potência crítica (CP)',FC:'Frequência cardíaca (FC)'};
-const sportIcon=s=>icon(s==='bike'?'bike':s==='run'?'run':'layers');
+const sportIcon=s=>s==='swim'?'<span aria-hidden="true">🏊</span>':icon(s==='bike'?'bike':s==='run'?'run':'layers');
 const hasExecutions=()=>!!currentPlan&&(currentPlan.hasPublished||currentPlan.hasExecutionHistory);
 let pendingTime='',combinationDraft=null;
 
@@ -336,7 +336,7 @@ const weekPlannerUI=createWeekPlannerUI({api,openDialog,closeDialog,toast,onAppl
   if(!isRestorablePlan(document,new Set(library.map(t=>t.id))))throw Error('A proposta não retornou um rascunho válido.');
   applyCalendarChange(document,{week,sessionId:null,openWeek:true,message:'Semana aplicada ao rascunho. Use Salvar rascunho quando terminar.'});
 }});
-const calendarInteractions=createCalendarInteractions({getContext:()=>({planId:currentPlan?.id,revision:localRevision,editable:canEditPlan(),busy:networkBusy||dialog.open}),onMove:moveCalendarSlot,onCopy:copyCalendarSlot,onPaste:pasteCalendarSlot,onError:error=>toast(errorMessage(error))});
+const calendarInteractions=createCalendarInteractions({getContext:()=>({planId:currentPlan?.id,revision:localRevision,editable:canEditPlan(),busy:networkBusy||dialog.open}),onMove:moveCalendarSlot,onChooseDate:chooseCalendarDate,onCopy:copyCalendarSlot,onPaste:pasteCalendarSlot,onError:error=>toast(errorMessage(error))});
 async function showProfile(id){if(!id)return;await profileUI.openProfile(id,{canEditPreferences:identity.role==='athlete'&&identity.id===id,canManageFitness:identity.role==='coach'||(identity.id===id&&!identity.coachId)});}
 function useRemotePlan(plan){if(currentPlan?.id!==plan.id||currentPlan.publishedVersion!==plan.publishedVersion)realizedCalendar.invalidate();if(currentPlan?.id!==plan.id)calendarInteractions.reset();else calendarInteractions.close();clearTimeout(toastTimer);undoAction=null;document.querySelector('#toast').classList.remove('show');if(!isRestorablePlan(plan.document,new Set(library.map(t=>t.id))))throw Error('O plano recebido tem formato incompatível.');currentPlan=plan;state=clone(plan.document);dirty=false;localRevision++;selectedWeek=1;selectedId=null;monthDate=dateAt(1);view='plan';savedLabel='Salvo no servidor';loadCache.clear();}
 async function openRemotePlan(id,force=false){
@@ -408,17 +408,19 @@ function renderMonth(){
       if(canEditPlan())dayAction=`<button class="month-add" data-action="month-add" data-week="${w}" data-day="${day}" aria-label="Adicionar treino em ${formatDate(d)}" ${(state.schedule[w]||[]).length>=28?'disabled':''}>${icon('plus')}Adicionar</button>`;
       else if(!sessions.length)dayAction='<small>Descanso</small>';
     }
-    return `<div ${inside&&showPlan?calendarDayAttributes(w,day):''} class="month-cell ${inMonth?'':'other-month'} ${inside?'':'outside-plan'}"><span class="month-date">${d.getUTCDate()}</span>${showPlan?`${inside?calendarDayMenu(w,day):''}${renderFitnessCalendarTests(fitnessTests,d)}${weekLink}${availability}${sessionRows}${dayAction}`:''}${renderRealizedDay(d)}</div>`;
+    return `<div ${inside&&showPlan?calendarDayAttributes(w,day):''} class="month-cell ${inMonth?'':'other-month'} ${inside?'':'outside-plan'}"><span class="month-date">${d.getUTCDate()}</span><span class="agenda-day">${esc(DAYS[(d.getUTCDay()+6)%7])} · ${formatDate(d,{month:'short'})}</span>${showPlan?`${inside?calendarDayMenu(w,day):''}${renderFitnessCalendarTests(fitnessTests,d)}${weekLink}${availability}${sessionRows}${dayAction}`:''}${renderRealizedDay(d)}</div>`;
   }).join('')}</div>${showPlan?`<p class="footer-minor">Clique em uma sessão para ${canEditPlan()?'editar. Arraste para outro dia ou use o botão direito (ou ⋯) para copiar e colar':'consultar os detalhes'}.</p>`:''}</section>`;
 }
 function bindCalendar(){calendarInteractions.bind(app);app.querySelectorAll('[data-week-phase]').forEach(el=>el.addEventListener('change',()=>{if(!canEditPlan()||networkBusy)return;state.weekPhases||={};state.weekPhases[el.dataset.weekPhase]=el.value;persist();render();}));}
 function templateFor(s){const t=libraryById[s?.templateId];if(!t)throw Error('Modelo de sessão não encontrado.');return t;}
 function sessionName(s){return s.custom?.name||templateFor(s).name;}
-function baseBlock(stage='main',sport='run'){const auxiliary=['strength','other'].includes(sport);return {stage,kind:'continuous',work:{value:stage==='main'?30:10,unit:'min'},prescription:auxiliary?'rpe':'zone',intensity:auxiliary?{rpe:5}:{zone:'E'}};}
+function baseBlock(stage='main',sport='run'){
+  if(sport==='swim')return {stage,kind:'continuous',work:{value:stage==='main'?400:200,unit:'m'},prescription:'pace',intensity:swimPaceDefaults()};
+  const auxiliary=['strength','other'].includes(sport);return {stage,kind:'continuous',work:{value:stage==='main'?30:10,unit:'min'},prescription:auxiliary?'rpe':'zone',intensity:auxiliary?{rpe:5}:{zone:'E'}};}
 function customFromSlot(s){if(s.custom?.blocks)return clone(s.custom);if(s.custom){const c=clone(s.custom),blocks=[];if(c.warmup?.value>0)blocks.push({...baseBlock('warmup',c.sport),work:c.warmup});blocks.push({stage:'main',kind:'interval',reps:c.reps,work:c.work,recovery:c.recovery,lastRecovery:c.lastRecovery,prescription:c.prescription,intensity:c.intensity});if(c.cooldown?.value>0)blocks.push({...baseBlock('cooldown',c.sport),work:c.cooldown});return {name:c.name,sport:c.sport,classification:c.classification,notes:c.notes||'',blocks};}const t=templateFor(s);const blocks=['warmup','main','cooldown'].flatMap(stage=>(t[stage]||[]).map(b=>b.kind==='interval'?{stage,kind:'interval',reps:b.reps,work:b.work_distance_m!=null?{value:b.work_distance_m,unit:'m'}:{value:b.work_duration_min,unit:'min'},recovery:b.recovery_distance_m!=null?{value:b.recovery_distance_m,unit:'m'}:{value:b.recovery_duration_min||0,unit:'min'},lastRecovery:b.lastRecovery!==false,prescription:'zone',intensity:{zone:b.work_zone||'E'}}:{stage,kind:'continuous',work:b.distance_km!=null?{value:b.distance_km,unit:'km'}:{value:b.duration_min,unit:'min'},prescription:'zone',intensity:{zone:b.zone||'E'}}));return {name:t.name,sport:s.sport||'run',classification:s.classification||'E',notes:t.description||'',blocks};}
-function prescriptionText(b){const i=b.intensity||{};return b.prescription==='pace'?`${i.paceFast}–${i.paceSlow} min/km`:b.prescription==='rpe'?`PSE ${i.rpe}/10`:b.prescription==='hr'?`${i.hrMin}–${i.hrMax} bpm`:b.prescription==='power'?`${i.powerMin}–${i.powerMax} W`:b.prescription==='powerPct'?`${i.percentMin}–${i.percentMax}% ${i.basis}`:`Zona ${i.zone||'E'}`;}
+function prescriptionText(b,sport){const i=b.intensity||{};return b.prescription==='pace'?`${i.paceFast}–${i.paceSlow} min/${sport==='swim'?'100 m':'km'}`:b.prescription==='rpe'?`PSE ${i.rpe}/10`:b.prescription==='hr'?`${i.hrMin}–${i.hrMax} bpm`:b.prescription==='power'?`${i.powerMin}–${i.powerMax} W`:b.prescription==='powerPct'?`${i.percentMin}–${i.percentMax}% ${i.basis}`:`Zona ${i.zone||'E'}`;}
 function displayedMeasure(measure,sport){
-  if(sport==='bike'&&measure?.unit==='min'&&measure.value>0&&measure.value<5&&!Number.isInteger(measure.value)){
+  if(['bike','swim'].includes(sport)&&measure?.unit==='min'&&measure.value>0&&measure.value<5&&!Number.isInteger(measure.value)){
     const seconds=measure.value*60,rounded=Math.round(seconds);
     if(rounded>0&&Math.abs(seconds-rounded)<1e-7)return {value:rounded,unit:'s'};
   }
@@ -428,7 +430,8 @@ function blockText(b,sport){
   const work=displayedMeasure(b.work,sport),recovery=displayedMeasure(b.recovery??{value:0,unit:'min'},sport);
   const repeats=b.kind==='interval'?`${b.reps} × `:'';
   const pause=b.kind==='interval'?` · recuperação ${amount(recovery.value,recovery.unit)}${b.lastRecovery?' (inclui a última)':' (entre estímulos)'}`:'';
-  return `${repeats}${amount(work.value,work.unit)} · ${prescriptionText(b)}${pause}`;
+  const stroke=sport==='swim' && b.stroke?SWIM_STROKES[b.stroke]+' · ':'';
+  return `${stroke}${repeats}${amount(work.value,work.unit)} · ${prescriptionText(b,sport)}${pause}`;
 }
 function summary(s){const session=customFromSlot(s);return session.blocks.filter(b=>b.stage==='main').map(b=>blockText(b,session.sport)).join(' + ');}
 function calendarSessionAttributes(s,week){return `data-calendar-session="${esc(s.id)}" data-session-class="${esc(s.classification||'E')}" data-calendar-week="${week}" draggable="${canEditPlan()?'true':'false'}" title="${canEditPlan()?'Abrir para editar a sessão. Arraste para mudar o dia.':'Abrir detalhes da sessão.'}${s.combination&&canEditPlan()?' Ao arrastar, todas as etapas do combinado serão movidas juntas.':''}"`;}
@@ -438,16 +441,19 @@ function calendarDayMenu(week,day){return canEditPlan()?`<button type="button" c
 
 function renderSessionCard(s){const c=s.classification||'E';return `<button class="session-card${selectedId===s.id?' selected':''}" data-action="select-session" data-week="${selectedWeek}" data-id="${esc(s.id)}" ${calendarSessionAttributes(s,selectedWeek)}><span class="sport-icon">${sportIcon(s.sport)}</span><span class="session-copy">${s.combination?`<span class="combination-label">${esc(s.combination.name)} · etapa ${s.combination.order}${s.combination.transitionMinutes?` · transição antes: ${fmt(s.combination.transitionMinutes)} min`:''}</span>`:''}<strong>${s.time?`${esc(s.time)} · `:''}${esc(sessionName(s))}</strong><span class="session-meta">${isStrengthAllocation(s)?'Dia reservado · sem prescrição':`<span class="class-tag">${esc(c)}</span>${esc(SPORT_NAMES[s.sport]||s.sport)} · ${esc(summary(s))}`}</span></span></button>`;}
 function chart(s){const blocks=customFromSlot(s).blocks;let bars='';for(const b of blocks){const n=b.kind==='interval'?Math.min(b.reps,12):1;for(let i=0;i<n;i++){bars+=`<span class="${b.stage==='main'?'work':'outer'}" style="--height:${b.stage==='main'?b.intensity?.zone==='R'?95:75:25}%"></span>`;if(b.kind==='interval'&&(i<n-1||b.lastRecovery))bars+='<span class="recovery" style="--height:25%"></span>';}}return `<div class="chart" role="img" aria-label="Sequência ilustrativa dos blocos"><div class="chart-bars">${bars}</div></div><p class="chart-caption">Sequência ilustrativa · sem escala de duração${blocks.some(b=>b.reps>12)?' · até 12 repetições exibidas':''}</p>`;}
-function stages(s){const session=customFromSlot(s);return session.blocks.map((b,i)=>`<div class="stage ${b.stage==='main'?'work-stage':''}"><span class="stage-number">${i+1}</span><div><strong>${{warmup:'Aquecimento',main:'Parte principal',cooldown:'Desaquecimento'}[b.stage]}</strong><p>${esc(blockText(b,session.sport))}</p>${b.zoneSnapshot?`<small class="subtle">Zona aplicada · ${esc(b.zoneSnapshot.profileName)} / ${esc(b.zoneSnapshot.zone.name)}</small>`:''}</div></div>`).join('');}
+function stages(s){const session=customFromSlot(s);
+  const pool=session.sport==='swim'&&session.poolLengthMeters!==undefined?
+    `<p class="swim-context">${session.poolLengthMeters?`Piscina de ${esc(session.poolLengthMeters)} m`:'Águas abertas'}</p>`:'';
+  return pool+session.blocks.map((b,i)=>`<div class="stage ${b.stage==='main'?'work-stage':''}"><span class="stage-number">${i+1}</span><div><strong>${{warmup:'Aquecimento',main:'Parte principal',cooldown:'Desaquecimento'}[b.stage]}</strong><p>${esc(blockText(b,session.sport))}</p>${b.zoneSnapshot?`<small class="subtle">Zona aplicada · ${esc(b.zoneSnapshot.profileName)} / ${esc(b.zoneSnapshot.zone.name)}</small>`:''}</div></div>`).join('');}
 function fitnessActionMarkup(session){
   if(!canEditPlan())return '';
   const sport=session?.sport;
-  const suggested=sport==='bike'?'FTP':sport==='strength'||sport==='other'?'LTHR':'LTP';
+  const suggested=sport==='swim'?'CSS':sport==='bike'?'FTP':sport==='strength'||sport==='other'?'LTHR':'LTP';
   const pending=(currentProfile?.alerts||[]).filter(item=>['missing','due','invalid'].includes(item.status));
   const relevant=session?pending.filter(item=>item.metric===suggested):pending;
   const metric=relevant.find(item=>item.metric===suggested)?.metric||relevant[0]?.metric||suggested;
   const labels=relevant.map(item=>METRIC_INFO[item.metric]?.label||item.metric);
-  const actions=[['manual','Inserir valor manual'],['estimate','Estimar pelos treinos'],['schedule','Agendar teste']];
+  const actions=metric==='CSS'?[['manual','Registrar CSS']]:[['manual','Inserir valor manual'],['estimate','Estimar pelos treinos'],['schedule','Agendar teste']];
   return `<section class="fitness-action-box" aria-label="Aptidão e testes"><strong>${relevant.length?'Avaliação de aptidão pendente':'Aptidão e testes'}</strong>${labels.length?`<p>${esc(new Intl.ListFormat('pt-BR').format(labels))}</p>`:''}<div class="fitness-action-buttons">${actions.map(([mode,label])=>`<button type="button" class="btn small" data-action="fitness-workflow" data-id="${esc(currentPlan.athleteId)}" data-metric="${esc(metric)}" data-sport="${esc(sport)}" data-fitness-mode="${mode}">${label}</button>`).join('')}</div></section>`;
 }
 function findCalendarSession(week,sessionId){
@@ -473,12 +479,40 @@ function renderSessionDetails(session){
   openDialog(`${modalHead(esc(sessionName(session)),`${esc(dayName(selectedWeek,session.day))} · ${esc(formatDate(dateAt(selectedWeek,session.day)))}${session.time?` · ${esc(session.time)}`:''} · ${esc(SPORT_NAMES[session.sport]||session.sport)}`)}<div class="dialog-body">${session.combination?`<div class="combination-info"><strong>${esc(session.combination.name)}</strong><span>Etapa ${session.combination.order}${session.combination.transitionMinutes?` · transição antes: ${fmt(session.combination.transitionMinutes)} min`:''}</span></div>`:''}${chart(session)}<div class="inspector-stages">${stages(session)}</div><div class="load-box">${loadMarkup(session)}</div><div class="note">${esc(custom.notes||'Sem orientações adicionais.')}</div>${hasExecutions()?`<button class="btn execution-entry" data-action="execution" data-id="${esc(session.id)}">Execução e comentários</button>`:''}</div><footer class="dialog-foot"><button class="btn" data-action="close">Fechar detalhes</button></footer>`);
 }
 function requireCalendarEditing(){if(!canEditPlan())throw Error('Este planejamento está disponível apenas para consulta.');if(networkBusy||dialog.open)throw Error('Conclua a operação em andamento antes de alterar o calendário.');}
-function applyCalendarChange(document,{week,sessionId,message,openWeek=false}){
+function applyCalendarChange(document,{week,sessionId,message,openWeek=false,followDate=null}){
   const old=state,oldWeek=selectedWeek,oldId=selectedId,oldMode=calendarMode,oldMonth=monthDate;
   state=document;selectedWeek=week;selectedId=sessionId;
+  if(followDate && calendarMode==='month')monthDate=followDate;
   if(openWeek){calendarMode='week';monthDate=dateAt(week);}
   persist();render();
   toast(message,()=>{state=old;selectedWeek=oldWeek;selectedId=oldId;calendarMode=oldMode;monthDate=oldMonth;persist();render();});
+}
+function chooseCalendarDate({week,sessionId}){
+  requireCalendarEditing();
+  const session=findCalendarSession(week,sessionId),revision=localRevision,planId=currentPlan.id;
+  const date=(w,d)=>dateAt(w,d).toISOString().slice(0,10);
+  const start=date(1,1),end=date(state.totalWeeks,7);
+  const hint=session.combination?'Todas as etapas do combinado serão movidas juntas.':'O horário e os blocos serão preservados.';
+  openDialog(`${modalHead('Mover para outra data',esc(sessionName(session)))}
+    <form id="calendar-move"><div class="dialog-body">
+      ${field('Data de destino','destination',date(week,session.day),'date',hint,`min="${start}" max="${end}" required`)}
+      <p role="alert"></p>
+    </div><footer class="dialog-foot">
+      <button type="button" class="btn" data-action="close">Cancelar</button>
+      <button type="submit" class="btn primary">Mover no rascunho</button>
+    </footer></form>`);
+  dialog.querySelector('#calendar-move').addEventListener('submit',event=>{
+    event.preventDefault();
+    const form=event.currentTarget;
+    try{
+      if(!canEditPlan() || networkBusy || planId!==currentPlan?.id || revision!==localRevision)throw Error('Reabra a sessão no planejamento atualizado.');
+      const offset=(Date.parse(form.elements.destination.value)-Date.parse(start))/86400000;
+      const targetWeek=Math.floor(offset/7)+1,targetDay=offset%7+1;
+      const result=moveCalendarSession(state,{sourceWeek:week,sessionId,targetWeek,targetDay});
+      closeDialog();
+      if(result.changed)applyCalendarChange(result.document,{week:targetWeek,sessionId,followDate:dateAt(targetWeek,targetDay),message:'Treino movido no rascunho.'});
+    }catch(error){form.querySelector('[role=alert]').textContent=errorMessage(error);}
+  });
 }
 function moveCalendarSlot({sourceWeek,sessionId,targetWeek,targetDay}){
   requireCalendarEditing();
@@ -626,13 +660,13 @@ function chooseSessionSport(){
   const count=(state.schedule[selectedWeek]||[]).filter(s=>s.day===addTargetDay).length;
   if((state.schedule[selectedWeek]||[]).length>=28){toast('Esta semana já contém 28 sessões. Remova uma sessão ou escolha outra semana.');return;}
   editDirty=false;
-  openDialog(`${modalHead('Adicionar sessão',`${dayName(selectedWeek,addTargetDay)} · ${formatDate(dateAt(selectedWeek,addTargetDay))} · semana ${selectedWeek}`)}<div class="dialog-body">${availabilityLabel(selectedWeek,addTargetDay)}<p class="subtle">Este dia já tem ${count} sessão(ões). Escolha a modalidade da nova sessão. Você pode adicionar corrida, bicicleta e musculação no mesmo dia; cada sessão será independente.</p><div class="session-sport-options">${Object.entries(SPORT_NAMES).map(([sport,label])=>`<button class="session-sport-option" data-action="create-sport-session" data-sport="${sport}">${sportIcon(sport)}<strong>${label}</strong><span>Montar sessão</span></button>`).join('')}</div><p class="footer-minor">A disponibilidade do atleta é uma preferência. Todas as modalidades continuam disponíveis para o planejamento.</p></div><footer class="dialog-foot"><button class="btn" data-action="close">Cancelar</button><button class="btn" data-action="browse-session-library">Usar modelo da biblioteca</button><button class="btn primary" data-action="session-generator">Gerar sessão</button></footer>`);
+  openDialog(`${modalHead('Adicionar sessão',`${dayName(selectedWeek,addTargetDay)} · ${formatDate(dateAt(selectedWeek,addTargetDay))} · semana ${selectedWeek}`)}<div class="dialog-body">${availabilityLabel(selectedWeek,addTargetDay)}<p class="subtle">Este dia já tem ${count} sessão(ões). Escolha a modalidade da nova sessão. Você pode adicionar corrida, bicicleta, natação e musculação no mesmo dia; cada sessão será independente.</p><div class="session-sport-options">${Object.entries(SPORT_NAMES).map(([sport,label])=>`<button class="session-sport-option" data-action="create-sport-session" data-sport="${sport}">${sportIcon(sport)}<strong>${label}</strong><span>Montar sessão</span></button>`).join('')}</div><p class="footer-minor">A disponibilidade do atleta é uma preferência. Todas as modalidades continuam disponíveis para o planejamento.</p></div><footer class="dialog-foot"><button class="btn" data-action="close">Cancelar</button><button class="btn" data-action="browse-session-library">Usar modelo da biblioteca</button><button class="btn primary" data-action="session-generator">Gerar sessão</button></footer>`);
 }
 function sessionEditor(id=null,libraryId=null,source='global',sport='run'){editDirty=false;editingId=id;editingPersonalId=source==='personal'?libraryId:null;let s;if(id)s=(state.schedule[selectedWeek]||[]).find(s=>s.id===id);else if(libraryId)s=slotForLibrary(libraryId,source);pendingTime=s?.time||'';pendingSession=s?customFromSlot(s):{name:`Nova sessão · ${SPORT_NAMES[sport]}`,sport,classification:'E',notes:'',blocks:[baseBlock('warmup',sport),baseBlock('main',sport),baseBlock('cooldown',sport)]};if(isStrengthAllocation(s))pendingSession={...pendingSession,name:'Musculação',notes:''};const metadata=libraryId?(source==='personal'?personalSessions.find(x=>x.id===libraryId):libraryById[libraryId]):s?.templateId?libraryById[s.templateId]:null;pendingLibraryType=metadata?.type||libraryType||'easy';pendingLibraryLevels=clone(metadata?.levels||[currentProfile?.profile?.level||'beginner']);renderSessionEditor();}
 function measureFields(label,prefix,value){
   const sport=pendingSession?.sport,measure=displayedMeasure(value,sport);
   const units=[['min','min']];
-  if(sport==='bike')units.push(['s','s']);
+  if(['bike','swim'].includes(sport))units.push(['s','s']);
   if(!['strength','other'].includes(sport))units.push(['m','m'],['km','km']);
   return `<div class="measure-pair">${field(label,prefix+'.value',measure?.value??0,'number','','min="0" max="100000" step="0.1" required')}${selectField('Unidade',prefix+'.unit',measure?.unit||'min',units)}</div>`;
 }
@@ -641,9 +675,39 @@ function readSessionMeasure(form,prefix){
   const unit=form.elements.namedItem(prefix+'.unit')?.value;
   return unit==='s'?{value:value/60,unit:'min'}:{value,unit};
 }
-function intensityFields(b,i){const p=`blocks.${i}.intensity`,n=(l,k,v,min,max,step='1')=>field(l,`${p}.${k}`,v,'number','',`min="${min}" max="${max}" step="${step}" required`),x=b.intensity||{};if(b.prescription==='pace')return field('Ritmo rápido · min:seg/km',p+'.paceFast',x.paceFast||'5:00','text','','placeholder="5:00" pattern="[0-9]{1,2}:[0-5][0-9]" required')+field('Ritmo lento · min:seg/km',p+'.paceSlow',x.paceSlow||'5:30','text','','placeholder="5:30" pattern="[0-9]{1,2}:[0-5][0-9]" required');if(b.prescription==='rpe')return n('PSE · 0 a 10','rpe',x.rpe??5,0,10,'0.5');if(b.prescription==='hr')return n('FC mínima · bpm','hrMin',x.hrMin??120,30,240)+n('FC máxima · bpm','hrMax',x.hrMax??150,30,240);if(b.prescription==='power')return n('Potência mínima · W','powerMin',x.powerMin??150,1,3000)+n('Potência máxima · W','powerMax',x.powerMax??200,1,3000);if(b.prescription==='powerPct')return n('Percentual mínimo','percentMin',x.percentMin??70,1,300,'0.1')+n('Percentual máximo','percentMax',x.percentMax??80,1,300,'0.1')+selectField('Referência de potência',p+'.basis',x.basis||currentProfile?.profile?.bikeBasis||'FTP',[['FTP','FTP'],['CP','Potência crítica (CP)']]);return selectField('Zona do estímulo',p+'.zone',x.zone||'E',[['E','E · leve'],['M','M · moderado'],['T','T · limiar'],['I','I · intervalado'],['R','R · repetição']]);}
-function blockEditor(b,i){const p=`blocks.${i}`;return `<section class="block-editor"><div class="section-top"><h3>Bloco ${i+1}</h3><div class="button-group"><button type="button" class="btn small" data-action="move-block" data-index="${i}" data-step="-1" ${i===0?'disabled':''} aria-label="Subir bloco ${i+1}">↑</button><button type="button" class="btn small" data-action="move-block" data-index="${i}" data-step="1" ${i===pendingSession.blocks.length-1?'disabled':''} aria-label="Descer bloco ${i+1}">↓</button><button type="button" class="icon-btn" data-action="remove-block" data-index="${i}" ${pendingSession.blocks.length===1?'disabled':''} aria-label="Remover bloco ${i+1}">${icon('trash')}</button></div></div><div class="form-grid">${selectField('Etapa',p+'.stage',b.stage,[['warmup','Aquecimento'],['main','Parte principal'],['cooldown','Desaquecimento']])}${selectField('Estrutura',p+'.kind',b.kind,[['continuous','Contínuo'],['interval','Intervalado']])}</div>${measureFields(b.kind==='interval'?'Estímulo de cada repetição':'Duração ou distância',p+'.work',b.work)}${b.kind==='interval'?`<div class="form-grid">${field('Repetições',p+'.reps',b.reps??5,'number','','min="1" max="100" step="1" required')}${measureFields('Recuperação',p+'.recovery',b.recovery||{value:1,unit:'min'})}</div><label class="check-label"><input type="checkbox" name="${p}.lastRecovery" ${b.lastRecovery?'checked':''}> Incluir recuperação após a última repetição</label>`:''}<div class="form-grid">${selectField('Intensidade',p+'.prescription',b.prescription,[...(['run','bike'].includes(pendingSession.sport)?[['zone','Zona']]:[]),...(pendingSession.sport==='run'?[['pace','Ritmo · min/km']]:[]),['rpe','PSE · 0 a 10'],['hr','Frequência cardíaca'],...(pendingSession.sport==='bike'?[['power','Potência · watts'],['powerPct','Percentual de FTP / CP']]:[])])}${intensityFields(b,i)}</div>${renderZonePicker(b,i,zoneProfilesByAthlete.get(currentAthleteId())||[],pendingSession.sport)}</section>`;}
-function renderSessionEditor(){const s=pendingSession;openDialog(`${modalHead(s.allocationOnly?'Definir sessão de musculação':editingId?'Personalizar sessão':'Montar sessão de treino',s.allocationOnly?'Adicione os blocos para transformar o dia reservado em uma sessão prescrita.':'Edite todos os blocos, inclusive sessões contínuas e treinos com diferentes estímulos.')}<form id="session-form" novalidate><div class="dialog-body"><div id="error-summary" class="error-summary" role="alert"></div>${!editingId&&addTargetDay?`<p class="session-target">Dia escolhido: ${dayName(selectedWeek,addTargetDay)} · ${formatDate(dateAt(selectedWeek,addTargetDay))}, semana ${selectedWeek}. Confirme o dia e o horário na próxima etapa.</p>`:''}<div class="form-grid">${field('Nome da sessão','name',s.name,'text','','maxlength="100" required')}${selectField('Modalidade','sport',s.sport,Object.entries(SPORT_NAMES))}${selectField('Classificação','classification',s.classification,[['E','E · leve'],['L','L · longo'],['Q1','Q1 · qualidade principal'],['Q2','Q2 · qualidade complementar']])}</div>${field('Horário da sessão (opcional)','scheduledTime',pendingTime,'time','Horário local informativo; deixe vazio se não houver horário definido.')}<p class="footer-minor">${['strength','other'].includes(s.sport)?'Prescreva a duração em minutos e a intensidade por PSE ou frequência cardíaca. Descreva os exercícios nas orientações.':''}</p>${s.blocks.map(blockEditor).join('')}<button type="button" class="btn" data-action="add-block">${icon('plus')}Adicionar bloco</button><p class="footer-minor">As recuperações são leves. Use blocos separados para prescrever recuperações com intensidade específica.</p><div class="field session-notes"><label for="session-notes">Orientações para o atleta</label><textarea id="session-notes" name="notes" maxlength="1200">${esc(s.notes)}</textarea></div><section class="form-section"><h3>Biblioteca pessoal de ${esc(state?.athlete||currentProfile?.profile?.name||identity?.name)}</h3><p class="subtle">Salve esta adaptação para reutilizar em outros dias. Cada sessão adicionada ao calendário será uma cópia independente.</p>${selectField('Tipo de treinamento','libraryType',pendingLibraryType,Object.entries(SESSION_TYPES))}<fieldset class="level-options"><legend>Níveis apropriados</legend>${Object.entries(LEVELS).map(([v,l])=>`<label class="check-label"><input type="checkbox" name="libraryLevels" value="${v}" ${pendingLibraryLevels.includes(v)?'checked':''}>${l}</label>`).join('')}</fieldset><button type="button" class="btn" data-action="save-personal">${editingPersonalId?'Atualizar na biblioteca do atleta':'Salvar na biblioteca do atleta'}</button><p id="personal-save-status" role="status"></p></section></div><footer class="dialog-foot"><span class="subtle">${editingId?'Aplicar altera apenas esta sessão do rascunho.':state?'Escolha o dia depois de definir os blocos.':'Salve a sessão para reutilizar em um planejamento.'}</span><div class="button-group"><button type="button" class="btn" data-action="close">Cancelar</button>${state?`<button type="submit" class="btn primary">${editingId?'Aplicar ao calendário':'Escolher dia'}</button>`:''}</div></footer></form>`);const form=dialog.querySelector('#session-form');form.addEventListener('change',e=>{if(e.target.dataset?.trainingZoneBlock!==undefined&&e.target.value){
+function swimPaceDefaults(){
+  return {paceFast:'2:00',paceSlow:'2:10'};
+}
+function swimContext(s){
+  const css=currentProfile?.metrics?.CSS;
+  return `<section class="swim-context">
+    ${selectField('Local da natação','poolLengthMeters',String(s.poolLengthMeters??25),[['25','Piscina de 25 m'],['50','Piscina de 50 m'],['20','Piscina de 20 m'],['0','Águas abertas']])}
+    <p>${css?`CSS de ${esc(css.assessedAt.split('-').reverse().join('/'))} · ${swimTime(css.value)} min/100 m${currentProfile.alerts?.some(a=>a.metric==='CSS'&&a.status==='due')?' · reavaliação pendente':''}`:'CSS não informada. Para estimar a carga por ritmo, registre a CSS em Perfil e aptidão.'}</p>
+    <small>Confira os ritmos iniciais e as distâncias. Use metros para as séries e segundos para as pausas. A recuperação por tempo conta como repouso.</small>
+  </section>`;
+}
+function swimTime(seconds){
+  const n=Math.round(seconds);
+  return `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;
+}
+function swimPaceFields(p,x,i){
+  const defaults=swimPaceDefaults();
+  const paceField=(title,key)=>field(title+' · min:seg/100 m',p+'.'+key,x[key]??defaults[key],'text','','placeholder="1:45" pattern="[0-9]{1,2}:[0-5][0-9]" required');
+  const css=currentProfile?.metrics?.CSS;
+  return paceField('Ritmo rápido','paceFast')+paceField('Ritmo lento','paceSlow')+
+    (css?`<button type="button" class="btn small" data-use-css="${i}">Usar CSS · ${swimTime(css.value)}/100 m</button>`:'');
+}
+function intensityFields(b,i){const p=`blocks.${i}.intensity`,n=(l,k,v,min,max,step='1')=>field(l,`${p}.${k}`,v,'number','',`min="${min}" max="${max}" step="${step}" required`),x=b.intensity||{};if(b.prescription==='pace'&&pendingSession.sport==='swim')return swimPaceFields(p,x,i);if(b.prescription==='pace')return field('Ritmo rápido · min:seg/km',p+'.paceFast',x.paceFast||'5:00','text','','placeholder="5:00" pattern="[0-9]{1,2}:[0-5][0-9]" required')+field('Ritmo lento · min:seg/km',p+'.paceSlow',x.paceSlow||'5:30','text','','placeholder="5:30" pattern="[0-9]{1,2}:[0-5][0-9]" required');if(b.prescription==='rpe')return n('PSE · 0 a 10','rpe',x.rpe??5,0,10,'0.5');if(b.prescription==='hr')return n('FC mínima · bpm','hrMin',x.hrMin??120,30,240)+n('FC máxima · bpm','hrMax',x.hrMax??150,30,240);if(b.prescription==='power')return n('Potência mínima · W','powerMin',x.powerMin??150,1,3000)+n('Potência máxima · W','powerMax',x.powerMax??200,1,3000);if(b.prescription==='powerPct')return n('Percentual mínimo','percentMin',x.percentMin??70,1,300,'0.1')+n('Percentual máximo','percentMax',x.percentMax??80,1,300,'0.1')+selectField('Referência de potência',p+'.basis',x.basis||currentProfile?.profile?.bikeBasis||'FTP',[['FTP','FTP'],['CP','Potência crítica (CP)']]);return selectField('Zona do estímulo',p+'.zone',x.zone||'E',[['E','E · leve'],['M','M · moderado'],['T','T · limiar'],['I','I · intervalado'],['R','R · repetição']]);}
+function blockEditor(b,i){const p=`blocks.${i}`;return `<section class="block-editor"><div class="section-top"><h3>Bloco ${i+1}</h3><div class="button-group"><button type="button" class="btn small" data-action="move-block" data-index="${i}" data-step="-1" ${i===0?'disabled':''} aria-label="Subir bloco ${i+1}">↑</button><button type="button" class="btn small" data-action="move-block" data-index="${i}" data-step="1" ${i===pendingSession.blocks.length-1?'disabled':''} aria-label="Descer bloco ${i+1}">↓</button><button type="button" class="icon-btn" data-action="remove-block" data-index="${i}" ${pendingSession.blocks.length===1?'disabled':''} aria-label="Remover bloco ${i+1}">${icon('trash')}</button></div></div><div class="form-grid">${pendingSession.sport==='swim'?selectField('Estilo ou exercício',p+'.stroke',b.stroke||'free',Object.entries(SWIM_STROKES)):''}${selectField('Etapa',p+'.stage',b.stage,[['warmup','Aquecimento'],['main','Parte principal'],['cooldown','Desaquecimento']])}${selectField('Estrutura',p+'.kind',b.kind,[['continuous','Contínuo'],['interval','Intervalado']])}</div>${measureFields(b.kind==='interval'?'Estímulo de cada repetição':'Duração ou distância',p+'.work',b.work)}${b.kind==='interval'?`<div class="form-grid">${field('Repetições',p+'.reps',b.reps??5,'number','','min="1" max="100" step="1" required')}${measureFields('Recuperação',p+'.recovery',b.recovery||{value:1,unit:'min'})}</div><label class="check-label"><input type="checkbox" name="${p}.lastRecovery" ${b.lastRecovery?'checked':''}> Incluir recuperação após a última repetição</label>`:''}<div class="form-grid">${selectField('Intensidade',p+'.prescription',b.prescription,[...(['run','bike'].includes(pendingSession.sport)?[['zone','Zona']]:[]),...(pendingSession.sport==='swim'?[['pace','Ritmo · min/100 m']]:[]),...(pendingSession.sport==='run'?[['pace','Ritmo · min/km']]:[]),['rpe','PSE · 0 a 10'],['hr','Frequência cardíaca'],...(pendingSession.sport==='bike'?[['power','Potência · watts'],['powerPct','Percentual de FTP / CP']]:[])])}${intensityFields(b,i)}</div>${renderZonePicker(b,i,zoneProfilesByAthlete.get(currentAthleteId())||[],pendingSession.sport)}</section>`;}
+function renderSessionEditor(){const s=pendingSession;openDialog(`${modalHead(s.allocationOnly?'Definir sessão de musculação':editingId?'Personalizar sessão':'Montar sessão de treino',s.allocationOnly?'Adicione os blocos para transformar o dia reservado em uma sessão prescrita.':'Edite todos os blocos, inclusive sessões contínuas e treinos com diferentes estímulos.')}<form id="session-form" novalidate><div class="dialog-body"><div id="error-summary" class="error-summary" role="alert"></div>${!editingId&&addTargetDay?`<p class="session-target">Dia escolhido: ${dayName(selectedWeek,addTargetDay)} · ${formatDate(dateAt(selectedWeek,addTargetDay))}, semana ${selectedWeek}. Confirme o dia e o horário na próxima etapa.</p>`:''}<div class="form-grid">${field('Nome da sessão','name',s.name,'text','','maxlength="100" required')}${selectField('Modalidade','sport',s.sport,Object.entries(SPORT_NAMES))}${selectField('Classificação','classification',s.classification,[['E','E · leve'],['L','L · longo'],['Q1','Q1 · qualidade principal'],['Q2','Q2 · qualidade complementar']])}</div>${field('Horário da sessão (opcional)','scheduledTime',pendingTime,'time','Horário local informativo; deixe vazio se não houver horário definido.')}<p class="footer-minor">${['strength','other'].includes(s.sport)?'Prescreva a duração em minutos e a intensidade por PSE ou frequência cardíaca. Descreva os exercícios nas orientações.':''}</p>${s.sport==='swim'?swimContext(s):''}${s.blocks.map(blockEditor).join('')}<button type="button" class="btn" data-action="add-block">${icon('plus')}Adicionar bloco</button><p class="footer-minor">As recuperações são leves. Use blocos separados para prescrever recuperações com intensidade específica.</p><div class="field session-notes"><label for="session-notes">Orientações para o atleta</label><textarea id="session-notes" name="notes" maxlength="1200">${esc(s.notes)}</textarea></div><section class="form-section"><h3>Biblioteca pessoal de ${esc(state?.athlete||currentProfile?.profile?.name||identity?.name)}</h3><p class="subtle">Salve esta adaptação para reutilizar em outros dias. Cada sessão adicionada ao calendário será uma cópia independente.</p>${selectField('Tipo de treinamento','libraryType',pendingLibraryType,Object.entries(SESSION_TYPES))}<fieldset class="level-options"><legend>Níveis apropriados</legend>${Object.entries(LEVELS).map(([v,l])=>`<label class="check-label"><input type="checkbox" name="libraryLevels" value="${v}" ${pendingLibraryLevels.includes(v)?'checked':''}>${l}</label>`).join('')}</fieldset><button type="button" class="btn" data-action="save-personal">${editingPersonalId?'Atualizar na biblioteca do atleta':'Salvar na biblioteca do atleta'}</button><p id="personal-save-status" role="status"></p></section></div><footer class="dialog-foot"><span class="subtle">${editingId?'Aplicar altera apenas esta sessão do rascunho.':state?'Escolha o dia depois de definir os blocos.':'Salve a sessão para reutilizar em um planejamento.'}</span><div class="button-group"><button type="button" class="btn" data-action="close">Cancelar</button>${state?`<button type="submit" class="btn primary">${editingId?'Aplicar ao calendário':'Escolher dia'}</button>`:''}</div></footer></form>`);const form=dialog.querySelector('#session-form');
+form.addEventListener('click',event=>{
+  const index=event.target.closest('[data-use-css]')?.dataset.useCss;
+  if(index===undefined||!currentProfile?.metrics?.CSS)return;
+  const target=swimTime(currentProfile.metrics.CSS.value);
+  for(const key of ['paceFast','paceSlow'])form.elements.namedItem(`blocks.${index}.intensity.${key}`).value=target;
+  editDirty=true;
+});
+form.addEventListener('change',e=>{if(e.target.dataset?.trainingZoneBlock!==undefined&&e.target.value){
   try{pendingSession=collectSession();const block=pendingSession.blocks[Number(e.target.dataset.trainingZoneBlock)];
   Object.assign(block,resolveZoneSelection(zoneProfilesByAthlete.get(currentAthleteId())||[],pendingSession.sport,e.target.value));
   editDirty=true;renderSessionEditor();}catch(error){toast(errorMessage(error));}
@@ -665,7 +729,47 @@ function updateZoneLabel(event){
   const snapshot=keepBlockZoneSnapshot(block,{...block,intensity:readBlockIntensity(form,index)},form.elements.namedItem('sport').value);
   note.textContent=snapshot?note.dataset.zoneApplied:'Alvo manual · a edição do alvo remove a referência à zona ao salvar.';
 }
-function collectSession(){const f=dialog.querySelector('#session-form'),value=n=>f.elements.namedItem(n)?.value,n=n=>getNumber(f,n);pendingLibraryType=value('libraryType');pendingLibraryLevels=[...f.querySelectorAll('[name="libraryLevels"]:checked')].map(e=>e.value);const sport=value('sport');pendingTime=value('scheduledTime')||'';return {name:value('name').trim(),sport,classification:value('classification'),notes:value('notes').trim(),blocks:pendingSession.blocks.map((old,i)=>{const p=`blocks.${i}`,kind=value(p+'.kind'),prescription=value(p+'.prescription');const intensity=readBlockIntensity(f,i);const b={stage:value(p+'.stage'),kind,work:readSessionMeasure(f,p+'.work'),prescription,intensity};if((sport==='run'&&['power','powerPct'].includes(prescription))||(sport==='bike'&&prescription==='pace')){b.prescription='zone';b.intensity={zone:'E'};}if(['strength','other'].includes(sport)){if(!['rpe','hr'].includes(b.prescription)){b.prescription='rpe';b.intensity={rpe:5};}if(b.work.unit!=='min')b.work={value:0,unit:'min'};}if(kind==='interval'){b.reps=value(p+'.reps')===undefined?5:n(p+'.reps');b.recovery=value(p+'.recovery.value')===undefined?{value:1,unit:'min'}:readSessionMeasure(f,p+'.recovery');b.lastRecovery=f.elements.namedItem(p+'.lastRecovery')?.checked??false;if(['strength','other'].includes(sport)&&b.recovery.unit!=='min')b.recovery={value:0,unit:'min'};}const snapshot=keepBlockZoneSnapshot(old,b,sport);if(snapshot)b.zoneSnapshot=snapshot;return b;})};}
+function collectSession(){
+  const form=dialog.querySelector('#session-form');
+  const value=key=>form.elements.namedItem(key)?.value;
+  pendingLibraryType=value('libraryType');
+  pendingLibraryLevels=[...form.querySelectorAll('[name="libraryLevels"]:checked')].map(e=>e.value);
+  pendingTime=value('scheduledTime')||'';
+  const sport=value('sport'),swim=sport==='swim',auxiliary=['strength','other'].includes(sport);
+  const blocks=pendingSession.blocks.map((old,i)=>{
+    const p=`blocks.${i}`,kind=value(p+'.kind'),prescription=value(p+'.prescription');
+    const b={stage:value(p+'.stage'),kind,work:readSessionMeasure(form,p+'.work'),
+      prescription,intensity:readBlockIntensity(form,i)};
+    // Never reuse min/km as a min/100 m target (or the reverse).
+    if(swim){
+      b.stroke=value(p+'.stroke')||'free';
+      if(pendingSession.sport!=='swim'||!['pace','rpe','hr'].includes(prescription)){
+        b.prescription='pace';
+        b.intensity=swimPaceDefaults();
+        if(pendingSession.sport!=='swim')b.work=baseBlock(b.stage,sport).work;
+      }
+    }else if((sport==='run' && (['power','powerPct'].includes(prescription) ||
+        (pendingSession.sport==='swim' && prescription==='pace'))) ||
+        (sport==='bike' && prescription==='pace')){
+      b.prescription='zone';
+      b.intensity={zone:'E'};
+    }else if(auxiliary){
+      if(!['rpe','hr'].includes(b.prescription)){b.prescription='rpe';b.intensity={rpe:5};}
+      if(b.work.unit!=='min')b.work={value:0,unit:'min'};
+    }
+    if(kind==='interval'){
+      b.reps=value(p+'.reps')===undefined?5:getNumber(form,p+'.reps');
+      b.recovery=value(p+'.recovery.value')===undefined?{value:swim?0.5:1,unit:'min'}:readSessionMeasure(form,p+'.recovery');
+      b.lastRecovery=form.elements.namedItem(p+'.lastRecovery')?.checked??false;
+      if(auxiliary && b.recovery.unit!=='min')b.recovery={value:0,unit:'min'};
+    }
+    const snapshot=keepBlockZoneSnapshot(old,b,sport);
+    if(snapshot)b.zoneSnapshot=snapshot;
+    return b;
+  });
+  return {name:value('name').trim(),sport,classification:value('classification'),notes:value('notes').trim(),
+    ...(swim?{poolLengthMeters:Number(value('poolLengthMeters')??25)}:{}),blocks};
+}
 function saveSession(e){e.preventDefault();if(!canEditPlan()||networkBusy)return;if(editingId&&!(state.schedule[selectedWeek]||[]).some(s=>s.id===editingId)){toast('A sessão não está mais disponível. Feche a janela e abra o calendário novamente.');return;}const c=collectSession(),errors=validateSession(c);if(pendingTime&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(pendingTime))errors.push({field:'scheduledTime',message:'Use um horário válido em horas e minutos.'});showErrors(errors);if(errors.length)return;pendingSession=c;const slot={sport:c.sport,classification:c.classification,custom:clone(c),time:pendingTime};if(editingId){const old=clone(state),s=state.schedule[selectedWeek].find(s=>s.id===editingId);state.schedule[selectedWeek]=state.schedule[selectedWeek].map(x=>x.id===editingId?{id:s.id,day:s.day,...slot,...(s.combination?{combination:clone(s.combination)}:{})}:x);persist();closeDialog();render();toast('Sessão personalizada no rascunho.',()=>{state=old;persist();render();});}else pickDay(slot);}
 async function savePersonal(){const c=collectSession(),errors=validateSession(c);if(!pendingLibraryLevels.length)errors.push({field:'libraryType',message:'Escolha ao menos um nível apropriado.'});showErrors(errors);if(errors.length)return;pendingSession=c;setBusy(true);try{const base=`/api/athletes/${encodeURIComponent(currentAthleteId())}/library`,result=await api(base+(editingPersonalId?'/'+encodeURIComponent(editingPersonalId):''),{method:editingPersonalId?'PUT':'POST',body:{name:c.name,type:pendingLibraryType,levels:pendingLibraryLevels,session:c}});editingPersonalId=result.personalSession.id;await loadAthleteContext();dialog.querySelector('#personal-save-status').textContent=state?'Sessão salva na biblioteca deste atleta. Aplique ao calendário para alterar o rascunho.':'Sessão salva na biblioteca deste atleta.';dialog.querySelector('[data-action="save-personal"]').textContent='Atualizar na biblioteca do atleta';toast('Sessão salva na biblioteca do atleta.');}catch(e){showErrors([{field:'name',message:errorMessage(e)}]);}finally{setBusy(false);}}
 function combinationEditor(day,existingId=null){

@@ -4,7 +4,7 @@ import { isStrengthAllocation } from './validation.mjs';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
-const sports = { run: 'Corrida', bike: 'Ciclismo', strength: 'Musculação', other: 'Outra atividade' };
+const sports = { run: 'Corrida', bike: 'Ciclismo', swim: 'Natação', strength: 'Musculação', other: 'Outra atividade' };
 const shortDate = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 
 const sessionDate = (start, week, day) => {

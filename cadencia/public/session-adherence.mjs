@@ -35,6 +35,7 @@ function plannedSegments(prescription,plannedLoad) {
   const target=(row,index)=>{
     const i=row.intensity||{},f=frozen[index];
     let paceTarget=row.prescription==='pace'?range(pace(i.paceFast),pace(i.paceSlow)):null;
+    if(p.sport==='swim' && paceTarget)paceTarget=paceTarget.map(seconds=>seconds*10);
     let heartTarget=row.prescription==='hr'?range(i.hrMin,i.hrMax):null;
     let estimated=false;
     // The legacy load model assumes easy running for implicit recovery. That is

@@ -1,20 +1,24 @@
 /** Athlete preferences and assessment history. Server remains the authority. */
 import { renderProfileAvatar } from './profile-appearance.mjs';
-const METRICS = ['LTP', 'LTHR', 'VDOT', 'FTP', 'CP', 'CS'];
-const LABELS = { LTP: 'Ritmo de limiar · corrida', LTHR: 'FC de limiar · corrida e outros', VDOT: 'VDOT · corrida', FTP: 'FTP · ciclismo', CP: 'Potência crítica · ciclismo', CS: 'Velocidade crítica · corrida' };
-const UNITS = { LTP: 's/km', LTHR: 'bpm', VDOT: '', FTP: 'W', CP: 'W', CS: 'm/s' };
+const METRICS = ['LTP', 'CSS', 'LTHR', 'VDOT', 'FTP', 'CP', 'CS'];
+const LABELS = { CSS: 'Ritmo crítico · natação (CSS)', LTP: 'Ritmo de limiar · corrida', LTHR: 'FC de limiar · corrida e outros', VDOT: 'VDOT · corrida', FTP: 'FTP · ciclismo', CP: 'Potência crítica · ciclismo', CS: 'Velocidade crítica · corrida' };
+const UNITS = { CSS: 's/100 m', LTP: 's/km', LTHR: 'bpm', VDOT: '', FTP: 'W', CP: 'W', CS: 'm/s' };
 const DAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const AVAILABILITY_SPORTS = { run: 'Corrida', bike: 'Ciclismo', swim: 'Natação', strength: 'Força / musculação' };
 const LEVELS = { beginner: 'Iniciante', intermediate: 'Intermediário', advanced: 'Avançado' };
 const METHOD_LABELS = { manual: 'Ajuste manual', race: 'Resultado de corrida', critical: 'Modelo de esforços', ftp20: 'Potência média de 20 minutos', 'training-estimate': 'Estimativa de treino aceita após revisão' };
-const METHODS = { LTP: ['manual'], LTHR: ['manual'], VDOT: ['race', 'manual'], FTP: ['ftp20', 'manual'], CP: ['critical', 'manual'], CS: ['critical', 'manual'] };
+const METHODS = { CSS: ['manual'], LTP: ['manual'], LTHR: ['manual'], VDOT: ['race', 'manual'], FTP: ['ftp20', 'manual'], CP: ['critical', 'manual'], CS: ['critical', 'manual'] };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = value => Number.isFinite(Number(value)) ? Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—';
-/** Manual threshold pace is entered as min:ss and sent to the API as seconds/km. */
-export function parseThresholdPace(value) {
+/** Manual threshold pace is entered as min:ss and sent to the API as seconds/km for LTP or seconds/100 m for CSS. */
+export function parseThresholdPace(value,metric='LTP') {
   if (typeof value !== 'string' || !/^\d{1,2}:[0-5]\d$/.test(value.trim())) throw new Error('Informe o ritmo no formato min:ss, por exemplo 4:30.');
   const [minutes, seconds] = value.trim().split(':').map(Number);
   const total = minutes * 60 + seconds;
+  if(metric==='CSS'){
+    if(total<30||total>1800)throw new Error('Use uma CSS entre 0:30 e 30:00 por 100 m.');
+    return total;
+  }
   if (total < 120 || total > 1800) throw new Error('O ritmo de limiar deve ficar entre 2:00 e 30:00 min/km.');
   return total;
 }
@@ -23,8 +27,8 @@ export function formatThresholdPace(value) {
   const seconds = Math.round(value);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
-const metricValueLabel = (metric, value) => metric === 'LTP' ? formatThresholdPace(value) : num(value);
-const metricUnitLabel = (metric, unit) => metric === 'LTP' ? 'min/km' : unit ?? UNITS[metric];
+const metricValueLabel = (metric, value) => ['CSS','LTP'].includes(metric) ? formatThresholdPace(value) : num(value);
+const metricUnitLabel = (metric, unit) => metric === 'CSS' ? 'min/100 m' : metric === 'LTP' ? 'min/km' : unit ?? UNITS[metric];
 const dateLabel = value => {
   if (!value) return 'Sem data';
   const text = String(value).slice(0, 10);
@@ -116,7 +120,7 @@ export function bindAvailabilityControls(preferences) {
 }
 
 function renderSettings(profile) {
-  return `<section class="profile-section"><h3>Referências de carga e prazos</h3><p class="subtle">O TSS de corrida usa o ritmo de limiar (LTP) quando há ritmo confiável; sem esse canal, usa a FC de limiar (LTHR) quando há frequência cardíaca disponível. Ciclismo usa FTP. Musculação e outras atividades usam LTHR. LTP e LTHR são registrados a partir de avaliações próprias, sem conversão automática de VDOT ou velocidade crítica.</p><form id="profile-settings"><details class="profile-legacy-settings"><summary>Referências do cálculo anterior</summary><p class="subtle">Estas opções são mantidas como metadados do método anterior de carga. Elas não mudam as referências usadas pelo novo TSS; resultados históricos preservam o método registrado.</p><div class="form-grid">${select('Corrida · referência legada', 'runBasis', profile.runBasis || 'VDOT', [['VDOT', 'VDOT'], ['CS', 'Velocidade crítica']])}${select('Ciclismo · referência legada', 'bikeBasis', profile.bikeBasis || 'FTP', [['FTP', 'FTP'], ['CP', 'Potência crítica']])}</div></details><fieldset class="profile-review-days"><legend>Prazo para solicitar nova avaliação</legend><p class="subtle">Prazos operacionais de acompanhamento, configuráveis para cada métrica.</p><div class="profile-review-grid">${METRICS.map(metric => input(`${metric} · dias`, `review-${metric}`, profile.reviewDays?.[metric] ?? 84, 'type="number" min="1" max="730" step="1" required')).join('')}</div></fieldset><div class="profile-form-actions"><button type="submit" class="btn">Salvar prazos e opções legadas</button><span class="profile-form-feedback" role="status"></span></div></form></section>`;
+  return `<section class="profile-section"><h3>Referências de carga e prazos</h3><p class="subtle">O TSS de corrida usa o ritmo de limiar (LTP) quando há ritmo confiável; sem esse canal, usa a FC de limiar (LTHR) quando há frequência cardíaca disponível. Ciclismo usa FTP. Natação usa o ritmo crítico (CSS) por 100 m. Musculação e outras atividades usam LTHR. LTP e LTHR são registrados a partir de avaliações próprias, sem conversão automática de VDOT ou velocidade crítica.</p><form id="profile-settings"><details class="profile-legacy-settings"><summary>Referências do cálculo anterior</summary><p class="subtle">Estas opções são mantidas como metadados do método anterior de carga. Elas não mudam as referências usadas pelo novo TSS; resultados históricos preservam o método registrado.</p><div class="form-grid">${select('Corrida · referência legada', 'runBasis', profile.runBasis || 'VDOT', [['VDOT', 'VDOT'], ['CS', 'Velocidade crítica']])}${select('Ciclismo · referência legada', 'bikeBasis', profile.bikeBasis || 'FTP', [['FTP', 'FTP'], ['CP', 'Potência crítica']])}</div></details><fieldset class="profile-review-days"><legend>Prazo para solicitar nova avaliação</legend><p class="subtle">Prazos operacionais de acompanhamento, configuráveis para cada métrica.</p><div class="profile-review-grid">${METRICS.map(metric => input(`${metric} · dias`, `review-${metric}`, profile.reviewDays?.[metric] ?? 84, 'type="number" min="1" max="730" step="1" required')).join('')}</div></fieldset><div class="profile-form-actions"><button type="submit" class="btn">Salvar prazos e opções legadas</button><span class="profile-form-feedback" role="status"></span></div></form></section>`;
 }
 
 function renderHistory(assessments = []) {
@@ -136,7 +140,7 @@ function renderHistory(assessments = []) {
 /** No global role assumptions: callers pass visible controls, API enforces access. */
 export function renderProfile(data, permissions = {}) {
   const profile = data.profile || {};
-  return `${header(profile.name || 'Perfil do atleta', profile.email || 'Preferências e avaliações de aptidão', profile)}<div class="dialog-body profile-content" data-profile-view="overview"><div id="profile-error" class="error-summary" role="alert"></div><section class="profile-section profile-first"><div class="profile-section-head"><h3>Aptidão e avaliações</h3><span class="profile-association">${profile.coachId ? 'Atleta acompanhado' : 'Sem treinador vinculado'}</span></div><p class="subtle">LTP, LTHR e FTP são referências para o TSS conforme a modalidade. VDOT, velocidade crítica e potência crítica continuam disponíveis para acompanhar a aptidão. Novas avaliações atualizam cálculos seguintes; atividades já registradas preservam suas referências e cargas.</p><div class="profile-metrics">${METRICS.map(metric => metricCard(metric, data, permissions.canManageFitness)).join('')}</div></section>${renderPreferences(profile, permissions.canEditPreferences)}${permissions.canManageFitness ? renderSettings(profile) : ''}${renderHistory(data.assessments)}</div><footer class="dialog-foot"><p class="subtle">Disponibilidade, aptidão e histórico em um só lugar.</p><button type="button" class="btn" data-action="close">Fechar perfil</button></footer>`;
+  return `${header(profile.name || 'Perfil do atleta', profile.email || 'Preferências e avaliações de aptidão', profile)}<div class="dialog-body profile-content" data-profile-view="overview"><div id="profile-error" class="error-summary" role="alert"></div><section class="profile-section profile-first"><div class="profile-section-head"><h3>Aptidão e avaliações</h3><span class="profile-association">${profile.coachId ? 'Atleta acompanhado' : 'Sem treinador vinculado'}</span></div><p class="subtle">CSS, LTP, LTHR e FTP são referências para o TSS conforme a modalidade. VDOT, velocidade crítica e potência crítica continuam disponíveis para acompanhar a aptidão. Novas avaliações atualizam cálculos seguintes; atividades já registradas preservam suas referências e cargas.</p><div class="profile-metrics">${METRICS.map(metric => metricCard(metric, data, permissions.canManageFitness)).join('')}</div></section>${renderPreferences(profile, permissions.canEditPreferences)}${permissions.canManageFitness ? renderSettings(profile) : ''}${renderHistory(data.assessments)}</div><footer class="dialog-foot"><p class="subtle">Disponibilidade, aptidão e histórico em um só lugar.</p><button type="button" class="btn" data-action="close">Fechar perfil</button></footer>`;
 }
 
 export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged = async () => {}, onDirtyChange = () => {}, onZones }) {
@@ -265,6 +269,7 @@ export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged
 
   function assessmentFields(draft) {
     const { metric, method } = draft;
+    if (method === 'manual' && metric === 'CSS') return input('CSS (min:ss por 100 m)', 'value', draft.value === '' ? '' : formatThresholdPace(draft.value), 'type="text" placeholder="1:45" pattern="[0-9]{1,2}:[0-5][0-9]" required', 'Informe o ritmo crítico de natação avaliado. A referência de corrida é independente.');
     if (method === 'manual' && metric === 'LTP') return input('Ritmo de limiar (min:ss por km)', 'value', draft.value === '' ? '' : formatThresholdPace(draft.value), 'type="text" inputmode="text" pattern="[0-9]{1,2}:[0-5][0-9]" placeholder="4:30" required', 'Use de 2:00 a 30:00 min/km. Registre um limiar avaliado; ele não é convertido automaticamente de VDOT ou velocidade crítica.');
     if (method === 'manual' && metric === 'LTHR') return input('Frequência cardíaca de limiar (bpm)', 'value', draft.value ?? '', 'type="number" min="40" max="230" step="any" required', 'Referência para corrida, musculação e outras atividades. Use a FC de limiar avaliada, e não a frequência cardíaca máxima.');
     if (method === 'manual') return input(`Valor de ${metric}${UNITS[metric] ? ` (${UNITS[metric]})` : ''}`, 'value', draft.value ?? '', 'type="number" min="0.01" step="any" required', 'Informe o valor avaliado; registre abaixo o resultado que justifica o ajuste.');
@@ -278,10 +283,10 @@ export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged
     mount(`${header(`Registrar ${LABELS[draft.metric]}`, context.data.profile.name || 'Avaliação de aptidão')}<form id="assessment-form" data-profile-view="assessment"><div class="dialog-body profile-content"><div id="profile-error" class="error-summary" role="alert"></div>${select('Método da avaliação', 'method', draft.method, METHODS[draft.metric].map(method => [method, METHOD_LABELS[method]]))}<div class="assessment-inputs">${assessmentFields(draft)}</div><div class="form-grid profile-assessment-meta">${input('Data da avaliação', 'assessedAt', draft.assessedAt, `type="date" max="${today()}" required`)}</div>${textArea(draft.method === 'manual' ? 'Justificativa do ajuste manual' : 'Observações da avaliação', 'notes', draft.notes, 'Descreva a prova, teste ou resultado utilizado. O histórico anterior será preservado.')}<div class="assessment-preview" id="assessment-preview" role="status">${draft.method === 'manual' ? 'Confira o valor, a data e a justificativa antes de validar o registro.' : 'Confira os dados e calcule a estimativa antes de registrar.'}</div></div><footer class="dialog-foot"><button type="button" class="btn" data-profile-action="back-profile">Voltar ao perfil</button><div class="button-group"><button type="button" class="btn" data-profile-action="estimate">${draft.method === 'manual' ? 'Validar avaliação' : 'Calcular estimativa'}</button><button type="submit" class="btn primary" id="save-assessment" disabled>Registrar avaliação</button></div></footer></form>`, { preserveDirty });
     const form = dialog().querySelector('#assessment-form');
     if (draft.method === 'manual') form.elements.notes.required = true;
-    if (draft.metric === 'LTP') {
+    if (['CSS','LTP'].includes(draft.metric)) {
       const paceInput = form.elements.value;
       const validatePace = () => {
-        try { if (paceInput.value.trim()) parseThresholdPace(paceInput.value); paceInput.setCustomValidity(''); }
+        try { if (paceInput.value.trim()) parseThresholdPace(paceInput.value,draft.metric); paceInput.setCustomValidity(''); }
         catch (error) { paceInput.setCustomValidity(error.message); }
       };
       paceInput.addEventListener('input', validatePace);
@@ -343,7 +348,7 @@ export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged
     const field = name => form.elements.namedItem(name)?.value;
     draft.assessedAt = field('assessedAt') || draft.assessedAt;
     draft.notes = field('notes') ?? draft.notes;
-    if (draft.method === 'manual') draft.value = draft.metric === 'LTP' ? parseThresholdPace(field('value')) : Number(field('value'));
+    if (draft.method === 'manual') draft.value = ['CSS','LTP'].includes(draft.metric) ? parseThresholdPace(field('value'),draft.metric) : Number(field('value'));
     else if (draft.method === 'race') { draft.raceDistanceMeters = Number(field('raceDistanceMeters')); draft.raceTimeSeconds = Number(field('raceTimeSeconds')); }
     else if (draft.method === 'ftp20') { draft.meanPower20min = Number(field('meanPower20min')); draft.factor = Number(field('factor')); }
     else draft.efforts = draft.efforts.map((old, index) => ({ durationSeconds: field(`duration-${index}`) === '' ? '' : Number(field(`duration-${index}`)), [draft.metric === 'CP' ? 'powerWatts' : 'distanceMeters']: field(`result-${index}`) === '' ? '' : Number(field(`result-${index}`)) }));

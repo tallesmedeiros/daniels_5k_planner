@@ -70,11 +70,11 @@ test('athlete read-only profile exposes threshold values and history without edi
   assert.match(html, /&lt;b&gt;Treinador/);
 });
 
-test('coach profile preserves six review settings and identifies old selectors as legacy', () => {
+test('coach profile preserves seven review settings and identifies old selectors as legacy', () => {
   const html = renderProfile(profileData(), { canManageFitness: true });
-  assert.equal((html.match(/data-profile-action="assess"/g) || []).length, 6);
-  assert.equal((html.match(/value="84"/g) || []).length, 6);
-  for (const metric of ['LTP', 'LTHR', 'VDOT', 'FTP', 'CP', 'CS']) assert.match(html, new RegExp(`name="review-${metric}"`));
+  assert.equal((html.match(/data-profile-action="assess"/g) || []).length, 7);
+  assert.equal((html.match(/value="84"/g) || []).length, 7);
+  for (const metric of ['CSS', 'LTP', 'LTHR', 'VDOT', 'FTP', 'CP', 'CS']) assert.match(html, new RegExp(`name="review-${metric}"`));
   assert.match(html, /Corrida · referência legada/);
   assert.match(html, /Ciclismo · referência legada/);
   assert.match(html, /Elas não mudam as referências usadas pelo novo TSS/);
