@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildAthleteToday, renderAthleteToday, createAthleteToday, prescriptionVolume, weekStart, addDays } from '../public/athlete-today.mjs';
+
+// 2026-12-16 é uma quarta-feira.
+const TODAY = '2026-12-16';
+const plan = { id: 'plan-1', name: 'Ciclo 5K', status: 'published' };
+const entry = (id, date, { time = '07:00', sport = 'run', name = `Treino ${id}`, status = null, canRecord = date <= TODAY, prescription } = {}) => ({
+  id, date, canRecord,
+  session: { id, sport, time },
+  prescription: prescription || { name, sport, warmup: [{ duration_min: 10, kind: 'continuous' }], main: [{ duration_min: 20, kind: 'continuous' }], cooldown: [{ duration_min: 10, kind: 'continuous' }] },
+  execution: status ? { status } : null,
+});
+const source = sessions => [{ plan, execution: { publicationVersion: 3, today: TODAY, sessions } }];
+
+test('datas usam semanas de segunda a domingo sem depender do fuso', () => {
+  assert.equal(weekStart('2026-12-16'), '2026-12-14');
+  assert.equal(weekStart('2026-12-14'), '2026-12-14');
+  assert.equal(weekStart('2026-12-20'), '2026-12-14');
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(addDays('2026-03-01', -1), '2026-02-28');
+});
+
+test('o treino de hoje, o próximo e os lembretes vêm da publicação, em ordem', () => {
+  const model = buildAthleteToday(source([
+    entry('old', '2026-12-01'),
+    entry('missing', '2026-12-14'),
+    entry('reported', '2026-12-15', { status: 'completed' }),
+    entry('skipped', '2026-12-13', { status: 'not_done' }),
+    entry('late', TODAY, { time: '18:00' }),
+    entry('early', TODAY, { time: '06:30', sport: 'swim' }),
+    entry('next', '2026-12-18'),
+    entry('after', '2026-12-22'),
+  ]), TODAY);
+  assert.equal(model.state, 'training');
+  assert.deepEqual(model.todayItems.map(item => item.sessionId), ['early', 'late']);
+  assert.equal(model.next.sessionId, 'next');
+  // Só treinos dos últimos 7 dias, pendentes e registráveis; "não realizado" já é um registro.
+  assert.deepEqual(model.overdue.map(item => item.sessionId), ['missing']);
+  assert.equal(model.todayItems[1].volume, '~40 min');
+  assert.equal(model.todayItems[0].publicationVersion, 3);
+  const monday = model.week[0], tuesday = model.week[1], wednesday = model.week[2];
+  assert.equal(monday.date, '2026-12-14');
+  assert.equal(monday.sessions, 1);
+  assert.equal(tuesday.done, 1);
+  assert.ok(wednesday.isToday);
+  assert.equal(wednesday.sessions, 2);
+});
+
+test('estados vazios distinguem plano ausente, ainda não iniciado, encerrado e dia sem treino', () => {
+  assert.equal(buildAthleteToday([], TODAY).state, 'no-plan');
+  const notStarted = buildAthleteToday(source([entry('a', '2027-01-04')]), TODAY);
+  assert.equal(notStarted.state, 'not-started');
+  assert.equal(notStarted.firstDate, '2027-01-04');
+  assert.equal(buildAthleteToday(source([entry('a', '2026-11-01', { status: 'completed' })]), TODAY).state, 'finished');
+  const rest = buildAthleteToday(source([entry('a', '2026-12-15', { status: 'completed' }), entry('b', '2026-12-17')]), TODAY);
+  assert.equal(rest.state, 'rest');
+  assert.equal(rest.next.sessionId, 'b');
+
+  const coachedHtml = renderAthleteToday(buildAthleteToday([], TODAY), { coached: true });
+  assert.match(coachedHtml, /Seu treinador ainda não publicou um plano/);
+  assert.doesNotMatch(coachedHtml, /Crie e publique/);
+  assert.match(renderAthleteToday(buildAthleteToday([], TODAY), { coached: false }), /Crie e publique um plano/);
+  const restHtml = renderAthleteToday(rest);
+  assert.match(restHtml, /Dia sem treino prescrito/);
+  assert.match(restHtml, /Próximo treino/);
+  // A tela Hoje não repete a lista de planejamentos.
+  assert.doesNotMatch(restHtml, /Planejamentos|plan-tile/);
+  assert.match(renderAthleteToday(notStarted), /Seu plano começa em/);
+});
+
+test('o texto vindo da API é escapado e só campos conhecidos são exibidos', () => {
+  const hostile = '<img src=x onerror=alert(1)>';
+  const html = renderAthleteToday(buildAthleteToday([{ plan: { id: 'p"x', name: hostile }, execution: { sessions: [entry('s"1', TODAY, { sport: '<b>', prescription: { name: hostile } })] } }], TODAY));
+  assert.doesNotMatch(html, /<img|<b>/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.match(html, /data-today-open="p&quot;x"/);
+  assert.match(html, /today-sport-other/);
+});
+
+test('o volume estimado considera modelos com tiros e sessões próprias em blocos', () => {
+  assert.deepEqual(prescriptionVolume({ main: [{ duration_min: 25, kind: 'continuous' }, { kind: 'interval', reps: 6, work_duration_min: 1, recovery_duration_min: 1.5 }] }), { durationMin: 40, distanceM: 0 });
+  assert.deepEqual(prescriptionVolume({ blocks: [{ kind: 'interval', reps: 4, work: { unit: 'm', value: 400 }, recovery: { unit: 'min', value: 2 } }] }), { durationMin: 6, distanceM: 1600 });
+  assert.deepEqual(prescriptionVolume({ name: 'Prescrição indisponível', unavailable: true }), { durationMin: 0, distanceM: 0 });
+  assert.deepEqual(prescriptionVolume(null), { durationMin: 0, distanceM: 0 });
+});
+
+test('o controlador consulta só planos publicados e abre a sessão escolhida', async () => {
+  const requests = [], opened = [];
+  const plans = [plan, { id: 'draft', status: 'draft' }, { id: 'old', status: 'history' }];
+  const ui = createAthleteToday({
+    api: async path => { requests.push(path); return { publicationVersion: 3, today: TODAY, sessions: [entry('s1', TODAY)] }; },
+    getPlans: () => plans,
+    onOpenSession: async (id, options) => opened.push({ id, options }),
+    today: () => '2000-01-01',
+  });
+  assert.equal(await ui.refresh({ render: false }), true);
+  assert.deepEqual(requests, ['/api/plans/plan-1/execution']);
+  // A data do servidor prevalece sobre o relógio do navegador.
+  assert.equal(ui.model.today, TODAY);
+  assert.match(ui.render(), /Treino s1/);
+
+  let listener;
+  const button = { disabled: false, dataset: { todayOpen: 'plan-1', todaySession: 's1', todayPublication: '3' }, hasAttribute: () => false };
+  ui.bind({ querySelector: () => ({ addEventListener: (type, callback) => { listener = callback; } }) });
+  await listener({ target: { closest: () => button } });
+  assert.deepEqual(opened, [{ id: 'plan-1', options: { sessionId: 's1', publicationVersion: 3 } }]);
+
+  const failing = createAthleteToday({ api: async () => { throw Error('offline'); }, getPlans: () => [plan] });
+  assert.equal(await failing.refresh({ render: false }), false);
+  assert.equal(failing.model, null);
+  assert.match(failing.render(), /Não foi possível carregar seus treinos[\s\S]*Tentar novamente/);
+});
