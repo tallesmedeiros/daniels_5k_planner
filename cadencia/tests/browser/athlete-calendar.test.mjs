@@ -95,6 +95,14 @@ test('o menu Calendário do atleta abre o plano publicado na semana de hoje', as
     assert.equal(await nav(page, 'Calendário').getAttribute('aria-current'), 'page');
   });
 
+  await t.test('o botão Abrir calendário do Painel também abre a semana atual', async () => {
+    const { page } = withPlan;
+    await page.goto(origin);
+    await page.locator(`[data-action="open-plan"][data-id="${created.plan.id}"]`).click();
+    await page.getByText('2 de 3', { exact: true }).waitFor();
+    assert.match(await page.locator('.session-card.selected').innerText(), /Treino de hoje no calendário/);
+  });
+
   await t.test('sem plano publicado, continua abrindo as atividades realizadas', async () => {
     const { page } = withoutPlan;
     await page.goto(origin);

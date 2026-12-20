@@ -209,6 +209,8 @@ test('agenda por toque sem rolagem lateral, quatro modalidades, piscina, CSS e c
   assert.deepEqual((await read(athletePage)).document.schedule,draft.document.schedule);
   await athletePage.goto(origin);
   await athletePage.locator('[data-action="open-plan"][data-id="'+draft.id+'"]').tap();
+  // O atleta abre o plano na semana de hoje; a sessão conferida está na semana 1.
+  await athletePage.locator('[data-action="select-week"][data-week="1"]').tap();
   await athletePage.locator('[data-action="select-session"][data-id="'+id+'"]').tap();
   const details=athletePage.locator('#dialog');
   await details.waitFor();
