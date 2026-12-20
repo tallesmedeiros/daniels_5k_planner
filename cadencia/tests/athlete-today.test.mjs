@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildAthleteToday, renderAthleteToday, createAthleteToday, prescriptionVolume, weekStart, addDays } from '../public/athlete-today.mjs';
+import { buildAthleteToday, renderAthleteToday, createAthleteToday, prescriptionVolume, weekStart, addDays, planPositionForDate, pickCalendarPlanId } from '../public/athlete-today.mjs';
 
 // 2026-12-16 é uma quarta-feira.
 const TODAY = '2026-12-16';
@@ -110,4 +110,35 @@ test('o controlador consulta só planos publicados e abre a sessão escolhida', 
   assert.equal(await failing.refresh({ render: false }), false);
   assert.equal(failing.model, null);
   assert.match(failing.render(), /Não foi possível carregar seus treinos[\s\S]*Tentar novamente/);
+});
+
+test('a posição no plano usa semana e dia relativos ao início e limita datas fora do período', () => {
+  // Plano de 2 semanas iniciado em 14/12/2026.
+  assert.deepEqual(planPositionForDate('2026-12-14', 2, '2026-12-14'), { week: 1, day: 1, within: true });
+  assert.deepEqual(planPositionForDate('2026-12-14', 2, '2026-12-20'), { week: 1, day: 7, within: true });
+  assert.deepEqual(planPositionForDate('2026-12-14', 2, '2026-12-23'), { week: 2, day: 3, within: true });
+  assert.deepEqual(planPositionForDate('2026-12-14', 2, '2026-12-01'), { week: 1, day: 1, within: false });
+  assert.deepEqual(planPositionForDate('2026-12-14', 2, '2026-12-28'), { week: 2, day: 7, within: false });
+  // A virada de ano não desloca o dia.
+  assert.deepEqual(planPositionForDate('2026-12-28', 4, '2027-01-04'), { week: 2, day: 1, within: true });
+  assert.deepEqual(planPositionForDate('inválida', 2, '2026-12-14'), { week: 1, day: 1, within: false });
+});
+
+test('o Calendário do atleta abre o plano do treino de hoje, depois o do próximo e por fim o mais recente', () => {
+  const plans = [
+    { id: 'recent', status: 'published' },
+    { id: 'withdrawn', status: 'history', hasPublished: false },
+    { id: 'today', status: 'published' },
+    { id: 'own', status: 'changes', hasPublished: true },
+    { id: 'draft', status: 'draft', hasPublished: false },
+  ];
+  assert.equal(pickCalendarPlanId(plans, { todayItems: [{ planId: 'today' }], next: { planId: 'recent' }, overdue: [] }), 'today');
+  assert.equal(pickCalendarPlanId(plans, { todayItems: [], next: { planId: 'own' }, overdue: [] }), 'own');
+  assert.equal(pickCalendarPlanId(plans, { todayItems: [], next: null, overdue: [{ planId: 'today' }] }), 'today');
+  // Sem modelo carregado, ou com plano que saiu da lista, vale o publicado mais recente.
+  assert.equal(pickCalendarPlanId(plans, null), 'recent');
+  assert.equal(pickCalendarPlanId(plans, { todayItems: [{ planId: 'withdrawn' }] }), 'recent');
+  // Rascunhos e publicações retiradas nunca são abertos como plano vigente.
+  assert.equal(pickCalendarPlanId([{ id: 'draft', status: 'draft' }, { id: 'withdrawn', status: 'history' }], null), null);
+  assert.equal(pickCalendarPlanId(undefined, undefined), null);
 });
