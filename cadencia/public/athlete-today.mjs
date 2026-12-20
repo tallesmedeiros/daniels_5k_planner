@@ -150,6 +150,40 @@ export function buildAthleteToday(sources = [], today = todayBr()) {
   return { today, state, firstDate: items[0]?.date ?? null, todayItems, next, overdue, week };
 }
 
+/**
+ * Posição de uma data no plano: semana e dia (1 = primeiro dia do plano).
+ * Datas anteriores ao início levam à semana 1; posteriores, à última semana.
+ * `within` indica se a data está dentro do período do plano.
+ */
+export function planPositionForDate(start, totalWeeks, date) {
+  const weeks = Number.isSafeInteger(totalWeeks) && totalWeeks > 0 ? totalWeeks : 1;
+  if (!ISO_DATE.test(start || '') || !ISO_DATE.test(date || '')) return { week: 1, day: 1, within: false };
+  const offset = Math.round((parseDate(date) - parseDate(start)) / 86_400_000);
+  if (offset < 0) return { week: 1, day: 1, within: false };
+  if (offset >= weeks * 7) return { week: weeks, day: 7, within: false };
+  return { week: Math.floor(offset / 7) + 1, day: (offset % 7) + 1, within: true };
+}
+
+/**
+ * Plano com publicação vigente. Para o atleta com treinador, o status é
+ * "published"; para quem prescreve o próprio plano, "changes" também tem uma
+ * publicação vigente. Publicações retiradas ("history") ficam de fora.
+ */
+export const hasCurrentPublication = plan => !!plan?.id && plan.status !== 'history' && (plan.status === 'published' || plan.hasPublished === true);
+
+/**
+ * Plano que o menu Calendário do atleta deve abrir: o do treino de hoje, o do
+ * próximo treino, o de um treino pendente e, por fim, o publicado mais recente
+ * da lista (que já vem ordenada por atualização). Publicações retiradas não
+ * contam. Devolve null quando não há plano publicado.
+ */
+export function pickCalendarPlanId(plans = [], model = null) {
+  const published = (Array.isArray(plans) ? plans : []).filter(hasCurrentPublication);
+  const ids = new Set(published.map(plan => String(plan.id)));
+  const candidates = [model?.todayItems?.[0], model?.next, model?.overdue?.[0]].map(item => item?.planId).filter(id => ids.has(id));
+  return candidates[0] ?? (published[0] ? String(published[0].id) : null);
+}
+
 function sessionCard(item, { showDate = false, actionLabel = 'Ver treino e registrar' } = {}) {
   const meta = [showDate ? shortDate(item.date) : '', item.time, SPORTS[item.sport], item.volume].filter(Boolean).map(esc).join(' · ');
   const status = item.status === 'pending' ? '' : `<span class="today-status today-status-${item.status}">${esc(STATUS_LABELS[item.executionStatus] || STATUS_LABELS.unreported)}</span>`;
@@ -203,7 +237,7 @@ export function createAthleteToday({ api, getPlans = () => [], isCoached = () =>
     const ticket = ++generation; loading = true; error = '';
     if (render) onRender();
     try {
-      const plans = (getPlans() || []).filter(plan => plan?.status === 'published').slice(0, MAX_PLANS);
+      const plans = (getPlans() || []).filter(hasCurrentPublication).slice(0, MAX_PLANS);
       const responses = await Promise.allSettled(plans.map(plan => api(`/api/plans/${encodeURIComponent(plan.id)}/execution`)));
       if (ticket !== generation) return false;
       const sources = plans.flatMap((plan, index) => responses[index].status === 'fulfilled' ? [{ plan, execution: responses[index].value }] : []);
