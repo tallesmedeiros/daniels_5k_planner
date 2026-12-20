@@ -59,7 +59,7 @@ function fixture(preferences = { run: [1], bike: [1], strength: [1] }, options =
     requestAnimationFrame: callback => callback(), setTimeout: () => 0, clearTimeout() {},
     window: { addEventListener() {}, scrollTo() {} },
     createCalendarInteractions: options => { calendarOptions = options; return { bind() {}, close() { calendarCalls.push('close'); }, reset() { calendarCalls.push('reset'); } }; },
-    createWeekPlannerUI: () => ({}), createPlanManagementUI: () => ({}), createFitnessWorkflowUI: () => ({}), renderFitnessCalendarTests: () => '', createProfileUI: () => ({}), createLoadUI: () => ({}), createExecutionUI: () => ({}), createAdherenceUI: () => ({}), createStravaUI: () => ({}), createDeviceIntegrationsUI: () => ({}),
+    createWeekPlannerUI: () => ({}), createPlanManagementUI: () => ({}), createFitnessWorkflowUI: () => ({}), renderFitnessCalendarTests: () => '', createProfileUI: () => ({}), createLoadUI: () => ({}), createExecutionUI: () => ({}), createAdherenceUI: () => ({}), createAthleteToday: () => ({ reset() {}, render: () => "" }), createStravaUI: () => ({}), createDeviceIntegrationsUI: () => ({}),
     createCoachProfessionalUI:()=>({reset(){}}),createPlanLibraryUI:()=>({}),createTrainingZonesUI:()=>({reset(){}}),
     createMailboxUI:()=>({reset(){},connectionChanged(){},hasUnsavedMessage:()=>false}),
     createSessionGeneratorUI:()=>({reset(){}}),renderZonePicker:()=>'',keepBlockZoneSnapshot:()=>null,
