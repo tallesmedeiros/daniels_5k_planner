@@ -131,7 +131,9 @@ export async function installV4(app,{pool,library,authenticated,csrf,limit,async
         comments:commentRows.filter(row=>row.session_id===session.id).map(serializeComment)});
     }
     sessions.sort((a,b)=>a.date.localeCompare(b.date)||(a.session.time||'').localeCompare(b.session.time||'')||(a.session.combination?.order||0)-(b.session.combination?.order||0));
+    const releasedWeeks=publication.document.releasedWeeks??publication.document.totalWeeks;
     return {planId,athleteId:plan.athlete_id,publicationVersion:publication.version,today,permissions,
+      release:{start:publication.document.start,totalWeeks:publication.document.totalWeeks,releasedWeeks},
       publications:publications.map(row=>({version:row.version,publishedAt:row.published_at})),sessions,activities,adherence:buildAdherence(sessions,today)};
   }
 

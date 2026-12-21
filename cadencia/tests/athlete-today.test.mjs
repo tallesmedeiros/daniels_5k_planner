@@ -142,3 +142,36 @@ test('o Calendário do atleta abre o plano do treino de hoje, depois o do próxi
   assert.equal(pickCalendarPlanId([{ id: 'draft', status: 'draft' }, { id: 'withdrawn', status: 'history' }], null), null);
   assert.equal(pickCalendarPlanId(undefined, undefined), null);
 });
+
+test('a faixa da semana tem legenda visível só com os estados presentes', () => {
+  const html = renderAthleteToday(buildAthleteToday(source([
+    entry('done', '2026-12-14', { status: 'completed' }),
+    entry('pending', '2026-12-15'),
+    entry('future', '2026-12-18'),
+  ]), TODAY));
+  const legend = /<ul class="today-legend" aria-hidden="true">([\s\S]*?)<\/ul>/.exec(html)?.[1] || '';
+  assert.match(legend, /Registrado/);
+  assert.match(legend, /Sem registro/);
+  assert.match(legend, /Treino planejado/);
+  assert.doesNotMatch(legend, /Não realizado/);
+  // O texto para leitores de tela também diz que o treino passado está sem registro.
+  assert.match(html, /<span class="visually-hidden">1 treino\(s\), sem registro<\/span>/);
+  assert.doesNotMatch(renderAthleteToday(buildAthleteToday([], TODAY)), /today-legend/);
+});
+
+test('com liberação semanal, o fim das semanas liberadas não é tratado como fim do plano', () => {
+  const release = { start: '2026-12-07', totalWeeks: 4, releasedWeeks: 1 };
+  const sources = [{ plan, execution: { publicationVersion: 2, today: TODAY, release, sessions: [entry('a', '2026-12-08', { status: 'completed' })] } }];
+  const waiting = buildAthleteToday(sources, TODAY);
+  assert.equal(waiting.state, 'awaiting-release');
+  assert.match(renderAthleteToday(waiting, { coached: true }), /assim que seu treinador liberá-las/);
+  assert.doesNotMatch(renderAthleteToday(waiting, { coached: true }), /já passaram/);
+  // Com todas as semanas liberadas, o fim do plano continua sendo o fim.
+  const full = [{ plan, execution: { ...sources[0].execution, release: { ...release, releasedWeeks: 4 } } }];
+  assert.equal(buildAthleteToday(full, TODAY).state, 'finished');
+  // Depois do período total do plano, também.
+  assert.equal(buildAthleteToday(sources, '2027-01-10').state, 'finished');
+  // No último treino liberado, a tela avisa que as próximas semanas ainda virão.
+  const lastToday = [{ plan, execution: { ...sources[0].execution, sessions: [entry('b', TODAY)] } }];
+  assert.match(renderAthleteToday(buildAthleteToday(lastToday, TODAY), { coached: true }), /último treino liberado/);
+});
