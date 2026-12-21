@@ -11,7 +11,7 @@ Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendá
 3. Para montar uma série como **4 × 100 m crawl com 20 s de pausa**, selecione **Intervalado**, use 4 repetições de 100 m e informe 20 na recuperação em segundos. Deixe desmarcada a última recuperação para incluir apenas três pausas. **Usar CSS** copia o ritmo avaliado para o bloco, que continua editável.
 4. Salve o rascunho e publique após a revisão. O atleta pode registrar a sessão no diário, informar a distância em metros e o ritmo por 100 m ou associar uma atividade importada. Consulte os [critérios de estimativa da carga](docs/METODOLOGIA_CARGA.md).
 
-A natação pode coexistir com outras sessões no mesmo dia. A publicação continua exigindo três sessões semanais de corrida ou ciclismo. A geração assistida de semana ainda deixa a prescrição de natação a cargo do treinador. Atividades antigas classificadas como “Outra atividade” mantêm o histórico original.
+A natação pode coexistir com outras sessões no mesmo dia. A publicação continua exigindo três sessões semanais de corrida ou ciclismo em cada semana liberada; o treinador pode liberar o plano semana a semana. A geração assistida de semana ainda deixa a prescrição de natação a cargo do treinador. Atividades antigas classificadas como “Outra atividade” mantêm o histórico original.
 
 📱 **Em telas de até 760 px**, a visão mensal organiza os dias em uma agenda vertical. Toque na sessão para abrir seus detalhes. O treinador pode usar **⋯ → Mover para outra data** ou **Copiar sessão** e depois **⋯ → Colar sessão neste dia** no destino. Mover uma etapa transfere o combinado inteiro. Copiar cria uma sessão independente.
 

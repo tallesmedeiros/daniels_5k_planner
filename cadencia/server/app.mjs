@@ -7,6 +7,7 @@ import { randomToken, digest, safeEqual, hashPassword, verifyPassword, validPass
 import { issuePasswordReset } from './password-recovery.mjs';
 import { installEmailVerification } from './email-verification.mjs';
 import { normalizeDocument } from './validation.mjs';
+import { releasedPlanCopy } from '../public/validation.mjs';
 import { installV2, canPrescribe } from './v2.mjs';
 import { installV3 } from './v3.mjs';
 import { installV4 } from './v4.mjs';
@@ -113,6 +114,8 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
     if (!Number.isInteger(req.body?.version) || req.body.version < 1) throw failure(422,'Informe a versão do plano.');
     if (req.body.version!==plan.version) throw failure(409,'O plano foi alterado em outro acesso. Recarregue antes de salvar.');
   }
+  /** Semanas liberadas de um documento publicado: todas, quando a publicação não as limita. */
+  const releasedWeeksOf=document=>document?(document.releasedWeeks??document.totalWeeks):null;
   async function planPayload(row,athlete=false,canEdit=true) {
     const latest=await v4.latestPublication(row.id);
     const historical=athlete&&row.published_document===null;
@@ -123,6 +126,7 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
       document:athlete?(historical?latest.document:row.published_document):row.document,updatedAt:row.updated_at,
       hasPublished:row.published_document!==null,hasExecutionHistory:!!latest,historicalPublication:historical,
       publishedVersion:row.published_version||latest?.version||null,canEdit:!athlete&&canEdit,
+      releasedWeeks:releasedWeeksOf(athlete&&historical?latest.document:row.published_document),
       loadsFrozen:athlete,loads:loads?.sessions||null,loadContext:loads?{calculatedAt:loads.calculatedAt,metrics:loads.metrics,runBasis:loads.runBasis,bikeBasis:loads.bikeBasis}:null};
   }
   const recoveryUnavailable = 'A recuperação por e-mail está indisponível. Procure o suporte da instalação.';
@@ -275,6 +279,7 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
     const condition=isAthlete?'p.athlete_id=$1':'p.coach_id=$1 AND u.coach_id=$1';
     const {rows}=await pool.query(`SELECT p.id,p.athlete_id,p.coach_id,p.status,p.version,p.published_version,p.updated_at,
       p.document->>'name' AS draft_name,p.published_document->>'name' AS published_name,
+      p.published_document->>'releasedWeeks' AS released_weeks,p.published_document->>'totalWeeks' AS published_total_weeks,
       p.published_document IS NOT NULL AS has_published,u.name AS athlete_name,u.coach_id AS current_coach_id
       FROM plans p JOIN users u ON u.id=p.athlete_id WHERE ${condition} ORDER BY p.updated_at DESC,p.id LIMIT 1000`,[req.user.id]);
     if(!rows.length)return res.json({plans:[]});
@@ -291,6 +296,7 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
         athleteId:row.athlete_id,athleteName:row.athlete_name,status:publishedView?(historical?'history':'published'):row.status,
         version:publishedView?(historical?latest.version:row.published_version||row.version):row.version,
         updatedAt:row.updated_at,hasPublished:row.has_published&&!historical,hasExecutionHistory:!!latest,historicalPublication:historical,
+        ...(row.has_published&&!historical?{releasedWeeks:Number(row.released_weeks??row.published_total_weeks),publishedTotalWeeks:Number(row.published_total_weeks)}:{}),
         canEdit:!publishedView&&canPrescribe(req.user)};
     });
     res.json({plans});
@@ -321,12 +327,15 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
   }));
   app.post('/api/plans/:id/publish',authenticated,v2.planner,csrf,asyncRoute(async(req,res)=>{
     const plan=await ownedPlan(req,req.params.id);version(req,plan);
-    const document=normalizeDocument(plan.document,plan.athlete_name,{publish:true,templateIds});
-    const loads=await v2.snapshotLoads(plan.athlete_id,document);
+    // Liberação semanal: o rascunho guarda todas as semanas; a publicação leva só as liberadas.
+    const releasedDocument=normalizeDocument(plan.document,plan.athlete_name,{publish:true,releasedWeeks:req.body?.releasedWeeks,templateIds});
+    const {releasedWeeks,...document}=releasedDocument;
+    const publishedDocument=releasedPlanCopy(releasedDocument);
+    const loads=await v2.snapshotLoads(plan.athlete_id,publishedDocument);
     const client=await pool.connect();let published;
     try {
       await client.query('BEGIN');
-      const {rows}=await client.query("UPDATE plans SET document=$1,published_document=$1,published_loads=$6,status='published',version=version+1,published_version=version+1,updated_at=$2 WHERE id=$3 AND coach_id=$4 AND version=$5 RETURNING *",[JSON.stringify(document),new Date(),plan.id,req.user.id,req.body.version,JSON.stringify(loads)]);
+      const {rows}=await client.query("UPDATE plans SET document=$1,published_document=$7,published_loads=$6,status='published',version=version+1,published_version=version+1,updated_at=$2 WHERE id=$3 AND coach_id=$4 AND version=$5 RETURNING *",[JSON.stringify(document),new Date(),plan.id,req.user.id,req.body.version,JSON.stringify(loads),JSON.stringify(publishedDocument)]);
       if(!rows[0])throw failure(409,'O plano foi alterado em outro acesso. Recarregue antes de publicar.');
       published=rows[0];
       await v4.recordPublication(client,published);

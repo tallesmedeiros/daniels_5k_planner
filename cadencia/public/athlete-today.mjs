@@ -117,8 +117,13 @@ const byDateAndTime = (a, b) => a.date.localeCompare(b.date) || (a.time || '99:9
  */
 export function buildAthleteToday(sources = [], today = todayBr()) {
   const items = [];
+  let awaitingRelease = false;
   for (const { plan, execution } of Array.isArray(sources) ? sources : []) {
     if (!plan?.id || !Array.isArray(execution?.sessions)) continue;
+    // Plano liberado por semanas: ainda há semanas futuras que o treinador não liberou.
+    const release = execution.release;
+    if (release && ISO_DATE.test(release.start || '') && Number.isSafeInteger(release.totalWeeks) && Number.isSafeInteger(release.releasedWeeks)
+      && release.releasedWeeks < release.totalWeeks && today < addDays(release.start, release.totalWeeks * 7)) awaitingRelease = true;
     for (const entry of execution.sessions) {
       const item = toItem(plan, execution, entry);
       if (item) items.push(item);
@@ -143,11 +148,11 @@ export function buildAthleteToday(sources = [], today = todayBr()) {
   let state;
   if (!items.length) state = 'no-plan';
   else if (items[0].date > today) state = 'not-started';
-  else if (items[items.length - 1].date < today) state = 'finished';
+  else if (items[items.length - 1].date < today) state = awaitingRelease ? 'awaiting-release' : 'finished';
   else if (todayItems.length) state = 'training';
   else state = 'rest';
 
-  return { today, state, firstDate: items[0]?.date ?? null, todayItems, next, overdue, week };
+  return { today, state, firstDate: items[0]?.date ?? null, todayItems, next, overdue, week, awaitingRelease: awaitingRelease && !next };
 }
 
 /**
@@ -190,12 +195,33 @@ function sessionCard(item, { showDate = false, actionLabel = 'Ver treino e regis
   return `<article class="today-session today-sport-${esc(item.sport)}"><div class="today-session-text"><h3>${esc(item.name)}</h3><p>${meta}</p><p class="today-plan-name">${esc(item.planName)}</p></div>${status}<button type="button" class="btn ${item.status === 'pending' && item.canRecord ? 'primary' : ''} small" data-today-open="${esc(item.planId)}" data-today-session="${esc(item.sessionId)}"${item.publicationVersion ? ` data-today-publication="${item.publicationVersion}"` : ''}>${esc(actionLabel)}</button></article>`;
 }
 
+/** Estado de cada dia na faixa da semana, na ordem em que aparece na legenda. */
+const DAY_MARKS = [
+  ['planned', 'Treino planejado'],
+  ['done', 'Registrado'],
+  ['pending-past', 'Sem registro'],
+  ['missed', 'Não realizado'],
+];
+export function dayMark(day) {
+  if (!day.sessions) return 'rest';
+  if (day.done === day.sessions) return 'done';
+  if (day.missed) return 'missed';
+  return day.isPast ? 'pending-past' : 'planned';
+}
+function daySummary(day, mark) {
+  if (!day.sessions) return 'sem treino';
+  const parts = [`${day.sessions} treino(s)`];
+  if (day.done) parts.push(`${day.done} registrado(s)`);
+  if (day.missed) parts.push(`${day.missed} não realizado(s)`);
+  if (mark === 'pending-past') parts.push('sem registro');
+  return parts.join(', ');
+}
 function weekStrip(week) {
-  return `<ol class="today-week" aria-label="Treinos desta semana">${week.map(day => {
-    const summary = !day.sessions ? 'sem treino' : `${day.sessions} treino(s)${day.done ? `, ${day.done} registrado(s)` : ''}${day.missed ? `, ${day.missed} não realizado(s)` : ''}`;
-    const mark = !day.sessions ? 'rest' : day.done === day.sessions ? 'done' : day.missed ? 'missed' : day.isPast ? 'pending-past' : 'planned';
-    return `<li class="today-day today-day-${mark}${day.isToday ? ' is-today' : ''}"${day.isToday ? ' aria-current="date"' : ''}><span class="today-day-label">${esc(day.label)}</span><span class="today-day-number">${esc(day.date.slice(8))}</span><span class="today-day-dot" aria-hidden="true"></span><span class="visually-hidden">${esc(summary)}</span></li>`;
-  }).join('')}</ol>`;
+  const marks = week.map(dayMark);
+  const days = week.map((day, index) => `<li class="today-day today-day-${marks[index]}${day.isToday ? ' is-today' : ''}"${day.isToday ? ' aria-current="date"' : ''}><span class="today-day-label">${esc(day.label)}</span><span class="today-day-number">${esc(day.date.slice(8))}</span><span class="today-day-dot" aria-hidden="true"></span><span class="visually-hidden">${esc(daySummary(day, marks[index]))}</span></li>`).join('');
+  // A legenda mostra só os estados presentes na semana. Leitores de tela já recebem o resumo de cada dia.
+  const legend = DAY_MARKS.filter(([key]) => marks.includes(key)).map(([key, label]) => `<li class="today-day-${key}"><span class="today-day-dot"></span>${esc(label)}</li>`).join('');
+  return `<ol class="today-week" aria-label="Treinos desta semana">${days}</ol>${legend ? `<ul class="today-legend" aria-hidden="true">${legend}</ul>` : ''}`;
 }
 
 function emptyMessage(model, { coached }) {
@@ -204,7 +230,8 @@ function emptyMessage(model, { coached }) {
     : '<p>Você ainda não tem um plano publicado. Crie e publique um plano para ver aqui o treino de cada dia.</p>';
   if (model.state === 'not-started') return `<p>Seu plano começa em <strong>${esc(longDate(model.firstDate))}</strong>. Até lá, não há treino prescrito.</p>`;
   if (model.state === 'finished') return `<p>Todos os treinos do plano publicado já passaram.${coached ? ' Converse com seu treinador sobre o próximo ciclo.' : ''}</p>`;
-  if (model.state === 'rest') return '<p><strong>Dia sem treino prescrito.</strong> Aproveite para recuperar.</p>';
+  if (model.state === 'awaiting-release') return `<p>Você já passou por todas as semanas liberadas. ${coached ? 'As próximas aparecem aqui assim que seu treinador liberá-las.' : 'Publique as próximas semanas do seu plano para vê-las aqui.'}</p>`;
+  if (model.state === 'rest') return `<p><strong>Dia sem treino prescrito.</strong> Aproveite para recuperar.</p>${model.awaitingRelease ? `<p class="subtle">${coached ? 'As próximas semanas do plano ainda não foram liberadas pelo seu treinador.' : 'As próximas semanas do plano ainda não foram publicadas.'}</p>` : ''}`;
   return '';
 }
 
@@ -218,7 +245,7 @@ export function renderAthleteToday(model, { loading = false, error = '', coached
     : emptyMessage(model, { coached });
   const next = model.next
     ? `<div class="today-next"><h3 class="today-subheading">${model.state === 'not-started' ? 'Primeiro treino' : 'Próximo treino'}</h3>${sessionCard(model.next, { showDate: true, actionLabel: 'Ver treino' })}</div>`
-    : '';
+    : model.awaitingRelease && model.state === 'training' ? `<p class="subtle">${coached ? 'Este é o último treino liberado. As próximas semanas aparecem quando seu treinador liberá-las.' : 'Este é o último treino publicado. Publique as próximas semanas para continuar.'}</p>` : '';
   const overdue = model.overdue.length
     ? `<div class="today-overdue" role="note"><h3 class="today-subheading">Sem registro nos últimos ${OVERDUE_WINDOW_DAYS} dias</h3><p class="subtle">Registre como foi, ou informe que não realizou. Isso mantém sua aderência correta.</p><div class="today-list">${model.overdue.map(item => sessionCard(item, { showDate: true, actionLabel: 'Registrar' })).join('')}</div></div>`
     : '';
