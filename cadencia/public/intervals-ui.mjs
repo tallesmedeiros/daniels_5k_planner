@@ -1,0 +1,381 @@
+/**
+ * intervals.icu in the interface:
+ * - the athlete's connection card (home panel);
+ * - the history panel (Carga e evolução), shown to the athlete and, with the
+ *   athlete's consent, to the coach.
+ * Every number comes from the API; this module only formats and draws.
+ */
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const finite = value => typeof value === 'number' && Number.isFinite(value);
+const num = (value, digits = 1) => (finite(value) ? value.toLocaleString('pt-BR', { maximumFractionDigits: digits }) : '—');
+const signed = value => (finite(value) ? (value > 0 ? '+' : '') + num(value) : '—');
+const dateLabel = date => (/^\d{4}-\d{2}-\d{2}$/.test(String(date)) ? new Date(date + 'T12:00:00Z').toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—');
+const shortDate = date => (/^\d{4}-\d{2}-\d{2}$/.test(String(date)) ? new Date(date + 'T12:00:00Z').toLocaleDateString('pt-BR', { timeZone: 'UTC', day: '2-digit', month: '2-digit' }) : '');
+const dateTime = value => (value && Number.isFinite(new Date(value).valueOf()) ? new Date(value).toLocaleString('pt-BR') : 'Ainda não realizada');
+
+const MONTH_LABELS = { 1: '1 mês', 3: '3 meses', 6: '6 meses', 12: '12 meses', 24: '24 meses' };
+const PERIODS = [[90, '90 dias'], [180, '6 meses'], [365, '12 meses'], [730, '24 meses']];
+export const LOAD_SERIES = {
+  ctl: { label: 'CTL · condicionamento', color: '#3279c6' },
+  atl: { label: 'ATL · fadiga', color: '#9054bd' },
+  form: { label: 'TSB · forma (CTL − ATL)', color: '#b77a18' },
+};
+export const WELLNESS_SERIES = {
+  hrv: { label: 'VFC (rMSSD, ms)', color: '#2f8f6b' },
+  restingHR: { label: 'FC de repouso (bpm)', color: '#c0483f' },
+};
+
+export function safeIntervalsAuthorizationUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.origin === 'https://intervals.icu' && url.pathname === '/oauth/authorize' && !url.username && !url.password && !url.hash ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export function intervalsCallbackNotice(provider, result) {
+  if (provider !== 'intervals') return '';
+  return {
+    connected: 'intervals.icu conectado. Seu histórico foi importado.',
+    import_pending: 'intervals.icu conectado, mas a importação não terminou. Use Importar novidades para tentar de novo.',
+    denied: 'Você não autorizou a conexão com o intervals.icu.',
+    error: 'Não foi possível concluir a conexão com o intervals.icu. Tente novamente.',
+  }[result] || '';
+}
+
+// ---- Connection card ---------------------------------------------------------
+
+function badge(status) {
+  if (!status?.available && !status?.connected) return 'Indisponível nesta instalação';
+  if (status.connected) return 'Conectado';
+  if (status.status === 'reauthorize') return 'Autorize novamente';
+  return 'Não conectado';
+}
+
+function monthsSelect(name, status, value) {
+  const options = Array.isArray(status?.historyMonths) ? status.historyMonths : [1, 3, 6, 12, 24];
+  const selected = value ?? status?.defaultMonths ?? 12;
+  return `<select id="intervals-${name}" name="${name}">${options.map(m => `<option value="${m}" ${m === selected ? 'selected' : ''}>${MONTH_LABELS[m] || m + ' meses'}</option>`).join('')}</select>`;
+}
+
+function connectForm(status, inactive) {
+  const modes = status.modes || {};
+  return `<form class="intervals-connect" data-intervals-connect>
+    <div class="field"><label for="intervals-months">Histórico a importar</label>${monthsSelect('months', status)}<small>Você pode importar um período maior depois.</small></div>
+    <label class="check-label"><input type="checkbox" name="consent" required ${inactive ? 'disabled' : ''}> Autorizo o Cadencia a ler e armazenar meu histórico de carga e bem-estar do intervals.icu.</label>
+    <label class="check-label"><input type="checkbox" name="shareWithCoach" ${inactive ? 'disabled' : ''}> Permito que meu treinador vinculado consulte esse histórico. <small>Opcional; você pode mudar depois.</small></label>
+    ${modes.oauth ? `<button class="btn primary" type="submit" name="mode" value="oauth" ${inactive ? 'disabled' : ''}>Conectar com intervals.icu</button>` : ''}
+    ${modes.apiKey ? `<details class="intervals-key" ${modes.oauth ? '' : 'open'}><summary>${modes.oauth ? 'Prefere usar sua chave pessoal de API?' : 'Conectar com sua chave pessoal de API'}</summary>
+      <div class="field"><label for="intervals-api-key">Chave de API</label><input id="intervals-api-key" name="apiKey" type="password" autocomplete="off" spellcheck="false" inputmode="text" ${inactive ? 'disabled' : ''}>
+      <small>No intervals.icu, abra Settings › Developer Settings e copie a API key. Ela fica cifrada no Cadencia e é usada apenas para ler seu histórico. Quem tem a chave pode alterar sua conta no intervals.icu; para invalidá-la, gere uma nova chave lá.</small></div>
+      <button class="btn" type="submit" name="mode" value="api_key" ${inactive ? 'disabled' : ''}>Conectar com a chave</button></details>` : ''}
+  </form>`;
+}
+
+function connectedDetails(status, inactive, confirming) {
+  const counts = status.counts || {};
+  return `<dl class="intervals-facts">
+      <div><dt>Acesso</dt><dd>${status.authKind === 'oauth' ? 'Autorização pelo intervals.icu' : 'Chave pessoal de API'}</dd></div>
+      <div><dt>Período importado</dt><dd>${status.historyFrom ? `${dateLabel(status.historyFrom)} a ${dateLabel(status.historyTo)}` : 'Nenhum ainda'}</dd></div>
+      <div><dt>Dias com bem-estar</dt><dd>${num(counts.wellnessDays, 0)}</dd></div>
+      <div><dt>Atividades</dt><dd>${num(counts.activities, 0)}</dd></div>
+      <div><dt>Última importação</dt><dd>${esc(dateTime(status.lastSyncAt))}</dd></div>
+    </dl>
+    <label class="check-label"><input type="checkbox" data-intervals-share ${status.shareWithCoach ? 'checked' : ''} ${inactive ? 'disabled' : ''}> Permito que meu treinador vinculado consulte esse histórico.</label>
+    <div class="intervals-actions">
+      <button class="btn small primary" type="button" data-intervals-action="sync" ${inactive ? 'disabled' : ''}>Importar novidades</button>
+      <span class="intervals-reimport"><label for="intervals-reimport" class="visually-hidden">Período para reimportar</label>${monthsSelect('reimport', status)}<button class="btn small" type="button" data-intervals-action="reimport" ${inactive ? 'disabled' : ''}>Reimportar período</button></span>
+      <button class="btn small" type="button" data-intervals-action="history" ${inactive ? 'disabled' : ''}>Ver histórico</button>
+      ${disconnectControls(inactive, confirming)}
+    </div>`;
+}
+
+function disconnectControls(inactive, confirming) {
+  if (!confirming) return `<button class="btn small danger" type="button" data-intervals-action="disconnect" ${inactive ? 'disabled' : ''}>Desconectar</button>`;
+  return `<div class="intervals-confirm" role="alert"><p>O histórico importado do intervals.icu será removido do Cadencia. Uma condição inicial já aplicada continua salva.</p>
+    <button class="btn small danger" type="button" data-intervals-action="confirm-disconnect" ${inactive ? 'disabled' : ''}>Desconectar e remover</button>
+    <button class="btn small" type="button" data-intervals-action="cancel-disconnect" ${inactive ? 'disabled' : ''}>Cancelar</button></div>`;
+}
+
+export function renderIntervalsCard(status, { role = null, loading = false, busy = false, error = '', notice = '', confirming = false } = {}) {
+  if (role !== 'athlete') return '';
+  const inactive = loading || busy;
+  let body;
+  if (!status) body = loading ? '<p class="subtle">Consultando a conexão…</p>' : '';
+  else if (status.connected) body = connectedDetails(status, inactive, confirming);
+  else if (status.status === 'reauthorize') body = `<p class="notice error">${esc(status.lastError || 'A autorização foi revogada.')} Seu histórico continua disponível. Desconecte e conecte novamente para retomar a importação.</p>${status.available ? connectForm(status, true) : ''}<div class="intervals-actions">${disconnectControls(inactive, confirming)}</div>`;
+  else if (!status.available) body = '<p class="subtle">O responsável pela instalação ainda não habilitou o intervals.icu.</p>';
+  else body = connectForm(status, inactive);
+  return `<section id="intervals-panel" class="panel intervals-panel" aria-label="intervals.icu" aria-busy="${inactive}">
+    <div class="section-top"><div><p class="eyebrow">Histórico de treinamento</p><h2>intervals.icu</h2></div><span class="badge">${badge(status)}</span></div>
+    <p>Traga do intervals.icu seu histórico de carga (CTL, ATL, TSB e rampa) e de bem-estar (VFC, FC de repouso e sono). O Cadencia só lê esses dados; nada é enviado de volta.</p>
+    ${notice ? `<p class="notice info" role="status">${esc(notice)}</p>` : ''}${error ? `<p class="notice error" role="alert">${esc(error)}</p>` : ''}
+    ${status?.connected && status.lastError ? `<p class="notice error">${esc(status.lastError)}</p>` : ''}
+    ${body}
+  </section>`;
+}
+
+// ---- History panel -------------------------------------------------------------
+
+/** Line chart with gaps where a value is missing; y-range adapts to the shown series. */
+export function lineChart(days, series, { height = 240, label, zeroLine = false } = {}) {
+  const keys = Object.keys(series);
+  const values = days.flatMap(d => keys.map(k => d[k]).filter(finite));
+  if (!values.length) return '<p class="empty-state">Sem valores neste período.</p>';
+  const W = 980, H = height, L = 48, R = 16, T = 16, B = 30, pw = W - L - R, ph = H - T - B;
+  let low = Math.min(...values), high = Math.max(...values);
+  if (zeroLine) { low = Math.min(0, low); high = Math.max(0, high); }
+  const pad = Math.max(1, (high - low) * 0.1);
+  low -= pad; high += pad;
+  const x = i => L + (days.length === 1 ? pw / 2 : (i / (days.length - 1)) * pw);
+  const y = v => T + ((high - v) / (high - low)) * ph;
+  const paths = keys.map(key => {
+    const parts = [];
+    let open = false;
+    days.forEach((d, i) => {
+      if (!finite(d[key])) { open = false; return; }
+      parts.push(`${open ? 'L' : 'M'}${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`);
+      open = true;
+    });
+    return `<path d="${parts.join('')}" fill="none" stroke="${series[key].color}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  }).join('');
+  const ticks = Array.from({ length: 4 }, (_, i) => low + ((high - low) * i) / 3);
+  const dateTicks = [...new Set([0, Math.floor((days.length - 1) / 3), Math.floor(((days.length - 1) * 2) / 3), days.length - 1])];
+  return `<svg class="intervals-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
+    ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="#e6e1d6"/><text x="${L - 6}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="#6b6457">${num(t, 0)}</text>`).join('')}
+    ${zeroLine && low < 0 && high > 0 ? `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="#a69f91" stroke-dasharray="4 4"/>` : ''}
+    ${dateTicks.map(i => `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="#6b6457">${shortDate(days[i].date)}</text>`).join('')}
+    ${paths}
+  </svg><ul class="intervals-legend">${keys.map(k => `<li><span style="background:${series[k].color}" aria-hidden="true"></span>${esc(series[k].label)}</li>`).join('')}</ul>`;
+}
+
+function tile(label, value, detail = '') {
+  return `<div class="intervals-tile"><span>${esc(label)}</span><strong>${value}</strong>${detail ? `<small>${detail}</small>` : ''}</div>`;
+}
+
+function summaryTiles(summary) {
+  const latest = summary?.latest;
+  return `<div class="intervals-tiles">
+    ${tile('CTL', num(latest?.ctl), latest ? `em ${dateLabel(latest.date)}` : 'sem dado')}
+    ${tile('ATL', num(latest?.atl))}
+    ${tile('TSB (CTL − ATL)', signed(latest?.form))}
+    ${tile('Rampa de CTL', signed(latest?.rampRate), 'por semana')}
+    ${tile('VFC · 7 dias', num(summary?.hrv7), `60 dias: ${num(summary?.hrv60)} ms`)}
+    ${tile('FC de repouso · 7 dias', num(summary?.restingHR7, 0), `60 dias: ${num(summary?.restingHR60, 0)} bpm`)}
+    ${tile('Sono · média de 7 dias', finite(summary?.sleep7) ? num(summary.sleep7) + ' h' : '—')}
+    ${tile('Carga · 7 e 28 dias', `${num(summary?.load7, 0)} · ${num(summary?.load28, 0)}`, 'soma da carga do intervals.icu')}
+  </div>`;
+}
+
+function baselineBlock(history, busy) {
+  const suggestion = history.baselineSuggestion, current = history.currentBaseline;
+  const currentText = current
+    ? `<p>Condição inicial atual do Cadencia: CTL ${num(current.ctl)} e ATL ${num(current.atl)} no fim de ${dateLabel(current.date)}${current.source === 'intervals.icu' ? ' (do intervals.icu)' : ''}.</p>`
+    : '<p>O Cadencia ainda não tem condição inicial: sem ela, CTL e ATL começam em zero antes da primeira atividade registrada aqui.</p>';
+  if (!suggestion) return `<div class="intervals-baseline">${currentText}</div>`;
+  if (current && current.date === suggestion.date && current.ctl === suggestion.ctl && current.atl === suggestion.atl)
+    return `<div class="intervals-baseline"><h3>Continuar a curva no Cadencia</h3>${currentText}<p>A condição inicial já usa o dia mais adequado do histórico importado.</p></div>`;
+  const why = suggestion.reason === 'before-first-activity' ? 'é o dia anterior à primeira atividade registrada no Cadencia' : 'é o dia mais recente com CTL e ATL importados';
+  const action = history.canApplyBaseline
+    ? `<button class="btn small primary" type="button" data-intervals-action="baseline" data-date="${esc(suggestion.date)}" ${busy ? 'disabled' : ''}>Usar como condição inicial</button>`
+    : '<p class="subtle">A condição inicial é definida pelo treinador.</p>';
+  return `<div class="intervals-baseline"><h3>Continuar a curva no Cadencia</h3>${currentText}
+    <p>Sugestão: CTL ${num(suggestion.ctl)} e ATL ${num(suggestion.atl)} no fim de ${dateLabel(suggestion.date)}, que ${why}. Assim o Cadencia continua a curva a partir do histórico do intervals.icu, em vez de partir de zero.</p>${action}</div>`;
+}
+
+function dailyTable(days) {
+  const rows = days.slice(-21).reverse();
+  return `<details class="intervals-table"><summary>Ver os últimos 21 dias em tabela</summary><div class="load-table-wrap"><table>
+    <thead><tr><th scope="col">Data</th><th scope="col">Carga</th><th scope="col">CTL</th><th scope="col">ATL</th><th scope="col">TSB</th><th scope="col">VFC</th><th scope="col">FC rep.</th><th scope="col">Sono (h)</th></tr></thead>
+    <tbody>${rows.map(d => `<tr><th scope="row">${dateLabel(d.date)}</th><td>${d.activitiesWithoutLoad ? num(d.load, 0) + '*' : num(d.load, 0)}</td><td>${num(d.ctl)}</td><td>${num(d.atl)}</td><td>${signed(d.form)}</td><td>${num(d.hrv)}</td><td>${num(d.restingHR, 0)}</td><td>${num(d.sleepHours)}</td></tr>`).join('')}</tbody>
+  </table></div><p class="footer-minor">* Dia com atividade sem carga informada pelo intervals.icu (por exemplo, atividades recebidas do Strava, que a API do intervals.icu não repassa).</p></details>`;
+}
+
+export function renderIntervalsHistory(history, { loading = false, error = '', busy = false, notice = '', days = 180 } = {}) {
+  const head = `<div class="section-top"><div><p class="eyebrow">Histórico importado</p><h2>intervals.icu</h2></div>
+    <div class="field compact"><label for="intervals-period">Período</label><select id="intervals-period" data-intervals-period ${loading ? 'disabled' : ''}>${PERIODS.map(([value, text]) => `<option value="${value}" ${value === days ? 'selected' : ''}>${text}</option>`).join('')}</select></div></div>`;
+  const wrap = content => `<section id="intervals-history" class="panel intervals-history" aria-busy="${loading || busy}">${head}${notice ? `<p class="notice info" role="status">${esc(notice)}</p>` : ''}${error ? `<p class="notice error" role="alert">${esc(error)}</p>` : ''}${content}</section>`;
+  if (!history) return loading ? wrap('<p class="subtle">Carregando o histórico…</p>') : error ? wrap('') : '';
+  if (!history.shared) return wrap(`<p class="subtle">${history.connected ? 'O atleta conectou o intervals.icu, mas não autorizou o compartilhamento com o treinador.' : 'O atleta ainda não conectou o intervals.icu.'}</p>`);
+  if (!history.days?.some(d => finite(d.ctl) || finite(d.hrv) || finite(d.load) && d.load > 0))
+    return wrap(`<p class="subtle">${history.own ? (history.connected ? 'Nenhum dado importado neste período. Use Importar novidades no painel inicial ou escolha um período maior.' : 'Conecte o intervals.icu no painel inicial para trazer seu histórico.') : 'Não há dados importados neste período.'}</p>`);
+  // The chart starts at the first day with any imported value, not at the period start.
+  const first = history.days.findIndex(d => finite(d.ctl) || finite(d.hrv) || finite(d.restingHR));
+  const shown = first > 0 ? history.days.slice(first) : history.days;
+  return wrap(`<p class="subtle">${history.lastSyncAt ? `Importado em ${esc(dateTime(history.lastSyncAt))}. ` : ''}Valores calculados pelo intervals.icu com o modelo de carga e as constantes de tempo configurados na conta do atleta.</p>
+    ${summaryTiles(history.summary)}
+    <h3>Carga, condicionamento e forma</h3>${lineChart(shown, LOAD_SERIES, { label: 'CTL, ATL e TSB diários importados do intervals.icu', zeroLine: true })}
+    <h3>Bem-estar</h3>${lineChart(shown, WELLNESS_SERIES, { height: 200, label: 'VFC e FC de repouso diárias importadas do intervals.icu' })}
+    ${baselineBlock(history, busy)}
+    ${dailyTable(history.days)}
+    <p class="footer-minor">Estes valores não são somados às cargas registradas no Cadencia. O TSB mostrado aqui é CTL − ATL do mesmo dia. No gráfico do Cadencia, o TSB de um dia usa CTL e ATL do fim do dia anterior.</p>`);
+}
+
+// ---- Controller --------------------------------------------------------------
+
+export function createIntervalsUI({ api, onRender = () => {}, onOpenHistory = () => {}, onBaselineApplied = async () => {}, navigate = url => globalThis.location.assign(url) }) {
+  let role = null, status = null, loading = false, busy = false, error = '', notice = '', confirming = false, epoch = 0;
+  const history = { athleteId: null, data: null, loading: false, error: '', busy: false, notice: '', days: 180, ticket: 0 };
+
+  function reset() {
+    epoch++;
+    role = null; status = null; loading = false; busy = false; error = ''; notice = ''; confirming = false;
+    Object.assign(history, { athleteId: null, data: null, loading: false, error: '', busy: false, notice: '', days: 180, ticket: history.ticket + 1 });
+  }
+  function setCallback(provider, result) {
+    const message = intervalsCallbackNotice(provider, result);
+    if (message) notice = message;
+  }
+
+  async function refresh({ render = true, role: nextRole = role } = {}) {
+    if (nextRole !== 'athlete') { role = nextRole; status = null; return false; }
+    role = nextRole;
+    const session = epoch;
+    loading = true;
+    if (render) onRender();
+    try {
+      const result = await api('/api/integrations/intervals');
+      if (session !== epoch) return false;
+      status = result; error = '';
+      return true;
+    } catch (cause) {
+      if (session === epoch) error = cause?.message || 'Não foi possível consultar o intervals.icu.';
+      return false;
+    } finally {
+      if (session === epoch) { loading = false; if (render) onRender(); }
+    }
+  }
+
+  async function act(work) {
+    if (busy || loading) return;
+    const session = epoch;
+    busy = true; error = ''; onRender();
+    try {
+      const message = await work();
+      if (session !== epoch) return;
+      if (message) notice = message;
+      history.data = null; // forces the history panel to reload
+    } catch (cause) {
+      if (session === epoch) error = cause?.message || 'Não foi possível concluir a operação.';
+    } finally {
+      if (session === epoch) { busy = false; onRender(); }
+    }
+  }
+
+  const importMessage = result => (result?.imported
+    ? `Importação concluída: ${result.imported.wellnessDays} dias de bem-estar e ${result.imported.activities} atividades entre ${dateLabel(result.imported.from)} e ${dateLabel(result.imported.to)}.`
+    : '');
+
+  function bind(root) {
+    const panel = root?.querySelector?.('#intervals-panel');
+    if (!panel || role !== 'athlete') return;
+    panel.querySelector('[data-intervals-connect]')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const form = event.currentTarget, mode = event.submitter?.value || 'oauth';
+      if (form.elements.consent?.checked !== true) { error = 'Confirme a autorização para importar seu histórico.'; onRender(); return; }
+      const body = { consent: true, shareWithCoach: form.elements.shareWithCoach?.checked === true, months: Number(form.elements.months?.value) };
+      void act(async () => {
+        if (mode === 'api_key') {
+          const apiKey = form.elements.apiKey?.value.trim() || '';
+          if (!apiKey) throw Error('Cole sua chave de API do intervals.icu.');
+          const result = await api('/api/integrations/intervals/api-key', { method: 'POST', body: { ...body, apiKey } });
+          status = result;
+          return result.importError ? `intervals.icu conectado, mas a importação falhou: ${result.importError}` : importMessage(result) || 'intervals.icu conectado.';
+        }
+        const result = await api('/api/integrations/intervals/connect', { method: 'POST', body });
+        const url = safeIntervalsAuthorizationUrl(result.authorizationUrl);
+        if (!url) throw Error('O servidor não retornou um endereço válido de autorização.');
+        navigate(url);
+        return '';
+      });
+    });
+    panel.querySelector('[data-intervals-share]')?.addEventListener('change', event => {
+      const shareWithCoach = event.target.checked === true;
+      void act(async () => {
+        status = await api('/api/integrations/intervals', { method: 'PATCH', body: { shareWithCoach } });
+        return shareWithCoach ? 'Seu treinador vinculado pode consultar o histórico do intervals.icu.' : 'O histórico do intervals.icu deixou de ser compartilhado com o treinador.';
+      });
+    });
+    panel.addEventListener('click', event => {
+      const button = event.target.closest('[data-intervals-action]');
+      if (!button || button.disabled) return;
+      const action = button.dataset.intervalsAction;
+      if (action === 'history') { onOpenHistory(); return; }
+      if (action === 'disconnect') { confirming = true; onRender(); return; }
+      if (action === 'cancel-disconnect') { confirming = false; onRender(); return; }
+      if (action === 'confirm-disconnect') {
+        void act(async () => {
+          const result = await api('/api/integrations/intervals', { method: 'DELETE' });
+          confirming = false;
+          await refresh({ render: false });
+          return result.message;
+        });
+      }
+      if (action === 'sync' || action === 'reimport') {
+        const months = action === 'reimport' ? Number(panel.querySelector('[name="reimport"]')?.value) : undefined;
+        void act(async () => {
+          const result = await api('/api/integrations/intervals/sync', { method: 'POST', body: months ? { months } : {} });
+          status = result;
+          return importMessage(result);
+        });
+      }
+    });
+  }
+
+  // History: requested by whichever screen shows an athlete's load.
+  async function loadHistory(athleteId, { render = true } = {}) {
+    const ticket = ++history.ticket;
+    history.athleteId = athleteId; history.loading = true; history.error = '';
+    if (render) onRender();
+    try {
+      const result = await api(`/api/athletes/${encodeURIComponent(athleteId)}/intervals?days=${history.days}`);
+      if (ticket !== history.ticket) return;
+      history.data = result;
+    } catch (cause) {
+      if (ticket === history.ticket) { history.data = null; history.error = cause?.message || 'Não foi possível carregar o histórico do intervals.icu.'; }
+    } finally {
+      if (ticket === history.ticket) { history.loading = false; onRender(); }
+    }
+  }
+
+  function renderHistory(athleteId) {
+    if (!athleteId) return '';
+    if (history.athleteId !== athleteId) {
+      history.data = null; history.notice = '';
+      void loadHistory(athleteId, { render: false });
+    } else if (!history.data && !history.loading && !history.error) void loadHistory(athleteId, { render: false });
+    return renderIntervalsHistory(history.data, history);
+  }
+
+  function bindHistory(root) {
+    const panel = root?.querySelector?.('#intervals-history');
+    if (!panel || !history.athleteId) return;
+    panel.querySelector('[data-intervals-period]')?.addEventListener('change', event => {
+      history.days = Number(event.target.value);
+      void loadHistory(history.athleteId);
+    });
+    panel.addEventListener('click', async event => {
+      const button = event.target.closest('[data-intervals-action="baseline"]');
+      if (!button || button.disabled || history.busy) return;
+      const id = history.athleteId;
+      history.busy = true; history.error = ''; onRender();
+      try {
+        await api(`/api/athletes/${encodeURIComponent(id)}/intervals/baseline`, { method: 'POST', body: { date: button.dataset.date } });
+        history.notice = 'Condição inicial atualizada a partir do intervals.icu. O gráfico de carga do Cadencia foi recalculado.';
+        await onBaselineApplied(id);
+        await loadHistory(id, { render: false });
+      } catch (cause) {
+        history.error = cause?.message || 'Não foi possível aplicar a condição inicial.';
+      } finally {
+        history.busy = false; onRender();
+      }
+    });
+  }
+
+  return {
+    refresh, reset, setCallback, bind, bindHistory, renderHistory,
+    render: () => renderIntervalsCard(status, { role, loading, busy, error, notice, confirming }),
+    get status() { return status; },
+  };
+}

@@ -79,5 +79,5 @@ async function openCalendarActivity(owner,id){
   const result=await api(`/api/athletes/${encodeURIComponent(owner)}/activities/${encodeURIComponent(id)}`);
   activityDetail(result.activity,{allowActions:false,showDiary:true});
 }
-return {open,render,bind,refresh,reset,openCalendarActivity};
+return {open,render,bind,refresh,reset,openCalendarActivity,get athleteId(){return athleteId;}};
 }

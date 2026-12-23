@@ -1,0 +1,41 @@
+/* intervals.icu: connection card (home) and imported history (Carga e evolução) */
+.intervals-panel,.intervals-history{padding:24px;margin-bottom:22px}
+.intervals-panel>p{margin:12px 0 0;color:var(--muted);font-size:14px}
+.intervals-connect{display:grid;gap:4px;max-width:640px;margin-top:8px}
+.intervals-connect .field{max-width:260px;margin-top:12px}
+.intervals-connect>.btn{justify-self:start;margin-top:16px}
+.intervals-key{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.intervals-key summary{cursor:pointer;font-size:14px;color:var(--green);min-height:36px;display:flex;align-items:center}
+.intervals-key .field{max-width:420px}
+.intervals-key .btn{margin-top:12px}
+.intervals-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:18px 0 4px}
+.intervals-facts div,.intervals-tile{background:#f5f8f7;border:1px solid var(--line);border-radius:9px;padding:12px 14px}
+.intervals-facts dt,.intervals-tile span{font-size:12px;color:var(--muted)}
+.intervals-facts dd{margin:4px 0 0;font-weight:600;font-size:14px}
+.intervals-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.intervals-reimport{display:inline-flex;gap:6px;align-items:center}
+.intervals-reimport select{min-height:36px;border:1px solid #cddbd0;border-radius:7px;padding:6px 34px 6px 10px;background-color:#fff;font-size:13px}
+.intervals-confirm{flex-basis:100%;background:#fff2f0;border:1px solid #edcec8;border-radius:8px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.intervals-confirm p{margin:0;flex-basis:100%;font-size:14px;color:#963d31}
+.intervals-history .section-top{flex-wrap:wrap}
+.intervals-history .field{min-width:150px}
+.intervals-history h3{margin:22px 0 8px}
+.intervals-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:16px}
+.intervals-tile strong{display:block;font-size:22px;letter-spacing:-.5px;margin-top:4px;font-variant-numeric:tabular-nums}
+.intervals-tile small{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.intervals-chart{width:100%;height:auto;stroke:none;fill:none;display:block}
+.intervals-chart text{fill:#6b6457;stroke:none}
+.intervals-legend{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;padding:0;margin:6px 0 0;font-size:13px;color:#4c605a}
+.intervals-legend li{display:flex;align-items:center;gap:7px}
+.intervals-legend span{width:14px;height:4px;border-radius:2px;display:inline-block}
+.intervals-baseline{margin-top:22px;padding:16px 18px;background:#eef4e8;border:1px solid #dce7d2;border-radius:10px}
+.intervals-baseline h3{margin:0 0 6px}
+.intervals-baseline p{margin:6px 0;font-size:14px}
+.intervals-baseline .btn{margin-top:8px}
+.intervals-table{margin-top:18px}
+.intervals-table summary{cursor:pointer;color:var(--green);font-size:14px;min-height:36px;display:flex;align-items:center}
+.intervals-table .load-table-wrap{overflow-x:auto}
+.intervals-table table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.intervals-table th,.intervals-table td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.intervals-table th[scope=row],.intervals-table thead th:first-child{text-align:left}
+@media(max-width:700px){.intervals-panel,.intervals-history{padding:18px}.intervals-tile strong{font-size:19px}.intervals-actions .btn{flex:1 1 auto}}

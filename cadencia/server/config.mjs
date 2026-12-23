@@ -30,6 +30,8 @@ export function loadConfig(env = process.env) {
     if(webhook&&!/^[A-Za-z0-9_-]{43,128}$/.test(webhook))throw Error(`${prefix}_WEBHOOK_TOKEN deve conter de 43 a 128 caracteres seguros.`);
     return {enabled:flag(prefix+'_ENABLED'),clientId:env[prefix+'_CLIENT_ID']||'',clientSecret:env[prefix+'_CLIENT_SECRET']||'',tokenKey:key,webhookToken:webhook,webhookSecret:env[prefix+'_WEBHOOK_SECRET']||''};
   };
+  const intervalsKey = env.INTERVALS_TOKEN_KEY || '';
+  if (intervalsKey && !/^[a-f0-9]{64}$/i.test(intervalsKey)) throw Error('INTERVALS_TOKEN_KEY deve conter 64 caracteres hexadecimais.');
   let crefVerification = null;
   if (env.CREF_VERIFICATION_API_URL) {
     try {
@@ -49,6 +51,10 @@ export function loadConfig(env = process.env) {
     adminPassword: env.ADMIN_PASSWORD,
     polar:deviceConfig('polar'),
     garmin:deviceConfig('garmin'),
+    intervals: {
+      enabled: flag('INTERVALS_ENABLED'), allowApiKey: flag('INTERVALS_ALLOW_API_KEY'),
+      clientId: env.INTERVALS_CLIENT_ID || '', clientSecret: env.INTERVALS_CLIENT_SECRET || '', tokenKey: intervalsKey,
+    },
     strava: {
       enabled: flag('STRAVA_ENABLED'), usageApproved: flag('STRAVA_USAGE_APPROVED'),
       clientId, clientSecret: env.STRAVA_CLIENT_SECRET || '', tokenKey,

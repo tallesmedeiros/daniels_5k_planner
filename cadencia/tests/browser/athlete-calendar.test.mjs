@@ -20,7 +20,8 @@ const shift = (date, days) => { const d = new Date(`${date}T12:00:00Z`); d.setUT
 function publishedPlan(athlete) {
   const today = todayBr(), weekday = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7 + 1;
   const run = (name, minutes) => ({ name, sport: 'run', classification: 'E', notes: '', blocks: [{ stage: 'main', kind: 'continuous', work: { value: minutes, unit: 'min' }, prescription: 'rpe', intensity: { rpe: 3 } }] });
-  const week = n => [2, 4, 6].map(day => ({ id: `w${n}d${day}`, day, time: '06:00', sport: 'run', classification: 'E', custom: run(`Rodagem S${n}D${day}`, 40) }));
+  // Filler sessions never share today's weekday, so "today" has exactly one workout on any day of the week.
+  const week = n => [2, 4, 6].map(day => (day === weekday ? day - 1 : day)).map(day => ({ id: `w${n}d${day}`, day, time: '06:00', sport: 'run', classification: 'E', custom: run(`Rodagem S${n}D${day}`, 40) }));
   const schedule = { 1: week(1), 2: week(2), 3: week(3) };
   schedule[2].push({ id: 'treino-de-hoje', day: weekday, time: '18:00', sport: 'run', classification: 'E', custom: run('Treino de hoje no calendário', 45) });
   return {

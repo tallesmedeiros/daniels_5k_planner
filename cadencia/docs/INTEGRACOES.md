@@ -10,6 +10,8 @@ O atleta pode organizar de qual plataforma o Cadencia recebe cada modalidade e, 
 | **Garmin Connect** | Cliente OAuth 2.0 com PKCE preparado e testado com respostas simuladas; opção de origem presente nos filtros. | **O recebimento de atividades ainda não foi implementado.** O botão de conexão permanece bloqueado, mesmo com credenciais, até implementar e validar o contrato técnico de entrega disponibilizado ao aplicativo no portal Garmin. |
 | **Strava** | Fluxo existente de autorização, notificações e histórico opcional de 1, 2, 3 ou 6 meses, agora respeitando os filtros comuns. | Mantém o bloqueio de uso anterior: exige configuração e autorização específica do Strava para o armazenamento e as análises propostos pelo Cadencia. Consulte [STRAVA.md](STRAVA.md). |
 
+O histórico de carga e bem-estar do **intervals.icu** tem documentação própria: [INTERVALS.md](INTERVALS.md). Ele não entra no diário de atividades e não usa os filtros por modalidade desta página.
+
 Esta versão não foi homologada com contas reais da Polar ou da Garmin. Preencher credenciais não concede aprovação do provedor nem transforma os testes simulados em validação real. Consulte também o estado detalhado da [integração Garmin](GARMIN_API.md).
 
 ## 🏃 Escolher a origem por modalidade

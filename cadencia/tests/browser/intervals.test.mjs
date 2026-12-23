@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import { createApp } from '../../server/app.mjs';
+import { loadConfig } from '../../server/config.mjs';
+import { bootstrapAdmin, migrate } from '../../server/database.mjs';
+import { createMemoryPool } from '../memory-database.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const password = 'Senha-local-para-auditoria--1';
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const shift = (date, days) => new Date(Date.parse(date + 'T12:00:00Z') + days * 86400000).toISOString().slice(0, 10);
+
+/** 120 days of plausible history, up to yesterday, as intervals.icu would return. */
+function fakeIntervals() {
+  const requests = [];
+  const wellness = Array.from({ length: 120 }, (_, i) => {
+    const day = shift(today, i - 120);
+    return { id: day, ctl: 40 + i * 0.12, atl: 45 + 8 * Math.sin(i / 3), rampRate: 0.8, hrv: 60 + 4 * Math.sin(i / 5), restingHR: 49 + (i % 4), sleepSecs: 26000 + (i % 3) * 1200 };
+  });
+  const activities = wellness.filter((_, i) => i % 2 === 0).map((w, i) => ({ id: 'act' + i, start_date_local: w.id + 'T06:30:00', type: i % 3 ? 'Run' : 'Ride', name: 'Treino ' + i, moving_time: 3600, icu_training_load: 55 + (i % 5) * 6 }));
+  const fetchImpl = async url => {
+    const target = new URL(url);
+    requests.push(target.pathname);
+    const body = target.pathname === '/api/v1/athlete/0' ? { id: 'i555' }
+      : target.pathname.endsWith('/wellness') ? wellness
+      : target.pathname.endsWith('/activities') ? activities : null;
+    return new Response(JSON.stringify(body), { status: body ? 200 : 404 });
+  };
+  return { fetchImpl, requests };
+}
+
+test('o atleta conecta o intervals.icu por chave pessoal e o treinador usa o histórico como condição inicial', async t => {
+  const pool = createMemoryPool();
+  const server = createServer();
+  let browser;
+  t.after(async () => {
+    await browser?.close();
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+    await pool.end();
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const config = loadConfig({
+    NODE_ENV: 'test', APP_ORIGIN: origin, ADMIN_EMAIL: 'treinador-intervals@example.test', ADMIN_NAME: 'Treinador de teste', ADMIN_PASSWORD: password,
+    INTERVALS_ENABLED: 'true', INTERVALS_ALLOW_API_KEY: 'true', INTERVALS_TOKEN_KEY: '7a'.repeat(32),
+  });
+  await migrate(pool);
+  await bootstrapAdmin(pool, config);
+  const intervals = fakeIntervals();
+  server.on('request', await createApp({ pool, config, intervalsFetch: intervals.fetchImpl }));
+  browser = await chromium.launch(process.env.CADENCIA_BROWSER_CHANNEL ? { channel: process.env.CADENCIA_BROWSER_CHANNEL } : {});
+  const pageErrors = [];
+  async function browserPage() {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    page.setDefaultTimeout(8000);
+    page.on('pageerror', error => pageErrors.push(error.message));
+    t.after(() => page.close());
+    return page;
+  }
+  async function call(page, path, { method = 'GET', data, csrf } = {}) {
+    const response = await page.request.fetch(origin + path, { method, data, headers: { Origin: origin, ...(csrf ? { 'X-CSRF-Token': csrf } : {}) } });
+    const body = await response.json();
+    assert.ok(response.ok(), `${method} ${path}: ${JSON.stringify(body)}`);
+    return body;
+  }
+  const coachPage = await browserPage();
+  const coach = await call(coachPage, '/api/auth/login', { method: 'POST', data: { email: config.adminEmail, password } });
+  const athletePage = await browserPage();
+  const athlete = await call(athletePage, '/api/auth/register', { method: 'POST', data: { name: 'Atleta intervals', email: 'atleta-intervals@example.test', password, role: 'athlete', coachingPreference: 'solo' } });
+  await pool.query('UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=$1', [athlete.user.id]);
+  const { code } = await call(coachPage, '/api/connections/codes', { method: 'POST', csrf: coach.csrfToken, data: { name: 'Atleta intervals', email: 'atleta-intervals@example.test' } });
+  await call(athletePage, '/api/connections/redeem', { method: 'POST', csrf: athlete.csrfToken, data: { code } });
+
+  await t.test('o painel do atleta oferece a conexão e importa o histórico com a chave', async () => {
+    await athletePage.goto(origin);
+    const card = athletePage.locator('#intervals-panel');
+    await card.getByText('Não conectado').waitFor();
+    await card.getByText('Conectar com sua chave pessoal de API').waitFor();
+    await card.locator('[name="months"]').selectOption('6');
+    await card.getByLabel('Chave de API').fill('abcdef1234567890');
+    await card.getByLabel(/Autorizo o Cadencia a ler/).check();
+    await card.getByLabel(/Permito que meu treinador/).check();
+    await button(athletePage, 'Conectar com a chave').click();
+    await card.getByText(/Importação concluída: 120 dias de bem-estar e 60 atividades/).waitFor();
+    await card.getByText('Conectado', { exact: true }).waitFor();
+    assert.ok(intervals.requests.includes('/api/v1/athlete/i555/wellness'));
+    if (process.env.CADENCIA_SCREENSHOT_DIR) await card.screenshot({ path: process.env.CADENCIA_SCREENSHOT_DIR + '/intervals-card.png' });
+  });
+
+  await t.test('o atleta abre o histórico na tela de carga', async () => {
+    await button(athletePage, 'Ver histórico').click();
+    const history = athletePage.locator('#intervals-history');
+    await history.getByText('Carga, condicionamento e forma').waitFor();
+    assert.equal(await history.locator('svg.intervals-chart').count(), 2);
+    assert.match(await history.innerText(), /TSB \(CTL − ATL\)/);
+    // Atleta com treinador: a condição inicial é definida pelo treinador.
+    await history.getByText('A condição inicial é definida pelo treinador.').waitFor();
+  });
+
+  await t.test('o treinador vê o histórico compartilhado e aplica a condição inicial', async () => {
+    await coachPage.goto(origin);
+    await coachPage.getByRole('button', { name: /Carga e evolução/ }).first().click();
+    const history = coachPage.locator('#intervals-history');
+    await history.getByText('Carga, condicionamento e forma').waitFor();
+    const suggestion = await history.locator('[data-intervals-action="baseline"]').getAttribute('data-date');
+    assert.equal(suggestion, shift(today, -1));
+    await button(coachPage, 'Usar como condição inicial').click();
+    await history.getByText(/Condição inicial atualizada a partir do intervals.icu/).waitFor();
+    await history.getByText(/\(do intervals.icu\)/).waitFor();
+    const baseline = (await pool.query('SELECT profile FROM users WHERE id=$1', [athlete.user.id])).rows[0].profile.trainingBaseline;
+    assert.equal(baseline.date, shift(today, -1));
+    assert.equal(baseline.source, 'intervals.icu');
+    if (process.env.CADENCIA_SCREENSHOT_DIR) await history.screenshot({ path: process.env.CADENCIA_SCREENSHOT_DIR + '/intervals-history.png' });
+  });
+
+  await t.test('sem consentimento, o treinador não vê os dados', async () => {
+    await athletePage.goto(origin);
+    await athletePage.locator('#intervals-panel [data-intervals-share]').uncheck();
+    await athletePage.locator('#intervals-panel').getByText(/deixou de ser compartilhado/).waitFor();
+    await coachPage.goto(origin);
+    await coachPage.getByRole('button', { name: /Carga e evolução/ }).first().click();
+    await coachPage.locator('#intervals-history').getByText(/não autorizou o compartilhamento/).waitFor();
+    assert.equal(await coachPage.locator('#intervals-history svg').count(), 0);
+  });
+
+  await t.test('desconectar remove o histórico importado', async () => {
+    await athletePage.goto(origin);
+    await button(athletePage, 'Desconectar').click();
+    await button(athletePage, 'Desconectar e remover').click();
+    await athletePage.locator('#intervals-panel').getByText(/O histórico importado foi removido/).waitFor();
+    assert.equal(Number((await pool.query('SELECT COUNT(*) AS c FROM intervals_wellness')).rows[0].c), 0);
+  });
+
+  assert.deepEqual(pageErrors, []);
+});
