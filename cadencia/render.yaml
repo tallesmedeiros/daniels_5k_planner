@@ -36,6 +36,9 @@ services:
         value: "false"
       - key: GARMIN_ENABLED
         value: "false"
+      - key: INTERVALS_ENABLED
+        value: "false"
+      # intervals.icu: INTERVALS_TOKEN_KEY e credenciais no painel; docs/INTERVALS.md.
       # Polar/Garmin: configuração e disponibilidade em docs/INTEGRACOES.md.
       # Credenciais Strava opcionais: adicione no painel conforme docs/STRAVA.md.
       # No primeiro deploy, APP_ORIGIN usa RENDER_EXTERNAL_URL automaticamente.

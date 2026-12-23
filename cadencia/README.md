@@ -67,6 +67,16 @@ Os indicadores ajudam a comparar o diário e a proposta; não diagnosticam sobre
 
 O cálculo de sugestões usa registros locais e arquivos enviados ao Cadencia. Atividades de integrações externas não são convertidas em avaliações permanentes neste fluxo, para conservar as regras de remoção dos dados dos provedores. CP, CS, LTP e LTHR usam registro de avaliação ou teste específico. Natação e musculação têm disponibilidade no calendário, mas ainda não possuem métricas de aptidão próprias neste catálogo.
 
+## 📈 intervals.icu: histórico de carga e bem-estar
+
+- O atleta conecta a própria conta do intervals.icu no **Painel**, por autorização OAuth ou pela chave pessoal de API, e escolhe importar 1, 3, 6, 12 ou 24 meses.
+- O Cadencia importa CTL, ATL, rampa, VFC, FC de repouso, sono e outros registros diários, além de um resumo de cada atividade. Os gráficos e médias aparecem em **Carga e evolução**.
+- O treinador vê o histórico apenas com consentimento do atleta, revogável a qualquer momento.
+- **Continuar a curva:** o CTL e o ATL importados podem virar a condição inicial do Cadencia, no dia anterior à primeira atividade registrada aqui.
+- Somente leitura. Os valores importados não são somados às cargas do Cadencia. Começa desabilitado.
+
+Consulte [INTERVALS.md](docs/INTERVALS.md) para configuração, metodologia e limites. A migração aditiva é `018_intervals.sql`.
+
 ## ⌚ Novidades da versão 4.3
 
 - Polar AccessLink v3: autorização, notificações assinadas, importação em fila e desconexão. Requer cadastro do aplicativo e configuração; começa desabilitado.
