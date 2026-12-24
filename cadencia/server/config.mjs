@@ -32,6 +32,8 @@ export function loadConfig(env = process.env) {
   };
   const intervalsKey = env.INTERVALS_TOKEN_KEY || '';
   if (intervalsKey && !/^[a-f0-9]{64}$/i.test(intervalsKey)) throw Error('INTERVALS_TOKEN_KEY deve conter 64 caracteres hexadecimais.');
+  const runnerProfileModel = env.RUNNER_PROFILE_MODEL || 'claude-opus-5-6';
+  if (!/^claude-[a-z0-9.-]{1,60}$/.test(runnerProfileModel)) throw Error('RUNNER_PROFILE_MODEL deve ser um identificador de modelo Claude, como claude-opus-5-6.');
   let crefVerification = null;
   if (env.CREF_VERIFICATION_API_URL) {
     try {
@@ -54,6 +56,9 @@ export function loadConfig(env = process.env) {
     intervals: {
       enabled: flag('INTERVALS_ENABLED'), allowApiKey: flag('INTERVALS_ALLOW_API_KEY'),
       clientId: env.INTERVALS_CLIENT_ID || '', clientSecret: env.INTERVALS_CLIENT_SECRET || '', tokenKey: intervalsKey,
+    },
+    runnerProfile: {
+      enabled: flag('RUNNER_PROFILE_LLM_ENABLED'), apiKey: env.ANTHROPIC_API_KEY || '', model: runnerProfileModel,
     },
     strava: {
       enabled: flag('STRAVA_ENABLED'), usageApproved: flag('STRAVA_USAGE_APPROVED'),

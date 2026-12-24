@@ -33,7 +33,7 @@ function fixture({role='coach',canEdit=true,dirty=false,totalWeeks=4,initialPhas
     createWeekPlannerUI:options=>{plannerOptions=options;return{open:async input=>{opens.push(plain(input))},reset(){}}},
     createPlanManagementUI:()=>({}),createFitnessWorkflowUI:()=>({}),renderFitnessCalendarTests:()=>'',
     createProfileUI:()=>({}),createLoadUI:()=>({}),createExecutionUI:()=>({}),
-    createAdherenceUI:()=>({}),createAthleteToday:()=>({reset(){},render:()=>""}),createIntervalsUI:()=>({reset(){},render:()=>"",setCallback(){}}),createStravaUI:()=>({}),createDeviceIntegrationsUI:()=>({}),
+    createAdherenceUI:()=>({}),createAthleteToday:()=>({reset(){},render:()=>""}),createRunnerProfileUI:()=>({mount(){}}),createIntervalsUI:()=>({reset(){},render:()=>"",setCallback(){}}),createStravaUI:()=>({}),createDeviceIntegrationsUI:()=>({}),
     createCoachProfessionalUI:()=>({reset(){}}),createPlanLibraryUI:()=>({}),createTrainingZonesUI:()=>({reset(){}}),
     createMailboxUI:()=>({reset(){},connectionChanged(){},hasUnsavedMessage:()=>false}),
     createAthleteContextLoader,

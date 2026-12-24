@@ -77,6 +77,16 @@ O cálculo de sugestões usa registros locais e arquivos enviados ao Cadencia. A
 
 Consulte [INTERVALS.md](docs/INTERVALS.md) para configuração, metodologia e limites. A migração aditiva é `018_intervals.sql`.
 
+## 🧭 Perfil do corredor
+
+- No **Meu perfil**, o atleta descreve com as próprias palavras limitações, questões médicas, lesões anteriores, vida familiar e profissional, estresse, sono e medicação de uso regular.
+- Com um consentimento específico, o relato é enviado sem nome e sem e-mail à API do Claude, que sugere uma de sete categorias e lista as restrições, cada uma com o trecho do relato que a justifica.
+- A sugestão só vale depois da **confirmação do treinador** (ou do próprio atleta, se ele treina sem treinador). Dali em diante, o gerador de semanas usa a categoria: menos volume e progressão mais lenta, teto de corridas com troca por bicicleta, spinning, elíptico ou corrida em piscina funda, dias livres, semanas de recuperação e intensidade sem FC quando a medicação a altera.
+- O treinador calibra cada ajuste para o atleta, numa tabela que só ele vê.
+- Começa desligado. Sem a chave da API, o relato fica guardado e a categoria é escolhida manualmente.
+
+A análise usa a chave `ANTHROPIC_API_KEY`, configurada como segredo no servidor. Consulte [PERFIL_CORREDOR.md](docs/PERFIL_CORREDOR.md) para categorias, heurísticas, privacidade e limites. A migração aditiva é `019_runner_profiles.sql`.
+
 ## ⌚ Novidades da versão 4.3
 
 - Polar AccessLink v3: autorização, notificações assinadas, importação em fila e desconexão. Requer cadastro do aplicativo e configuração; começa desabilitado.
