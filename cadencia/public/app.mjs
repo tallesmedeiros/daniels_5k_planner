@@ -2,6 +2,7 @@ import {PHASES, SWIM_STROKES, validatePlan, validateSession, sessionTotals, isRe
 import {SESSION_TYPES, LEVELS, decorateCatalog} from './catalog.mjs';
 import {CYCLING_LTHR_RANGE, CYCLING_TEMPLATES, materializeCyclingSession} from './cycling-catalog.mjs';
 import {createProfileUI} from './profile-ui.mjs';
+import {createRunnerProfileUI} from './runner-profile-ui.mjs';
 import {createLoadUI,loadMethodLabel} from './load-ui.mjs';
 import {createExecutionUI} from './execution-ui.mjs';
 import {createAdherenceUI} from './adherence-ui.mjs';
@@ -350,7 +351,7 @@ function renderReadinessScreen(){
   return `${choices}${readinessLoading?'<p role="status">Carregando prontidão…</p>':notice+readinessUI.render()+trend}`;
 }
 async function openLoads(id=null,{date}={}){const target=id||(identity.role==='athlete'?identity.id:currentPlan?.athleteId||athletes[0]?.id);setBusy(true);try{if(target)await loadUI.open(target,{date,athletes:identity.role==='coach'?athletes:[identity],planId:currentPlan?.athleteId===target?currentPlan.id:undefined});else loadUI.reset();view='loads';render();}finally{setBusy(false);}}
-const profileUI=createProfileUI({api,openDialog,closeDialog,toast,onZones:(id,options)=>trainingZonesUI.open(id,options),onDirtyChange:value=>{editDirty=value},onChanged:async()=>{await refreshLists();await loadAthleteContext();if(view==='loads')await loadUI.refresh({render:false});render();}});
+const profileUI=createProfileUI({api,openDialog,closeDialog,toast,runnerProfileUI:createRunnerProfileUI({api,toast}),onZones:(id,options)=>trainingZonesUI.open(id,options),onDirtyChange:value=>{editDirty=value},onChanged:async()=>{await refreshLists();await loadAthleteContext();if(view==='loads')await loadUI.refresh({render:false});render();}});
 const planManagementUI=createPlanManagementUI({api,openDialog,closeDialog,toast,onDeleted:async id=>{if(currentPlan?.id===id){state=null;currentPlan=null;clearAthleteContext();dirty=false;selectedId=null;loadCache.clear();view='home';savedLabel='Conectado';}await refreshLists();render();}});
 const fitnessUI=createFitnessWorkflowUI({api,openDialog,closeDialog,toast,onCalculate:async(id,metric)=>{await showProfile(id);await profileUI.openAssessment(id,metric);},onSaved:async()=>{await refreshLists();await loadAthleteContext();render();}});
 const weekPlannerUI=createWeekPlannerUI({api,openDialog,closeDialog,toast,onApplied:(document,week)=>{

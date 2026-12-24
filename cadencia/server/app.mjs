@@ -30,6 +30,8 @@ import { createGarminClient } from './garmin-client.mjs';
 import { createDeviceSync } from './device-sync.mjs';
 import { installDeviceIntegrations } from './device-integrations.mjs';
 import { createIntervalsClient } from './intervals-client.mjs';
+import { installRunnerProfile } from './runner-profile.mjs';
+import { createRunnerProfileClassifier } from './runner-profile-classifier.mjs';
 import { installIntervals } from './intervals.mjs';
 
 const COOKIE = 'cadencia_session';
@@ -40,7 +42,7 @@ const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).cat
 const uuid = value => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 const validToken = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 
-export async function createApp({ pool, config, stravaFetch, polarFetch, garminFetch, intervalsFetch, crefFetch, smtpTransport }) {
+export async function createApp({ pool, config, stravaFetch, polarFetch, garminFetch, intervalsFetch, anthropicFetch, crefFetch, smtpTransport }) {
   if (!pool || !config?.origin) throw Error('createApp exige pool e config.origin.');
   const app = express();
   const directory = fileURLToPath(new URL('../public/', import.meta.url));
@@ -166,6 +168,7 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
   installDeviceIntegrations(app,{pool,config,authenticated,csrf,limit,asyncRoute,sync:deviceSync,clients:deviceClients});
   app.locals.deviceSync=deviceSync;
   installIntervals(app,{pool,config,authenticated,csrf,limit,asyncRoute,v2,client:createIntervalsClient({config,...(intervalsFetch?{fetchImpl:intervalsFetch}:{})})});
+  installRunnerProfile(app,{pool,authenticated,csrf,limit,rateLimit,asyncRoute,v2,classifier:createRunnerProfileClassifier({config,...(anthropicFetch?{fetchImpl:anthropicFetch}:{})})});
   app.get('/api/health',asyncRoute(async(_req,res)=>{await pool.query('SELECT 1');res.json({status:'ok'});}));
   app.get('/api/session',(req,res)=>res.json(req.user?identity(req.user,req.session.csrf_token):{user:null,smtpConfigured:!!mailer}));
   app.post('/api/auth/login',limit('login',50),asyncRoute(async(req,res)=>{

@@ -1,0 +1,31 @@
+/* Perfil do corredor: relato, sugestão, confirmação e calibração. */
+.runner-profile .runner-form{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+.runner-profile h4{font-size:15px;margin:18px 0 8px;color:#304d37}
+.runner-topics{margin:0;padding-left:20px;font-size:14px;line-height:1.6;color:#4f6354}
+.runner-profile textarea{width:100%;min-height:180px;font:inherit;line-height:1.5}
+.runner-consent{align-items:flex-start;background:#f6f8f4;border:1px solid #dce5d6;border-radius:8px;padding:12px;font-size:14px;line-height:1.5}
+.runner-consent input{margin-top:3px;flex:none}
+.runner-suggestion,.runner-confirmed,.runner-narrative-read{border:1px solid #dce5d6;border-radius:8px;padding:14px 16px;margin-top:16px;background:#fff}
+.runner-confirmed{background:#f0f7eb;border-color:#a5c795}
+.runner-suggestion h4,.runner-confirmed h4,.runner-narrative-read h4{margin-top:0}
+.runner-restrictions{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.5}
+.runner-restrictions blockquote{margin:4px 0 0;padding-left:10px;border-left:3px solid #c9d6c2;color:#5c6f61;font-style:italic}
+.runner-alert{background:#fff6e5;border:1px solid #e9cf9a;color:#6c4f14;border-radius:7px;padding:10px 12px;font-size:14px;line-height:1.5;margin:10px 0}
+.runner-restriction{border:1px solid #e1e8dc;border-radius:8px;padding:6px 14px 12px;margin:0}
+.runner-restriction legend{padding:0 6px}
+.runner-restriction:not(:has(legend input:checked)) .form-grid,.runner-restriction:not(:has(legend input:checked))>.check-label{opacity:.55}
+.runner-badge{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;background:#eef1f7;color:#3c4e78;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.runner-table-wrap{overflow-x:auto}
+.runner-heuristics{width:100%;border-collapse:collapse;font-size:14px}
+.runner-heuristics th,.runner-heuristics td{text-align:left;vertical-align:top;padding:10px 8px;border-bottom:1px solid #e6ece2}
+.runner-heuristics thead th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#637667}
+.runner-heuristics small{display:block;font-weight:400;font-size:12px;color:#6a7c6e;margin-top:3px;line-height:1.4}
+.runner-heuristics select{max-width:220px}
+.runner-modes{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+@media (max-width:640px){.runner-heuristics thead{display:none}.runner-heuristics tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #e6ece2;padding:8px 0}.runner-heuristics th{grid-column:1/-1}.runner-heuristics th,.runner-heuristics td{border:0;padding:4px 6px}}
+.week-proposal-runner{border:1px solid #a5c795;background:#f0f7eb;border-radius:8px;padding:14px 16px}
+.week-proposal-runner h3{margin-top:0}
+.week-proposal-runner-values{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 16px;margin:10px 0;font-size:14px}
+.week-proposal-runner-values dt{font-size:12px;color:#5c6f61}
+.week-proposal-runner-values dd{margin:2px 0 0;font-weight:600}
+.runner-heuristics select{padding:8px 10px;min-height:40px;border:1px solid #cddbd0;border-radius:7px;color:#294730;background:#fff;width:100%;max-width:240px}

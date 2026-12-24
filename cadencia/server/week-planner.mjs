@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {normalizeDocument} from './validation.mjs';
 import {activitySource,canReadActivity,PRIVATE_ACTIVITY_NOTICE} from './activity-access.mjs';
 import {generateWeekProposal} from './week-planner-engine.mjs';
+import {runnerProfileForPlanner} from './runner-profile.mjs';
 import {possibleActivityDuplicates} from '../public/training-review.mjs';
 
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -98,7 +99,9 @@ export function installWeekPlanner(app,{pool,authenticated,coach,csrf,limit,asyn
     const fitnessTests=(await client.query("SELECT id,version,protocol_id,scheduled_on,status FROM fitness_tests WHERE athlete_id=$1 AND scheduled_on >= $2 AND scheduled_on <= $3 AND status='scheduled' ORDER BY scheduled_on,id",[plan.athlete_id,shift(target.start,-1),shift(target.end,1)])).rows.map(row=>({...row,scheduled_on:dateString(row.scheduled_on)}));
     // An unprovenanced ATL/CTL starting value can include private activities.
     // Derive only from the visible series; never use profile.trainingBaseline.
-    return {document:plan.document,targetWeek:target.week,today,profile,metrics,activities,feedback,fitnessTests,baseline:null};
+    // The coach's confirmed category and calibration; a pending suggestion is only announced.
+    const runnerProfile=await runnerProfileForPlanner(client,plan.athlete_id);
+    return {document:plan.document,targetWeek:target.week,today,profile,metrics,activities,feedback,fitnessTests,baseline:null,runnerProfile};
   }
   async function generate(client,req,plan,target,today,{draft=false}={}){
     const inputs=await snapshot(client,req,plan,target,today);
