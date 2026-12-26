@@ -78,6 +78,9 @@ test('o atleta conecta o intervals.icu por chave pessoal e o treinador usa o his
 
   await t.test('o painel do atleta oferece a conexão e importa o histórico com a chave', async () => {
     await athletePage.goto(origin);
+    // The dashboard points to the Integrações screen, which holds the connection card.
+    await button(athletePage, 'Abrir integrações').click();
+    await athletePage.getByRole('heading', { name: 'Integrações', level: 1 }).waitFor();
     const card = athletePage.locator('#intervals-panel');
     await card.getByText('Não conectado').waitFor();
     await card.getByText('Conectar com sua chave pessoal de API').waitFor();
@@ -120,6 +123,7 @@ test('o atleta conecta o intervals.icu por chave pessoal e o treinador usa o his
 
   await t.test('sem consentimento, o treinador não vê os dados', async () => {
     await athletePage.goto(origin);
+    await athletePage.getByRole('button', { name: 'Integrações', exact: true }).click();
     await athletePage.locator('#intervals-panel [data-intervals-share]').uncheck();
     await athletePage.locator('#intervals-panel').getByText(/deixou de ser compartilhado/).waitFor();
     await coachPage.goto(origin);
@@ -130,6 +134,7 @@ test('o atleta conecta o intervals.icu por chave pessoal e o treinador usa o his
 
   await t.test('desconectar remove o histórico importado', async () => {
     await athletePage.goto(origin);
+    await athletePage.getByRole('button', { name: 'Integrações', exact: true }).click();
     await button(athletePage, 'Desconectar').click();
     await button(athletePage, 'Desconectar e remover').click();
     await athletePage.locator('#intervals-panel').getByText(/O histórico importado foi removido/).waitFor();

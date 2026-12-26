@@ -39,3 +39,7 @@
 .intervals-table th,.intervals-table td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .intervals-table th[scope=row],.intervals-table thead th:first-child{text-align:left}
 @media(max-width:700px){.intervals-panel,.intervals-history{padding:18px}.intervals-tile strong{font-size:19px}.intervals-actions .btn{flex:1 1 auto}}
+.integrations-shortcut,.integrations-intro{padding:22px 24px;margin-bottom:22px}
+.integrations-shortcut{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+.integrations-shortcut h2{margin:2px 0 4px}
+.integrations-intro h1{margin:2px 0 6px}

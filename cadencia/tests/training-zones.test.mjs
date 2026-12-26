@@ -142,6 +142,12 @@ test(`perfis por atleta, permissões, versões e alvo preservado no plano e bibl
   assert.equal(athleteView.canManage, false);
   assert.deepEqual(athleteView.profiles[0], inserted);
   assert.equal(athleteView.references.FTP.value, 240);
+  // FTP saved by the coach gives Coggan's levels at once, for athlete and coach alike.
+  const coggan = athleteView.standard.find(system => system.id === 'coggan');
+  assert.equal(coggan.reference.value, 240);
+  assert.deepEqual(coggan.zones.map(item => item.wattsUpper), [132, 180, 216, 252, 288, 360, null]);
+  assert.equal(coggan.profile.id, 'auto-coggan');
+  assert.deepEqual(ok(await coach.client.get(endpoint)).standard.map(system => system.id), ['coggan']);
   assert.equal(ok(await coach.client.get(endpoint)).canManage, true);
   const otherOwn = { name: 'FC geral', sport: 'general', basis: 'hr', zones: [zone(120, 140)] };
   assert.equal(ok(await send(other, 'post', `${otherBase}/training-zones`, otherOwn), 201).profile.sport, 'general');

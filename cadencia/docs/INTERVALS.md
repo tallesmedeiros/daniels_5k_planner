@@ -6,7 +6,7 @@ Implementação: `server/intervals-client.mjs`, `server/intervals-mapping.mjs`, 
 
 ## Para o atleta
 
-1. Entre com a conta de **atleta**. No **Painel**, o cartão **intervals.icu** aparece logo depois do cadastro.
+1. Entre com a conta de **atleta** e abra **Integrações** no menu lateral (o Painel também tem um atalho, **Abrir integrações**). O cartão **intervals.icu** fica no topo da tela. Se ele disser que a instalação ainda não habilitou a conexão, configure o servidor como em *Configurar na instalação*, abaixo.
 2. Escolha quanto histórico importar: 1, 3, 6, 12 ou 24 meses. Dá para importar um período maior depois.
 3. Marque a autorização de leitura e armazenamento. Se quiser, marque também **Permito que meu treinador vinculado consulte esse histórico**. Essa opção começa desmarcada e pode ser mudada a qualquer momento no mesmo cartão.
 4. Conecte de uma das duas formas que a instalação oferecer:
