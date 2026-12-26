@@ -105,7 +105,7 @@ export function renderIntervalsCard(status, { role = null, loading = false, busy
   if (!status) body = loading ? '<p class="subtle">Consultando a conexão…</p>' : '';
   else if (status.connected) body = connectedDetails(status, inactive, confirming);
   else if (status.status === 'reauthorize') body = `<p class="notice error">${esc(status.lastError || 'A autorização foi revogada.')} Seu histórico continua disponível. Desconecte e conecte novamente para retomar a importação.</p>${status.available ? connectForm(status, true) : ''}<div class="intervals-actions">${disconnectControls(inactive, confirming)}</div>`;
-  else if (!status.available) body = '<p class="subtle">O responsável pela instalação ainda não habilitou o intervals.icu.</p>';
+  else if (!status.available) body = '<p class="subtle">O responsável pela instalação ainda não habilitou o intervals.icu. Quando a conexão for ligada no servidor, o botão para conectar sua conta aparece aqui.</p><p class="subtle">Para quem administra: defina <code>INTERVALS_ENABLED=true</code> e uma <code>INTERVALS_TOKEN_KEY</code>, com OAuth ou <code>INTERVALS_ALLOW_API_KEY=true</code>. Os passos estão em <code>docs/INTERVALS.md</code>.</p>';
   else body = connectForm(status, inactive);
   return `<section id="intervals-panel" class="panel intervals-panel" aria-label="intervals.icu" aria-busy="${inactive}">
     <div class="section-top"><div><p class="eyebrow">Histórico de treinamento</p><h2>intervals.icu</h2></div><span class="badge">${badge(status)}</span></div>

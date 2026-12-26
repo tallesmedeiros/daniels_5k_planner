@@ -28,3 +28,18 @@
   .training-zone-row .field:first-of-type { grid-column: span 2; }
   .training-zone-row button { grid-column: span 2; justify-self: start; }
 }
+/* Zonas calculadas (Daniels, Coggan, FC). */
+.standard-zones{border:1px solid #dce5d6;border-radius:8px;padding:12px 14px;margin:14px 0;background:#fff}
+.standard-zones-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}
+.standard-zones-head h4{margin:0;font-size:15px;color:#304d37}
+.standard-zones-head span{font-size:13px;color:#5c6f61}
+.standard-zones-table{overflow-x:auto;margin-top:8px}
+.standard-zones table{width:100%;border-collapse:collapse;font-size:14px}
+.standard-zones th,.standard-zones td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid #edf1ea}
+.standard-zones thead th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#637667}
+.standard-zones tbody th{white-space:nowrap;font-weight:600}
+.standard-zones td small{display:block;font-size:12px;color:#6a7c6e}
+.standard-zones td:nth-child(2){white-space:nowrap;font-variant-numeric:tabular-nums}
+.standard-zones-source{font-size:12px;margin:6px 0 0}
+.standard-zones-missing{font-size:14px;color:#5c6f61;line-height:1.6;padding-left:20px}
+@media (max-width:640px){.standard-zones td:nth-child(3){display:none}.standard-zones thead th:nth-child(3){display:none}}

@@ -22,6 +22,7 @@ A natação pode coexistir com outras sessões no mesmo dia. A publicação cont
 ## Biblioteca, zonas e cadastro profissional
 
 - No planejamento, use **Salvar sessões na biblioteca** para escolher as prescrições do rascunho que deseja reutilizar. A opção **Salvar sessões desta semana** restringe a seleção à semana aberta. O lote cria cópias dos treinos, incluindo as zonas aplicadas.
+- O perfil do atleta mostra as **zonas calculadas** (ritmos de Daniels pelo VDOT, níveis de Coggan pelo FTP e 5 zonas de FC pela FC de limiar), atualizadas a cada avaliação e disponíveis no editor. Veja `docs/ZONAS_PADRAO.md`.
 - Em **Perfil e aptidão → Zonas de treino**, crie perfis por modalidade com limites próprios. No editor, use **Aplicar zona do atleta** por bloco. A sessão guarda os alvos e a versão da zona aplicada.
 - Em **Biblioteca → Gerar sessão**, escolha modalidade, método e duração. Abra a prévia no editor para ajustar e salvar. A biblioteca também pode ser usada sem planejamento aberto.
 - Em **Biblioteca → Ciclismo**, escolha entre 21 modelos, com recuperação, longos, limiar, VO₂máx, capacidade anaeróbia e sprints. Escolha a referência de intensidade em **Ver sessão**. [Como usar a biblioteca de ciclismo](docs/FLUXOS_V2.md#biblioteca-de-ciclismo)
