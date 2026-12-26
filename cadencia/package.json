@@ -19,6 +19,7 @@
     "polar:webhook": "node server/polar-webhook-cli.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "express": "5.3.0",
     "nodemailer": "10.6.2",
     "pg": "8.23.1"

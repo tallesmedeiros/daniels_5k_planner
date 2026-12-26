@@ -1,41 +1,35 @@
-.athlete-today{padding:24px 26px;margin-bottom:22px;border-color:#cfe0d6}
-.athlete-today h2{margin:4px 0 0;font-size:24px;letter-spacing:-.4px}
-.athlete-today h3{margin:0;font-size:17px}
-.today-sessions{display:grid;gap:12px;margin-top:18px}
-.today-session{display:flex;gap:16px;padding:18px;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:10px;background:#fbfdfc}
-.today-session-icon{font-size:30px;line-height:1}
-.today-session-body{flex:1;min-width:0;display:grid;gap:6px}
-.today-session-meta{margin:0;font-size:13px;color:var(--muted)}
-.today-session-size{margin:0;font-size:15px;color:#38534a}
-.today-session .button-group{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.today-status{justify-self:start;font-size:12px;font-weight:650;padding:3px 9px;border-radius:999px;background:#edf4eb;color:#436345}
-.today-status-not_done{background:#fbecea;color:#8a3b30}
-.today-status-partial,.today-status-substituted{background:#fdf3e2;color:#7a5520}
-.today-next{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:16px;padding:14px 16px;border-radius:8px;background:#f3f7f6}
-.today-next p{margin:0;flex:1;min-width:220px;font-size:14px}
-.today-next .eyebrow{flex-basis:100%}
-.today-next p>span[aria-hidden]{margin-right:4px}
-.today-pending{margin:14px 0 0;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fdf6e8;color:#6d5020;border-color:#f0e0bd}
-.today-week-wrap{margin-top:20px}
-.today-week-wrap .section-top{flex-wrap:wrap;gap:4px 14px}
-.today-week{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.today-week li{min-height:86px;padding:8px 6px;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:5px;background:#fff}
-.today-week li.is-past{background:#f7f9f8}
-.today-week li.is-today{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:#f2f8f4}
-.today-week-day{display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:650;text-transform:capitalize;color:var(--muted)}
-.today-week-day small{font-size:15px;color:#203836}
-.today-week-item{position:relative;border:1px solid #d7e1dc;border-radius:6px;background:#fff;width:100%;max-width:44px;min-height:34px;font-size:18px;padding:2px}
-.today-week-item.is-done{background:#edf4eb;border-color:#bcd6c3}
-.today-week-item.is-missed{opacity:.55}
-.today-check{position:absolute;right:2px;bottom:0;font-size:11px;color:var(--green);font-weight:800}
-.today-week-rest{font-size:11px;color:#94a39e;margin-top:6px}
-.today-foot{margin-top:16px;display:flex;justify-content:flex-end}
-@media(max-width:700px){
-  .athlete-today{padding:18px 16px}
-  .athlete-today h2{font-size:21px}
-  .today-session{padding:14px;gap:12px}
-  .today-session .btn{flex:1 1 auto}
-  .today-week{gap:4px}
-  .today-week li{min-height:74px;padding:6px 2px}
-  .today-week-item{font-size:15px;min-height:30px}
+/* Tela "Hoje" do atleta. Cores fixas do sistema; nenhum estilo vem dos dados. */
+.athlete-today{padding:24px;margin:24px 0}
+.athlete-today .section-top h2{margin:3px 0}
+.athlete-today>p{margin:14px 0;max-width:68ch}
+.today-subheading{font-size:.95rem;margin:22px 0 8px;color:var(--navy)}
+.today-list{display:grid;gap:10px;margin-top:14px}
+.today-session{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-left:5px solid var(--sport-color,#8b9e94);border-radius:12px;background:var(--white)}
+.today-session-text{flex:1;min-width:0}
+.today-session h3{font-size:1.05rem;margin:0 0 4px;overflow-wrap:anywhere}
+.today-session p{margin:2px 0;font-size:.86rem;color:var(--muted)}
+.today-session .today-plan-name{font-size:.76rem}
+.today-sport-run{--sport-color:var(--green)}.today-sport-bike{--sport-color:#51829c}.today-sport-swim{--sport-color:#426ea7}.today-sport-strength{--sport-color:#9b6a32}.today-sport-other{--sport-color:#7064a2}
+.today-status{flex-shrink:0;font-size:.76rem;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid currentColor}
+.today-status-done{color:#146647;background:#eaf7f0}.today-status-missed{color:#b42318;background:#fff1ef}
+.today-overdue{margin-top:8px;padding:4px 16px 16px;border-radius:12px;background:#fff8ec;border:1px solid #f0d9ad}
+.today-overdue .today-subheading{color:#8a4b06}
+.today-overdue>p{margin:0 0 4px;font-size:.84rem}
+.today-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;list-style:none;padding:0;margin:16px 0 6px}
+.today-day{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:10px;border:1px solid transparent;font-size:.76rem;color:var(--muted)}
+.today-day.is-today{border-color:var(--green);background:#f1f7f3;color:var(--navy);font-weight:700}
+.today-day-number{font-size:.95rem;font-variant-numeric:tabular-nums;color:var(--navy)}
+.today-day-dot{width:9px;height:9px;border-radius:50%;border:2px solid transparent}
+.today-day-planned .today-day-dot{border-color:var(--green)}
+.today-day-done .today-day-dot{background:#146647;border-color:#146647}
+.today-day-missed .today-day-dot{background:#b42318;border-color:#b42318}
+.today-day-pending-past .today-day-dot{background:#db8b17;border-color:#db8b17}
+.athlete-today .notice{margin-top:14px}
+@media(max-width:650px){
+  .athlete-today{padding:16px}
+  .today-session{flex-wrap:wrap}
+  .today-session button{width:100%}
+  .today-week{gap:3px}
 }
+.today-legend{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;padding:0;margin:4px 0 10px;font-size:.76rem;color:var(--muted)}
+.today-legend li{display:inline-flex;align-items:center;gap:6px}

@@ -71,7 +71,7 @@ A suíte com PostgreSQL usa o banco real para as transações; as chamadas exter
 - Várias sessões no mesmo dia, horário opcional e preservação dos planos antigos.
 - Combinados com duas a dez etapas, ordem consistente, transições válidas e confinamento à mesma semana e dia.
 - Movimento do conjunto, remoção de etapas, renumeração e dissolução de um conjunto com somente uma etapa restante.
-- Limite total de 28 sessões semanais e mínimo de três sessões de corrida/bicicleta para publicar. Musculação e outras modalidades não substituem esse mínimo.
+- Limite total de 28 sessões semanais e mínimo de três sessões de corrida/bicicleta em cada semana liberada para publicar. Musculação e outras modalidades não substituem esse mínimo.
 - Validação de blocos, modalidades adicionais e consistência entre servidor e interface.
 
 ### Comparação e histórico

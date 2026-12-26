@@ -26,7 +26,7 @@ function invalid(details) {
  * from the database; completed is derived from publication, never trusted.
  * Drafts may contain empty weeks. Every existing session must already be valid.
  */
-export function normalizeDocument(input, athleteName, { publish = false, templateIds = new Set() } = {}) {
+export function normalizeDocument(input, athleteName, { publish = false, releasedWeeks, templateIds = new Set() } = {}) {
   const errors = [];
   const add = (field, message) => errors.push({ field, message });
   const known = templateIds instanceof Set ? templateIds : new Set(templateIds);
@@ -152,6 +152,11 @@ export function normalizeDocument(input, athleteName, { publish = false, templat
     completed: publish === true,
     ...(input.weekPhases!==undefined?{weekPhases:input.weekPhases}:{}),
   };
+  // Liberação semanal: só existe na publicação. Liberar todas as semanas equivale a não informar.
+  if (publish && releasedWeeks !== undefined) {
+    if (!Number.isInteger(releasedWeeks) || releasedWeeks < 1 || releasedWeeks > document.totalWeeks) invalid([{ field: 'releasedWeeks', message: 'Escolha liberar de 1 até o total de semanas do plano.' }]);
+    if (releasedWeeks < document.totalWeeks) document.releasedWeeks = releasedWeeks;
+  }
   const planErrors = validatePlan(document).filter(error => {
     if (publish) return true;
     const match = /^schedule\.([1-9]\d*)$/.exec(error.field);

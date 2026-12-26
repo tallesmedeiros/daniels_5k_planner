@@ -105,3 +105,8 @@
   gap: .5rem;
   margin-top: .65rem;
 }
+/* Liberação semanal do plano */
+.release-choice{margin:18px 0 4px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#f7faf8}
+.release-choice .field{margin:0}.release-choice select{max-width:320px}
+.week-tab.unreleased{opacity:.55;border-style:dashed}
+.rest-row.unreleased span{color:var(--muted);font-style:italic}

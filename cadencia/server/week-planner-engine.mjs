@@ -2,6 +2,7 @@ import {estimatePlannedTss,buildTrainingSeries} from '../public/training-load.mj
 import {assessmentStatus,estimateSessionLoad,rawBlocks} from '../public/fitness.mjs';
 import {validateSession} from '../public/validation.mjs';
 import {FRIEL_POWER_RANGES} from '../public/session-methods.mjs';
+import {BASE_HEURISTICS,CROSS_TRAINING_MODES} from '../public/runner-profile.mjs';
 
 /** Explicit product heuristics, not clinical thresholds or a validated injury model. */
 export const WEEK_PLANNER_POLICY=Object.freeze({
@@ -112,8 +113,8 @@ function priorPlanSessions(document,targetWeek,templates,profile,metrics,end){
   return rows;
 }
 
-function chooseDays(data,count,freeDay,loadsByDay,preferHabits=false){
-  const days=data.eligibleDays.filter(day=>day.day!==freeDay).map(day=>({...day,habit:data.habitualDays.find(item=>item.day===day.weekday)?.count||0}));
+function chooseDays(data,count,freeDays,loadsByDay,preferHabits=false){
+  const days=data.eligibleDays.filter(day=>!freeDays.includes(day.day)).map(day=>({...day,habit:data.habitualDays.find(item=>item.day===day.weekday)?.count||0}));
   const chosen=[];
   while(chosen.length<count){
     const candidates=days.filter(day=>!chosen.some(item=>item.day===day.day)&&(loadsByDay.get(day.day)||0)<WEEK_PLANNER_POLICY.maximumSessionsPerDay);
@@ -197,8 +198,52 @@ function proposalWithoutExecutedReference({data,phase,start,targetWeek,chosen,te
   return {sessions,details,qualityUsed:qualityDay!==undefined,notes,summary:{sport,referenceSource,referenceWeeks,referenceMinutes:finite(referenceMinutes)?round(referenceMinutes):null,targetMinutes,proposedMinutes,unscheduledMinutes:strength?null:round(Math.max(0,targetMinutes-proposedMinutes)),deltaFromHistoryMinutes:finite(referenceMinutes)?round(proposedMinutes-referenceMinutes):null,referenceSessions:priorWeek.length||null,proposedSessions:sessions.length,availableDays:[...available],habitualDays,estimatedTss:null,targetTss:null,adjustmentPercent:finite(referenceMinutes)&&referenceMinutes>0?round((proposedMinutes/referenceMinutes-1)*100):null,policyVolumeFactor:strength?null:phaseFactor,reason}};
 }
 
+/**
+ * Runner-profile limits applied after the week is built: runs above the
+ * profile's ceiling become low-impact aerobic sessions of the same duration
+ * (easy, by RPE), and heart rate is never the intensity guide when medication
+ * can alter it. Long and quality runs are the last to be replaced.
+ */
+function applyRunnerProfile({sessions,sessionDetails,sports,tuning,metrics,start,warnings,reasons}){
+  const substitutions=[],detail=id=>sessionDetails.find(item=>item.sessionId===id);
+  const runs=sessions.filter(session=>session.sport==='run'),excess=tuning.maxRunSessions===null?0:runs.length-tuning.maxRunSessions;
+  if(excess>0){
+    const priority=session=>session.classification==='L'?0:['Q1','Q2'].includes(session.classification)?1:2;
+    const candidates=[...runs].sort((a,b)=>priority(b)-priority(a)||(detail(a.id)?.durationMinutes??0)-(detail(b.id)?.durationMinutes??0)||a.day-b.day).slice(0,excess);
+    const mode=tuning.crossTrainingModes[0],option=CROSS_TRAINING_MODES[mode];
+    const others=tuning.crossTrainingModes.slice(1).map(item=>CROSS_TRAINING_MODES[item]?.label).filter(Boolean);
+    const runSummary=sports.find(item=>item.sport==='run');
+    for(const session of candidates){
+      const item=detail(session.id),minutes=item?.durationMinutes;
+      if(runSummary){runSummary.proposedSessions-=1;if(finite(runSummary.proposedMinutes)&&finite(minutes))runSummary.proposedMinutes=round(runSummary.proposedMinutes-minutes);}
+      if(!option){
+        sessions.splice(sessions.indexOf(session),1);sessionDetails.splice(sessionDetails.indexOf(item),1);
+        substitutions.push({sessionId:session.id,day:session.day,mode:null,minutes});
+        continue;
+      }
+      const custom={name:`${option.label} · aeróbio leve`,sport:option.sport,classification:'E',
+        notes:`Proposta para revisão. Substitui uma corrida para reduzir o impacto, conforme o perfil do corredor. Mesma duração da corrida, em intensidade leve por PSE: o tempo equivale, a carga não.${others.length?` Alternativas aceitas: ${others.join(', ')}.`:''}`,
+        blocks:plannedBlocks(option.sport,minutes)};
+      if(validateSession(custom).length)fail('A substituição de corrida não passou na validação dos blocos.');
+      Object.assign(session,{sport:option.sport,classification:'E',custom});
+      const load=estimatePlannedTss(session,metrics,{asOf:start});
+      Object.assign(item,{sport:option.sport,estimatedTss:load.available?load.points:null,loadMethod:load.method||null,substitutedFrom:'run',
+        reason:`Corrida trocada por ${option.label.toLowerCase()}: o perfil do corredor limita a ${tuning.maxRunSessions} corrida${tuning.maxRunSessions>1?'s':''} por semana.`});
+      substitutions.push({sessionId:session.id,day:session.day,mode,minutes});
+    }
+    reasons.push(option
+      ?`Perfil do corredor: ${excess} corrida${excess>1?'s':''} acima do teto de ${tuning.maxRunSessions} virou${excess>1?'ram':''} ${option.label.toLowerCase()}, com a mesma duração e intensidade leve.`
+      :`Perfil do corredor: ${excess} corrida${excess>1?'s':''} acima do teto de ${tuning.maxRunSessions} saiu${excess>1?'ram':''} da proposta, porque não há substituto de baixo impacto escolhido.`);
+    if(option?.sport==='other')warnings.push(`${option.label} não conta como corrida ou ciclismo na regra de publicação (três sessões por semana). Confira a semana antes de publicar.`);
+  }
+  if(tuning.avoidHeartRate){
+    for(const session of sessions)if(['run','bike'].includes(session.sport)&&!session.custom.allocationOnly)session.custom.notes+=' A medicação informada pode alterar a FC: controle a intensidade por PSE, ritmo ou potência, não pela frequência cardíaca.';
+  }
+  return substitutions;
+}
+
 /** No storage, randomness or current-clock reads. API supplies a permission-filtered snapshot. */
-export function generateWeekProposal({document,targetWeek,today,profile={},metrics={},activities=[],feedback=[],fitnessTests=[],baseline=null,allowPlanned=false,templates=[]}={}){
+export function generateWeekProposal({document,targetWeek,today,profile={},metrics={},activities=[],feedback=[],fitnessTests=[],baseline=null,allowPlanned=false,templates=[],runnerProfile=null}={}){
   if(!document||!validDate(document.start)||!validDate(today)||!Number.isInteger(targetWeek)||targetWeek<1||targetWeek>document.totalWeeks)fail('Escolha uma semana válida do planejamento.');
   const start=shift(document.start,(targetWeek-1)*7),end=shift(start,6);
   if(start<today||(!allowPlanned&&start===today))fail('A geração assistida exige uma semana que ainda não começou.');
@@ -216,6 +261,19 @@ export function generateWeekProposal({document,targetWeek,today,profile={},metri
   const warnings=[historyNotice,'Os limites de duração, intensidade e redução são heurísticas do Cadencia. Não diagnosticam sobrecarga, prontidão ou risco de lesão.'];
   if(duplicates.length)warnings.push('Há possíveis duplicatas entre os registros acessíveis. Até revisar o diário, esses registros ficam fora da frequência, dos minutos, do TSS e da evidência de intensidade usados na proposta.');
   const reasons=[],blockedReasons=[],sessions=[],sessionDetails=[],sports=[];
+  // Only a confirmed runner category tunes the proposal; a pending suggestion is only announced.
+  const runner=runnerProfile?.status==='confirmed'?runnerProfile:null;
+  const tuning=runner?{...BASE_HEURISTICS,...runner.heuristics}:BASE_HEURISTICS;
+  const recoveryWeek=!!(runner&&tuning.recoveryEveryWeeks&&targetWeek%tuning.recoveryEveryWeeks===0);
+  const profileFactor=Math.min(tuning.volumePercent,recoveryWeek?tuning.recoveryVolumePercent:100)/100;
+  if(runnerProfile?.status==='pending')warnings.push('Há uma categoria de corredor sugerida aguardando confirmação. Esta proposta ainda não a considera.');
+  if(runner){
+    reasons.push(`Perfil do corredor: ${runner.label}. Volume a ${Math.round(profileFactor*100)}% da referência, progressão de até ${String(tuning.growthPercent).replace('.',',')}% e ${tuning.qualitySessions&&!recoveryWeek?'até uma sessão':'nenhuma sessão'} de qualidade.`);
+    if(recoveryWeek)reasons.push(`Semana de recuperação do perfil do corredor (a cada ${tuning.recoveryEveryWeeks} semanas): volume a ${tuning.recoveryVolumePercent}% e sem qualidade.`);
+    if(runner.category==='medical_clearance')warnings.push('Categoria "Requer liberação médica": a proposta tem só sessões leves e não progride. Depois da liberação, o treinador troca a categoria no perfil do atleta.');
+    if(runner.narrativeChanged)warnings.push('O relato do atleta mudou depois da confirmação da categoria. Revise a categoria antes de aplicar a proposta.');
+    if(tuning.avoidHeartRate)warnings.push('A medicação informada pode alterar a frequência cardíaca. As sessões orientam a intensidade por PSE, ritmo ou potência, não pela FC.');
+  }
   const weeks=Array.from({length:6},(_,index)=>{const weekStart=shift(historyAnchor,-7*(6-index)),weekEnd=shift(weekStart,6);return observedWeek(rows,weekStart,weekEnd,weekEnd<=today,duplicates);});
   const completeWeeks=weeks.filter(week=>week.complete),references=completeWeeks.slice(-WEEK_PLANNER_POLICY.referenceWeeks);
   const activeReferences=references.filter(week=>week.activityCount>=WEEK_PLANNER_POLICY.minimumActivitiesPerReferenceWeek);
@@ -249,7 +307,7 @@ export function generateWeekProposal({document,targetWeek,today,profile={},metri
   const loadsByDay=new Map(),priorHardDates=rows.filter(hasQualityEvidence).map(row=>row.date);
   const plannedHistory=allowPlanned?priorPlanSessions(document,targetWeek,templates,profile,metrics,end):[];
   const plannedQualityDates=plannedHistory.filter(row=>['Q1','Q2'].includes(row.classification)).map(row=>row.date);
-  const initialPolicy=Object.hasOwn(STARTER,profile.level)?STARTER[profile.level]:STARTER.beginner;
+  const level=runner?.level??profile.level,initialPolicy=Object.hasOwn(STARTER,level)?STARTER[level]:STARTER.beginner;
   const sportData=SPORTS.map(sport=>{
     const history=rows.filter(row=>row.sport===sport),byWeek=references.map(week=>history.filter(row=>row.date>=week.start&&row.date<=week.end)),active=byWeek.filter(list=>list.length),last=byWeek.at(-1)||[];
     const available=profile.availability?.[sport];
@@ -277,8 +335,8 @@ export function generateWeekProposal({document,targetWeek,today,profile={},metri
   // least used eligible day, preserving habitual days where possible.
   const freeCandidates=targetDays.filter(day=>!testDates.includes(day.date)).map(day=>({...day,score:sum(sportData.map(data=>data.habitualDays.find(item=>item.day===day.weekday)?.count||0)),available:sum(sportData.map(data=>data.eligibleDays.some(item=>item.day===day.day)?1:0))}));
   freeCandidates.sort((a,b)=>a.available-b.available||a.score-b.score||b.day-a.day);
-  const freeDay=freeCandidates[0]?.day;
-  let qualityUsed=false;
+  const freeDays=freeCandidates.slice(0,tuning.minFreeDays).map(day=>day.day),freeDay=freeDays[0];
+  let qualityUsed=tuning.qualitySessions===0||recoveryWeek;
   for(const data of sportData){
     const {sport,history,active,last,available,habitualDays,referenceSource,count}=data;
     if(!allowPlanned&&!history.length)continue;
@@ -289,9 +347,10 @@ export function generateWeekProposal({document,targetWeek,today,profile={},metri
     let factor=enteringTaper?WEEK_PLANNER_POLICY.taperVolumeFactor:1;
     if(increasedRecent)factor=Math.min(factor,WEEK_PLANNER_POLICY.recentLoadReduction);
     if(difficult)factor=Math.min(factor,WEEK_PLANNER_POLICY.feedbackReduction);
+    factor=Math.min(factor,profileFactor);
     if(allowPlanned&&referenceSource!=='observed'){
       if(!count)continue;
-      const chosen=chooseDays(data,count,freeDay,loadsByDay,true);
+      const chosen=chooseDays(data,count,freeDays,loadsByDay,true);
       const precedingMinutes=data.priorWeek.every(row=>finite(row.minutes))?sum(data.priorWeek.map(row=>row.minutes)):null;
       const recentSportMinutes=sum(recentRows.filter(row=>row.sport===sport).map(duration));
       const raisedLoad=finite(precedingMinutes)&&precedingMinutes>0&&recentSportMinutes>precedingMinutes*WEEK_PLANNER_POLICY.recentLoadRatioForReduction;
@@ -318,15 +377,16 @@ export function generateWeekProposal({document,targetWeek,today,profile={},metri
     const quantified=sport!=='strength'&&currentReference&&compatibleReference;
     if(!currentReference&&sport!=='strength')warnings.push(`A avaliação de ${thresholdKey} está ausente, inválida ou vence até o fim da semana proposta. ${SPORT_NAMES[sport]} recebe somente duração e PSE leve; nenhum ritmo ou potência foi inventado.`);
     else if(!compatibleReference&&sport!=='strength')warnings.push(`${SPORT_NAMES[sport]}: os métodos ou limiares do histórico não são comparáveis à referência atual. A proposta usa duração e PSE leve, sem converter o TSS antigo em uma dose atual.`);
-    const canProgress=allowPlanned&&quantified&&allComparable&&['Base','EarlyQ'].includes(phase)&&factor===1;
+    const growth=recoveryWeek?0:tuning.growthPercent/100;
+    const canProgress=growth>0&&allowPlanned&&quantified&&allComparable&&['Base','EarlyQ'].includes(phase)&&factor===1;
     // A small preparatory-phase increase is a ceiling based on actual
     // comparable data. It cannot increase the observed TSS budget.
-    const durationFactor=canProgress?1.05:factor;
+    const durationFactor=canProgress?1+growth:factor;
     const targetMinutes=baseMinutes*durationFactor;
     const tssBudget=quantified?Math.min(median(active.map(list=>sum(list.map(row=>row.load.points)))),sum(last.map(row=>row.load.points)))*factor:null;
     const qualityHistory=history.filter(hasQualityEvidence),zone=qualityZone(phase,qualityHistory,sport,allowPlanned&&sport==='bike');
     const canQuality=!qualityUsed&&quantified&&sameMethod&&allComparable&&!difficult&&!recordingGap&&!sportRecordingGap&&!increasedRecent&&!sportIncreasedRecent&&qualityHistory.length>=2&&!!zone&&sport!=='strength';
-    const chosen=chooseDays(data,count,freeDay,loadsByDay,allowPlanned);
+    const chosen=chooseDays(data,count,freeDays,loadsByDay,allowPlanned);
     const durationCap=Math.max(...last.map(duration));
     const referenceRows=data.byWeek.flat();
     const preferredDurations=new Map(chosen.map(day=>{const habitual=referenceRows.filter(row=>weekday(row.date)===day.weekday);return [day.day,Math.min(durationCap,median((habitual.length?habitual:last).map(duration)))];}));
@@ -342,7 +402,7 @@ export function generateWeekProposal({document,targetWeek,today,profile={},metri
     const plannedQuality=allowPlanned&&chosen.find(day=>['Q1','Q2'].includes(plannedClassForDay(data.priorWeek,day))&&day.day!==longDay&&!nearTest(day)&&!nearHard(day)&&preferredDurations.get(day.day)*durationScale>=30);
     const reasonParts=[`Referência de ${round(baseMinutes)} min em ${SPORT_NAMES[sport]}, limitada à mediana das semanas ativas e ao volume da última semana completa. Durações dos dias habituais foram preservadas quando disponíveis; dias novos usam a mediana da última semana.`];
     if(factor<1)reasonParts.push(`Redução operacional de ${Math.round((1-factor)*100)}%${phase==='Taper'?' no polimento':''}${difficult?' com retorno que merece revisão':''}${increasedRecent||sportIncreasedRecent?' após registros recentes mais elevados':''}.`);
-    else if(mayGrow)reasonParts.push(`A preparação permite até 5% a mais de duração com histórico comparável, dentro do orçamento de TSS observado. A proposta de ${METHODS[sport]} depende de revisão.`);
+    else if(mayGrow)reasonParts.push(`A preparação permite até ${String(round(growth*100,1)).replace('.',',')}% a mais de duração com histórico comparável, dentro do orçamento de TSS observado. A proposta de ${METHODS[sport]} depende de revisão.`);
     else reasonParts.push('O teto inicial de duração foi mantido, sujeito à disponibilidade e ao orçamento de TSS; o gerador não presume tolerância a progressão automática.');
     if(chosen.length<count)reasonParts.push('A disponibilidade, o dia livre e os testes limitam a frequência; o volume removido não foi redistribuído nos demais dias.');
     let sportTss=0,allProposedKnown=true,proposedMinutes=0,created=0;
@@ -399,6 +459,7 @@ export function generateWeekProposal({document,targetWeek,today,profile={},metri
     reasons.push(...reasonParts);
     if(sport!=='strength'&&phase!=='Base'&&!canQuality)warnings.push(`${SPORT_NAMES[sport]}: a ênfase ${PHASE_NAMES[phase]||phase} não autorizou intensidade nova. A proposta ficou leve porque faltam histórico comparável, referência atual ou condições para acrescentar qualidade.`);
   }
+  const substitutions=runner?applyRunnerProfile({sessions,sessionDetails,sports,tuning,metrics,start,warnings,reasons}):[];
   sessions.sort((a,b)=>a.day-b.day||SPORTS.indexOf(a.sport)-SPORTS.indexOf(b.sport));
   if(!sessions.length)blockedReasons.push(allowPlanned?'A disponibilidade e os compromissos atuais não deixaram espaço para sessões. Revise os dias informados ou tente outra semana.':'Não foi possível montar sessões com o histórico, a disponibilidade e os compromissos atuais. Revise esses dados antes de gerar.');
   if(sessions.filter(session=>['run','bike'].includes(session.sport)).length<3&&sessions.length)warnings.push('Esta proposta tem menos de três sessões de corrida/ciclismo. O gerador não acrescenta carga para cumprir a regra de publicação; o treinador precisa revisar a semana antes de publicar.');
@@ -416,5 +477,5 @@ export function generateWeekProposal({document,targetWeek,today,profile={},metri
   const prescribedDetails=sessionDetails.filter(item=>!item.allocationOnly);
   const load={recent7Minutes:recentMinutes,referenceWeeklyMinutes:finite(referenceMinutes)?round(referenceMinutes):null,recent7Tss:recentLoad.tss,knownRecent7Tss:recentLoad.knownTss,referenceWeeklyTss:finite(referenceTss)?round(referenceTss):null,missingLoadCount:rows.filter(row=>!usableLoad(row)).length,comparableTss:allComparable,ctl,atl,tsb,modelNotice,proposedMinutes:round(sum(prescribedDetails.map(item=>item.durationMinutes))),proposedTss:prescribedDetails.length&&prescribedDetails.every(item=>finite(item.estimatedTss))?round(sum(prescribedDetails.map(item=>item.estimatedTss))):null};
   if(blockedReasons.length){sessions.length=0;sessionDetails.length=0;load.proposedMinutes=0;load.proposedTss=null;for(const item of sports){item.proposedMinutes=item.targetMinutes===null?null:0;item.proposedSessions=0;item.estimatedTss=null;item.unscheduledMinutes=item.targetMinutes;item.deltaFromHistoryMinutes=finite(item.referenceMinutes)?-item.referenceMinutes:null;item.adjustmentPercent=finite(item.referenceMinutes)?-100:null;}}
-  return {algorithmVersion:allowPlanned?'assisted-week-v2':WEEK_PLANNER_POLICY.version,targetWeek,start,end,phase,currentPhase:phaseAt(document,currentWeek),sessions,sessionDetails,analysis:{weeks,sports,load,historyFrom:earliest,historyTo:cutoff,referenceWeekCount:activeReferences.length,feedbackCount:recentFeedback.length,reservedTestDates:testDates.filter(date=>date>=start&&date<=end),freeDay:freeDay??null},warnings:unique(warnings),reasons:unique(reasons),blockedReasons:unique(blockedReasons),canApply:blockedReasons.length===0&&sessions.length>0,reviewRequired:true};
+  return {algorithmVersion:allowPlanned?'assisted-week-v2':WEEK_PLANNER_POLICY.version,targetWeek,start,end,phase,currentPhase:phaseAt(document,currentWeek),sessions,sessionDetails,analysis:{weeks,sports,load,historyFrom:earliest,historyTo:cutoff,referenceWeekCount:activeReferences.length,feedbackCount:recentFeedback.length,reservedTestDates:testDates.filter(date=>date>=start&&date<=end),freeDay:freeDay??null,freeDays,runnerProfile:runner?{status:'confirmed',category:runner.category,label:runner.label,heuristics:tuning,sources:runner.sources??{},recoveryWeek,substitutions}:{status:runnerProfile?.status??'none'}},warnings:unique(warnings),reasons:unique(reasons),blockedReasons:unique(blockedReasons),canApply:blockedReasons.length===0&&sessions.length>0,reviewRequired:true};
 }

@@ -51,6 +51,9 @@ export function validatePlan(plan) {
   if (!validDate(plan.start)) add('start', 'Escolha uma data de início válida.');
   const validWeeks = integerBetween(plan.totalWeeks, 2, 52);
   if (!validWeeks) add('totalWeeks', 'Use de 2 a 52 semanas inteiras.');
+  // Liberação semanal: só as semanas 1 a releasedWeeks precisam estar completas para publicar.
+  const partialRelease = plan.releasedWeeks !== undefined, released = plan.releasedWeeks;
+  if (partialRelease && !(validWeeks && integerBetween(released, 1, plan.totalWeeks))) add('releasedWeeks', 'Escolha liberar de 1 até o total de semanas do plano.');
   if (!integerBetween(plan.frequency, 3, MAX_SESSIONS_PER_WEEK)) add('frequency', 'Escolha de 3 a 28 sessões de corrida ou bicicleta por semana.');
 
   if (!Array.isArray(plan.mesocycles) || plan.mesocycles.length === 0) {
@@ -131,7 +134,7 @@ export function validatePlan(plan) {
           }
         }
       });
-      if (count < 3) errors.push({field, code: 'minimum-endurance-sessions', message: `Semana ${week}: há ${count} sessões de corrida ou bicicleta. Adicione pelo menos 3, somando essas modalidades.`});
+      if (count < 3 && (!partialRelease || week <= released)) errors.push({field, code: 'minimum-endurance-sessions', message: `Semana ${week}: há ${count} sessões de corrida ou bicicleta. Adicione pelo menos 3, somando essas modalidades.`});
     }
   }
   for (const entries of combinations.values()) {
@@ -221,6 +224,18 @@ export function validateSession(session) {
 }
 
 /** Add prescribed distance and time separately; tolerate incomplete live drafts. */
+/**
+ * Cópia publicada de um plano com liberação semanal: as semanas depois de
+ * releasedWeeks vão vazias ao atleta. Sem releasedWeeks, todas as semanas são
+ * liberadas e o documento volta sem alteração.
+ */
+export function releasedPlanCopy(document) {
+  if (!object(document) || document.releasedWeeks === undefined) return document;
+  const schedule = {};
+  for (const [week, sessions] of Object.entries(document.schedule || {})) schedule[week] = Number(week) <= document.releasedWeeks ? sessions : [];
+  return { ...document, schedule };
+}
+
 export function sessionTotals(session) {
   const s = object(session) ? session : {};
   if(Array.isArray(s.blocks)) {
@@ -254,6 +269,7 @@ export function isRestorablePlan(raw, knownTemplateIds) {
   const known = knownTemplateIds instanceof Set ? knownTemplateIds : new Set(knownTemplateIds);
   if (!text(raw.name) || raw.name.length > 100 || !text(raw.athlete) || raw.athlete.length > 100) return false;
   if (raw.completed !== undefined && typeof raw.completed !== 'boolean') return false;
+  if (raw.releasedWeeks !== undefined && !integerBetween(raw.releasedWeeks, 1, raw.totalWeeks)) return false;
   if (!integerBetween(raw.totalWeeks, 2, 52) || !Array.isArray(raw.mesocycles) || !object(raw.schedule)) return false;
   const safeId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
   const ids = new Set();

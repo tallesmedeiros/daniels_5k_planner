@@ -8,6 +8,8 @@ export async function clearCoachSharing(client,athleteId) {
   await client.query('DELETE FROM device_oauth_states WHERE athlete_id=$1 AND share_with_coach=TRUE',[athleteId]);
   await client.query('UPDATE device_connections SET share_with_coach=FALSE WHERE athlete_id=$1 AND share_with_coach=TRUE',[athleteId]);
   await client.query("UPDATE activities SET source_private=TRUE WHERE athlete_id=$1 AND source_provider IN ('polar','garmin') AND source_private=FALSE",[athleteId]);
+  await client.query('DELETE FROM intervals_oauth_states WHERE athlete_id=$1 AND share_with_coach=TRUE',[athleteId]);
+  await client.query('UPDATE intervals_connections SET share_with_coach=FALSE WHERE athlete_id=$1 AND share_with_coach=TRUE',[athleteId]);
 }
 
 export function installAthleteConnections(app,{pool,authenticated,csrf,limit,asyncRoute,identity}) {

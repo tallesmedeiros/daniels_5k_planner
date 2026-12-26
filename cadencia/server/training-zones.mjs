@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { normalizeTrainingZoneProfile, validateProfileVersion, ZONE_BASES, TRAINING_ZONE_EXAMPLES } from '../public/training-zones.mjs';
 import { fitnessDate, fitnessToday } from './fitness-estimates.mjs';
+import { standardZoneSystems } from '../public/standard-zones.mjs';
 
 const fail = (status, message) => Object.assign(Error(message), { status });
 const conflict = () => fail(409, 'O perfil foi alterado em outro acesso. Atualize antes de salvar.');
@@ -66,7 +67,10 @@ export function installTrainingZones(app, { pool, authenticated, csrf, limit, as
     const references = Object.fromEntries(Object.entries(metrics).filter(([, assessment]) => assessment).map(([metric, assessment]) => [metric, {
       type: 'assessment', assessmentId: assessment.id, value: assessment.value, assessedAt: assessment.assessedAt,
     }]));
-    res.json({ profiles, canManage: canManage(athlete, req.user), references, presets: TRAINING_ZONE_EXAMPLES });
+    // Calculated from the latest assessment of each reference, whatever its method (test, estimate or manual).
+    const standard = standardZoneSystems(Object.fromEntries(Object.entries(metrics).filter(([, assessment]) => assessment)
+      .map(([metric, assessment]) => [metric, { value: assessment.value, assessedAt: assessment.assessedAt, method: assessment.method }])));
+    res.json({ profiles, standard, canManage: canManage(athlete, req.user), references, presets: TRAINING_ZONE_EXAMPLES });
   }));
 
   app.post(base, authenticated, csrf, limit('training-zones-write', 80), asyncRoute(async (req, res) => {

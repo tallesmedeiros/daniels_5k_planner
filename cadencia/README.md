@@ -11,7 +11,7 @@ Comece pelo [guia de publicação](docs/PUBLICACAO.md). As novidades de calendá
 3. Para montar uma série como **4 × 100 m crawl com 20 s de pausa**, selecione **Intervalado**, use 4 repetições de 100 m e informe 20 na recuperação em segundos. Deixe desmarcada a última recuperação para incluir apenas três pausas. **Usar CSS** copia o ritmo avaliado para o bloco, que continua editável.
 4. Salve o rascunho e publique após a revisão. O atleta pode registrar a sessão no diário, informar a distância em metros e o ritmo por 100 m ou associar uma atividade importada. Consulte os [critérios de estimativa da carga](docs/METODOLOGIA_CARGA.md).
 
-A natação pode coexistir com outras sessões no mesmo dia. A publicação continua exigindo três sessões semanais de corrida ou ciclismo. A geração assistida de semana ainda deixa a prescrição de natação a cargo do treinador. Atividades antigas classificadas como “Outra atividade” mantêm o histórico original.
+A natação pode coexistir com outras sessões no mesmo dia. A publicação continua exigindo três sessões semanais de corrida ou ciclismo em cada semana liberada; o treinador pode liberar o plano semana a semana. A geração assistida de semana ainda deixa a prescrição de natação a cargo do treinador. Atividades antigas classificadas como “Outra atividade” mantêm o histórico original.
 
 📱 **Em telas de até 760 px**, a visão mensal organiza os dias em uma agenda vertical. Toque na sessão para abrir seus detalhes. O treinador pode usar **⋯ → Mover para outra data** ou **Copiar sessão** e depois **⋯ → Colar sessão neste dia** no destino. Mover uma etapa transfere o combinado inteiro. Copiar cria uma sessão independente.
 
@@ -22,6 +22,7 @@ A natação pode coexistir com outras sessões no mesmo dia. A publicação cont
 ## Biblioteca, zonas e cadastro profissional
 
 - No planejamento, use **Salvar sessões na biblioteca** para escolher as prescrições do rascunho que deseja reutilizar. A opção **Salvar sessões desta semana** restringe a seleção à semana aberta. O lote cria cópias dos treinos, incluindo as zonas aplicadas.
+- O perfil do atleta mostra as **zonas calculadas** (ritmos de Daniels pelo VDOT, níveis de Coggan pelo FTP e 5 zonas de FC pela FC de limiar), atualizadas a cada avaliação e disponíveis no editor. Veja `docs/ZONAS_PADRAO.md`.
 - Em **Perfil e aptidão → Zonas de treino**, crie perfis por modalidade com limites próprios. No editor, use **Aplicar zona do atleta** por bloco. A sessão guarda os alvos e a versão da zona aplicada.
 - Em **Biblioteca → Gerar sessão**, escolha modalidade, método e duração. Abra a prévia no editor para ajustar e salvar. A biblioteca também pode ser usada sem planejamento aberto.
 - Em **Biblioteca → Ciclismo**, escolha entre 21 modelos, com recuperação, longos, limiar, VO₂máx, capacidade anaeróbia e sprints. Escolha a referência de intensidade em **Ver sessão**. [Como usar a biblioteca de ciclismo](docs/FLUXOS_V2.md#biblioteca-de-ciclismo)
@@ -66,6 +67,26 @@ Os indicadores ajudam a comparar o diário e a proposta; não diagnosticam sobre
 - **Reconhecimento dos usuários:** foto ou avatar opcional no cadastro de atleta e treinador, com alteração posterior em **Minha conta → Alterar foto / avatar**. A foto é ajustada no navegador para 256 × 256 pixels; não depende de serviço externo.
 
 O cálculo de sugestões usa registros locais e arquivos enviados ao Cadencia. Atividades de integrações externas não são convertidas em avaliações permanentes neste fluxo, para conservar as regras de remoção dos dados dos provedores. CP, CS, LTP e LTHR usam registro de avaliação ou teste específico. Natação e musculação têm disponibilidade no calendário, mas ainda não possuem métricas de aptidão próprias neste catálogo.
+
+## 📈 intervals.icu: histórico de carga e bem-estar
+
+- O atleta conecta a própria conta do intervals.icu no **Painel**, por autorização OAuth ou pela chave pessoal de API, e escolhe importar 1, 3, 6, 12 ou 24 meses.
+- O Cadencia importa CTL, ATL, rampa, VFC, FC de repouso, sono e outros registros diários, além de um resumo de cada atividade. Os gráficos e médias aparecem em **Carga e evolução**.
+- O treinador vê o histórico apenas com consentimento do atleta, revogável a qualquer momento.
+- **Continuar a curva:** o CTL e o ATL importados podem virar a condição inicial do Cadencia, no dia anterior à primeira atividade registrada aqui.
+- Somente leitura. Os valores importados não são somados às cargas do Cadencia. Começa desabilitado.
+
+Consulte [INTERVALS.md](docs/INTERVALS.md) para configuração, metodologia e limites. A migração aditiva é `018_intervals.sql`.
+
+## 🧭 Perfil do corredor
+
+- No **Meu perfil**, o atleta descreve com as próprias palavras limitações, questões médicas, lesões anteriores, vida familiar e profissional, estresse, sono e medicação de uso regular.
+- Com um consentimento específico, o relato é enviado sem nome e sem e-mail à API do Claude, que sugere uma de sete categorias e lista as restrições, cada uma com o trecho do relato que a justifica.
+- A sugestão só vale depois da **confirmação do treinador** (ou do próprio atleta, se ele treina sem treinador). Dali em diante, o gerador de semanas usa a categoria: menos volume e progressão mais lenta, teto de corridas com troca por bicicleta, spinning, elíptico ou corrida em piscina funda, dias livres, semanas de recuperação e intensidade sem FC quando a medicação a altera.
+- O treinador calibra cada ajuste para o atleta, numa tabela que só ele vê.
+- Começa desligado. Sem a chave da API, o relato fica guardado e a categoria é escolhida manualmente.
+
+A análise usa a chave `ANTHROPIC_API_KEY`, configurada como segredo no servidor. Consulte [PERFIL_CORREDOR.md](docs/PERFIL_CORREDOR.md) para categorias, heurísticas, privacidade e limites. A migração aditiva é `019_runner_profiles.sql`.
 
 ## ⌚ Novidades da versão 4.3
 

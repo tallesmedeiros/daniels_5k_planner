@@ -1,4 +1,5 @@
 import { fetchAthleteLibrary } from './plan-library-ui.mjs';
+import { withStandardZones } from './standard-zones.mjs';
 
 /** Return a complete snapshot only for the latest request and its initiating account. */
 export function createAthleteContextLoader({ api, getActorId }) {
@@ -19,7 +20,8 @@ export function createAthleteContextLoader({ api, getActorId }) {
         api(`${base}/training-zones`),
       ]);
       if (!current()) return null;
-      return { athleteId, actorId, profile, catalog, tests: tests.tests, zones: zones.profiles };
+      // Calculated zones (Daniels, Coggan, heart rate) come first in the editor's zone picker.
+      return { athleteId, actorId, profile, catalog, tests: tests.tests, zones: withStandardZones(zones) };
     } catch (error) {
       if (!current()) return null;
       throw error;

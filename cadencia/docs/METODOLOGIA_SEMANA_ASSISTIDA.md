@@ -72,6 +72,10 @@ O orçamento por modalidade e as decisões efetivas aparecem com a proposta. Uma
 
 Se só couberem menos de três sessões de corrida/ciclismo, o gerador não cria carga adicional para satisfazer a regra geral de publicação. O treinador deve resolver esse conflito no planejamento. Da mesma forma, a proposta não considera outras atividades futuras não presentes nos dados de entrada; antes de publicar, confira treinos independentes, competições e outros planos do atleta.
 
+## Perfil do corredor
+
+Quando o atleta tem uma categoria de corredor **confirmada**, o gerador aplica, depois das regras acima, os ajustes dessa categoria e a calibração do treinador: fator de volume, teto de progressão, número de sessões de qualidade, dias livres, semanas de recuperação periódicas, teto de corridas com troca por aeróbio de baixo impacto da mesma duração e orientação de intensidade sem FC. A disponibilidade continua sendo o teto de sessões; o perfil só reduz. Uma categoria apenas sugerida não muda a proposta, que só avisa que há uma sugestão pendente. Regras, valores e limites estão em [PERFIL_CORREDOR.md](PERFIL_CORREDOR.md).
+
 ## Indicadores de carga acumulada
 
 O Cadencia já representa a carga recente e a carga de prazo mais longo por médias exponenciais diárias. Na notação em que \(L_t\) é a carga conhecida do dia:

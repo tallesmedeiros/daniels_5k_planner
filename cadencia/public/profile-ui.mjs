@@ -1,5 +1,6 @@
 /** Athlete preferences and assessment history. Server remains the authority. */
 import { renderProfileAvatar } from './profile-appearance.mjs';
+import { renderStandardZones } from './standard-zones-ui.mjs';
 const METRICS = ['LTP', 'CSS', 'LTHR', 'VDOT', 'FTP', 'CP', 'CS'];
 const LABELS = { CSS: 'Ritmo crítico · natação (CSS)', LTP: 'Ritmo de limiar · corrida', LTHR: 'FC de limiar · corrida e outros', VDOT: 'VDOT · corrida', FTP: 'FTP · ciclismo', CP: 'Potência crítica · ciclismo', CS: 'Velocidade crítica · corrida' };
 const UNITS = { CSS: 's/100 m', LTP: 's/km', LTHR: 'bpm', VDOT: '', FTP: 'W', CP: 'W', CS: 'm/s' };
@@ -140,10 +141,10 @@ function renderHistory(assessments = []) {
 /** No global role assumptions: callers pass visible controls, API enforces access. */
 export function renderProfile(data, permissions = {}) {
   const profile = data.profile || {};
-  return `${header(profile.name || 'Perfil do atleta', profile.email || 'Preferências e avaliações de aptidão', profile)}<div class="dialog-body profile-content" data-profile-view="overview"><div id="profile-error" class="error-summary" role="alert"></div><section class="profile-section profile-first"><div class="profile-section-head"><h3>Aptidão e avaliações</h3><span class="profile-association">${profile.coachId ? 'Atleta acompanhado' : 'Sem treinador vinculado'}</span></div><p class="subtle">CSS, LTP, LTHR e FTP são referências para o TSS conforme a modalidade. VDOT, velocidade crítica e potência crítica continuam disponíveis para acompanhar a aptidão. Novas avaliações atualizam cálculos seguintes; atividades já registradas preservam suas referências e cargas.</p><div class="profile-metrics">${METRICS.map(metric => metricCard(metric, data, permissions.canManageFitness)).join('')}</div></section>${renderPreferences(profile, permissions.canEditPreferences)}${permissions.canManageFitness ? renderSettings(profile) : ''}${renderHistory(data.assessments)}</div><footer class="dialog-foot"><p class="subtle">Disponibilidade, aptidão e histórico em um só lugar.</p><button type="button" class="btn" data-action="close">Fechar perfil</button></footer>`;
+  return `${header(profile.name || 'Perfil do atleta', profile.email || 'Preferências e avaliações de aptidão', profile)}<div class="dialog-body profile-content" data-profile-view="overview"><div id="profile-error" class="error-summary" role="alert"></div><section class="profile-section profile-first"><div class="profile-section-head"><h3>Aptidão e avaliações</h3><span class="profile-association">${profile.coachId ? 'Atleta acompanhado' : 'Sem treinador vinculado'}</span></div><p class="subtle">CSS, LTP, LTHR e FTP são referências para o TSS conforme a modalidade. VDOT, velocidade crítica e potência crítica continuam disponíveis para acompanhar a aptidão. Novas avaliações atualizam cálculos seguintes; atividades já registradas preservam suas referências e cargas.</p><div class="profile-metrics">${METRICS.map(metric => metricCard(metric, data, permissions.canManageFitness)).join('')}</div></section>${renderStandardZones(data.metrics)}${renderPreferences(profile, permissions.canEditPreferences)}<div data-runner-profile-slot></div>${permissions.canManageFitness ? renderSettings(profile) : ''}${renderHistory(data.assessments)}</div><footer class="dialog-foot"><p class="subtle">Disponibilidade, aptidão e histórico em um só lugar.</p><button type="button" class="btn" data-action="close">Fechar perfil</button></footer>`;
 }
 
-export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged = async () => {}, onDirtyChange = () => {}, onZones }) {
+export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged = async () => {}, onDirtyChange = () => {}, onZones, runnerProfileUI }) {
   if (typeof api !== 'function' || typeof openDialog !== 'function') throw new TypeError('O perfil exige api e openDialog.');
   let context = null;
   let serial = 0;
@@ -215,6 +216,7 @@ export function createProfileUI({ api, openDialog, closeDialog, toast, onChanged
     context = { athleteId, data, permissions: { canEditPreferences: !!permissions.canEditPreferences, canManageFitness: !!permissions.canManageFitness } };
     mount(renderProfile(data, context.permissions));
     bindProfile();
+    runnerProfileUI?.mount(dialog()?.querySelector('[data-runner-profile-slot]'), athleteId, { setDirty });
   }
   function bindProfile() {
     const node = dialog();

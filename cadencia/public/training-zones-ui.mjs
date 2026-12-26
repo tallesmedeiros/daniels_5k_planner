@@ -3,6 +3,8 @@ import {
   normalizeTrainingZoneProfile, sportForZones, zonePrescription, zoneTargetLabel,
 } from './training-zones.mjs';
 export { resolveZoneSelection, keepBlockZoneSnapshot } from './training-zones.mjs';
+import { withStandardZones } from './standard-zones.mjs';
+import { renderStandardZoneSystem } from './standard-zones-ui.mjs';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const options = (items, selected) => items.map(([value, label]) => `<option value="${esc(value)}" ${String(value) === String(selected) ? 'selected' : ''}>${esc(label)}</option>`).join('');
@@ -64,7 +66,9 @@ function htmlHeader(title) {
 
 function renderList(context) {
   const profiles = context.data.profiles;
-  return `${htmlHeader('Zonas de treino')}<section data-training-zones-view="list" class="dialog-body training-zones-content"><div class="error-summary" data-zone-error role="alert"></div>${profiles.length ? profiles.map(profile => `<article class="training-zone-profile"><div class="section-top"><div><h3>${esc(profile.name)}</h3><p class="subtle">${esc(TRAINING_ZONE_SPORTS[profile.sport])} · ${esc(ZONE_BASES[profile.basis].label)}</p><p class="subtle">${esc(referenceLabel(profile))}</p></div>${context.data.canManage ? `<div class="button-group"><button type="button" class="btn small" data-zone-action="edit" data-zone-id="${esc(profile.id)}">Editar</button><button type="button" class="btn small danger" data-zone-action="ask-delete" data-zone-id="${esc(profile.id)}">Excluir</button></div>` : ''}</div><dl class="training-zone-targets">${profile.zones.map(zone => `<div><dt>${esc(zone.name)}</dt><dd>${esc(zoneTargetLabel(zonePrescription(profile, zone.id)))}</dd></div>`).join('')}</dl></article>`).join('') : '<p class="empty-state">Nenhum perfil de zonas salvo para este atleta.</p>'}</section><footer class="dialog-foot"><button type="button" class="btn" data-zone-action="back">${context.back ? 'Voltar ao perfil' : 'Fechar'}</button>${context.data.canManage ? '<button type="button" class="btn primary" data-zone-action="new">Novo perfil de zonas</button>' : ''}</footer>`;
+  const standard = Array.isArray(context.data.standard) ? context.data.standard : [];
+  const calculated = standard.length ? `<section class="standard-zones-catalogue"><h3>Calculadas automaticamente</h3><p class="subtle">Atualizadas a cada nova avaliação. Não podem ser editadas aqui; para outros limites, crie um perfil próprio abaixo.</p>${standard.map(renderStandardZoneSystem).join('')}</section><h3>Perfis próprios</h3>` : '';
+  return `${htmlHeader('Zonas de treino')}<section data-training-zones-view="list" class="dialog-body training-zones-content"><div class="error-summary" data-zone-error role="alert"></div>${calculated}${profiles.length ? profiles.map(profile => `<article class="training-zone-profile"><div class="section-top"><div><h3>${esc(profile.name)}</h3><p class="subtle">${esc(TRAINING_ZONE_SPORTS[profile.sport])} · ${esc(ZONE_BASES[profile.basis].label)}</p><p class="subtle">${esc(referenceLabel(profile))}</p></div>${context.data.canManage ? `<div class="button-group"><button type="button" class="btn small" data-zone-action="edit" data-zone-id="${esc(profile.id)}">Editar</button><button type="button" class="btn small danger" data-zone-action="ask-delete" data-zone-id="${esc(profile.id)}">Excluir</button></div>` : ''}</div><dl class="training-zone-targets">${profile.zones.map(zone => `<div><dt>${esc(zone.name)}</dt><dd>${esc(zoneTargetLabel(zonePrescription(profile, zone.id)))}</dd></div>`).join('')}</dl></article>`).join('') : '<p class="empty-state">Nenhum perfil de zonas salvo para este atleta.</p>'}</section><footer class="dialog-foot"><button type="button" class="btn" data-zone-action="back">${context.back ? 'Voltar ao perfil' : 'Fechar'}</button>${context.data.canManage ? '<button type="button" class="btn primary" data-zone-action="new">Novo perfil de zonas</button>' : ''}</footer>`;
 }
 
 function renderEditor(draft, data) {
@@ -177,7 +181,7 @@ export function createTrainingZonesUI({ api, openDialog, closeDialog, toast, onD
     show(renderList(context));
     toast?.(message);
     const { id, data } = context;
-    Promise.resolve().then(() => onChanged(id, data.profiles)).catch(() => {});
+    Promise.resolve().then(() => onChanged(id, withStandardZones(data))).catch(() => {});
   }
 
   function save(event) {
