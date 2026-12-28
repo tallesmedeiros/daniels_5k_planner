@@ -54,7 +54,7 @@ export function loadConfig(env = process.env) {
     polar:deviceConfig('polar'),
     garmin:deviceConfig('garmin'),
     intervals: {
-      enabled: flag('INTERVALS_ENABLED'), allowApiKey: flag('INTERVALS_ALLOW_API_KEY'),
+      enabled: flag('INTERVALS_ENABLED'),
       clientId: env.INTERVALS_CLIENT_ID || '', clientSecret: env.INTERVALS_CLIENT_SECRET || '', tokenKey: intervalsKey,
     },
     runnerProfile: {

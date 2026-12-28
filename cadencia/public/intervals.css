@@ -4,10 +4,6 @@
 .intervals-connect{display:grid;gap:4px;max-width:640px;margin-top:8px}
 .intervals-connect .field{max-width:260px;margin-top:12px}
 .intervals-connect>.btn{justify-self:start;margin-top:16px}
-.intervals-key{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
-.intervals-key summary{cursor:pointer;font-size:14px;color:var(--green);min-height:36px;display:flex;align-items:center}
-.intervals-key .field{max-width:420px}
-.intervals-key .btn{margin-top:12px}
 .intervals-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:18px 0 4px}
 .intervals-facts div,.intervals-tile{background:#f5f8f7;border:1px solid var(--line);border-radius:9px;padding:12px 14px}
 .intervals-facts dt,.intervals-tile span{font-size:12px;color:var(--muted)}
@@ -43,3 +39,8 @@
 .integrations-shortcut{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
 .integrations-shortcut h2{margin:2px 0 4px}
 .integrations-intro h1{margin:2px 0 6px}
+.intervals-oauth-note{font-size:13px;margin:10px 0 0;max-width:640px}
+.intervals-settings{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fbfcfa}
+.intervals-settings h3{margin:0 0 6px;font-size:15px}
+.intervals-settings ul{margin:0;padding-left:18px;line-height:1.6;font-size:14px}
+.intervals-settings small{color:#6a7c6e}

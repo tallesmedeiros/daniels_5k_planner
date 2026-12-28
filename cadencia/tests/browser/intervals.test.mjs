@@ -22,18 +22,26 @@ function fakeIntervals() {
     return { id: day, ctl: 40 + i * 0.12, atl: 45 + 8 * Math.sin(i / 3), rampRate: 0.8, hrv: 60 + 4 * Math.sin(i / 5), restingHR: 49 + (i % 4), sleepSecs: 26000 + (i % 3) * 1200 };
   });
   const activities = wellness.filter((_, i) => i % 2 === 0).map((w, i) => ({ id: 'act' + i, start_date_local: w.id + 'T06:30:00', type: i % 3 ? 'Run' : 'Ride', name: 'Treino ' + i, moving_time: 3600, icu_training_load: 55 + (i % 5) * 6 }));
-  const fetchImpl = async url => {
+  const tokenRequests = [];
+  const fetchImpl = async (url, init = {}) => {
     const target = new URL(url);
     requests.push(target.pathname);
+    if (target.pathname === '/api/oauth/token') {
+      tokenRequests.push(Object.fromEntries(new URLSearchParams(init.body)));
+      return new Response(JSON.stringify({ token_type: 'Bearer', access_token: 'oauth-token-browser', scope: 'ACTIVITY:READ,WELLNESS:READ,SETTINGS:READ', athlete: { id: 'i555', name: 'Atleta' } }));
+    }
+    if (init.headers?.Authorization !== 'Bearer oauth-token-browser') return new Response('{}', { status: 401 });
     const body = target.pathname === '/api/v1/athlete/0' ? { id: 'i555' }
-      : target.pathname.endsWith('/wellness') ? wellness
-      : target.pathname.endsWith('/activities') ? activities : null;
+      : target.pathname === '/api/v1/athlete/0/wellness' ? wellness
+      : target.pathname === '/api/v1/athlete/0/activities' ? activities
+      : target.pathname === '/api/v1/athlete/0/sport-settings' ? [{ types: ['Run', 'TrailRun'], lthr: 168, threshold_pace: 1000 / 262, max_hr: 189 }]
+      : target.pathname === '/api/v1/disconnect-app' ? {} : null;
     return new Response(JSON.stringify(body), { status: body ? 200 : 404 });
   };
-  return { fetchImpl, requests };
+  return { fetchImpl, requests, tokenRequests };
 }
 
-test('o atleta conecta o intervals.icu por chave pessoal e o treinador usa o histórico como condição inicial', async t => {
+test('o atleta autoriza o Cadencia no intervals.icu (OAuth) e o treinador usa o histórico como condição inicial', async t => {
   const pool = createMemoryPool();
   const server = createServer();
   let browser;
@@ -47,7 +55,7 @@ test('o atleta conecta o intervals.icu por chave pessoal e o treinador usa o his
   const origin = `http://127.0.0.1:${server.address().port}`;
   const config = loadConfig({
     NODE_ENV: 'test', APP_ORIGIN: origin, ADMIN_EMAIL: 'treinador-intervals@example.test', ADMIN_NAME: 'Treinador de teste', ADMIN_PASSWORD: password,
-    INTERVALS_ENABLED: 'true', INTERVALS_ALLOW_API_KEY: 'true', INTERVALS_TOKEN_KEY: '7a'.repeat(32),
+    INTERVALS_ENABLED: 'true', INTERVALS_CLIENT_ID: 'cadencia-teste', INTERVALS_CLIENT_SECRET: 'segredo-de-teste', INTERVALS_TOKEN_KEY: '7a'.repeat(32),
   });
   await migrate(pool);
   await bootstrapAdmin(pool, config);
@@ -76,23 +84,41 @@ test('o atleta conecta o intervals.icu por chave pessoal e o treinador usa o his
   const { code } = await call(coachPage, '/api/connections/codes', { method: 'POST', csrf: coach.csrfToken, data: { name: 'Atleta intervals', email: 'atleta-intervals@example.test' } });
   await call(athletePage, '/api/connections/redeem', { method: 'POST', csrf: athlete.csrfToken, data: { code } });
 
-  await t.test('o painel do atleta oferece a conexão e importa o histórico com a chave', async () => {
+  // Stands in for intervals.icu's consent screen: the athlete approves and is sent back with a code.
+  const authorizations = [];
+  await athletePage.route('https://intervals.icu/oauth/authorize**', route => {
+    const url = new URL(route.request().url());
+    authorizations.push(url);
+    return route.fulfill({ status: 302, headers: { location: `${origin}/api/integrations/intervals/callback?code=codigo-aprovado&state=${url.searchParams.get('state')}` } });
+  });
+
+  await t.test('o atleta conecta pela autorização do intervals.icu e o histórico é importado', async () => {
     await athletePage.goto(origin);
     // The dashboard points to the Integrações screen, which holds the connection card.
     await button(athletePage, 'Abrir integrações').click();
     await athletePage.getByRole('heading', { name: 'Integrações', level: 1 }).waitFor();
     const card = athletePage.locator('#intervals-panel');
     await card.getByText('Não conectado').waitFor();
-    await card.getByText('Conectar com sua chave pessoal de API').waitFor();
+    assert.equal(await card.locator('input[type="password"], [name="apiKey"]').count(), 0, 'o Cadencia nunca pede a chave pessoal');
     await card.locator('[name="months"]').selectOption('6');
-    await card.getByLabel('Chave de API').fill('abcdef1234567890');
     await card.getByLabel(/Autorizo o Cadencia a ler/).check();
     await card.getByLabel(/Permito que meu treinador/).check();
-    await button(athletePage, 'Conectar com a chave').click();
-    await card.getByText(/Importação concluída: 120 dias de bem-estar e 60 atividades/).waitFor();
-    await card.getByText('Conectado', { exact: true }).waitFor();
-    assert.ok(intervals.requests.includes('/api/v1/athlete/i555/wellness'));
-    if (process.env.CADENCIA_SCREENSHOT_DIR) await card.screenshot({ path: process.env.CADENCIA_SCREENSHOT_DIR + '/intervals-card.png' });
+    await button(athletePage, 'Conectar intervals.icu').click();
+    // Back from intervals.icu, the athlete lands on Integrações with the account connected.
+    await athletePage.getByRole('heading', { name: 'Integrações', level: 1 }).waitFor();
+    await athletePage.locator('#intervals-panel').getByText('Conectado', { exact: true }).waitFor();
+    await athletePage.getByText('intervals.icu conectado. Seu histórico foi importado.').waitFor();
+    const authorize = authorizations[0];
+    assert.equal(authorize.searchParams.get('client_id'), 'cadencia-teste');
+    assert.equal(authorize.searchParams.get('scope'), 'ACTIVITY:READ,WELLNESS:READ,SETTINGS:READ');
+    assert.equal(authorize.searchParams.get('redirect_uri'), origin + '/api/integrations/intervals/callback');
+    assert.match(authorize.searchParams.get('state'), /^[A-Za-z0-9_-]{43}$/);
+    assert.deepEqual(intervals.tokenRequests, [{ client_id: 'cadencia-teste', client_secret: 'segredo-de-teste', code: 'codigo-aprovado' }]);
+    assert.ok(intervals.requests.includes('/api/v1/athlete/0/wellness'));
+    const panel = athletePage.locator('#intervals-panel');
+    await panel.getByText(/FC de limiar 168 bpm · ritmo de limiar 4:22 \/km · FC máxima 189 bpm/).waitFor();
+    await panel.getByText(/Leitura de atividades, bem-estar e limiares/).waitFor();
+    if (process.env.CADENCIA_SCREENSHOT_DIR) await panel.screenshot({ path: process.env.CADENCIA_SCREENSHOT_DIR + '/intervals-card.png' });
   });
 
   await t.test('o atleta abre o histórico na tela de carga', async () => {
@@ -110,6 +136,7 @@ test('o atleta conecta o intervals.icu por chave pessoal e o treinador usa o his
     await coachPage.getByRole('button', { name: /Carga e evolução/ }).first().click();
     const history = coachPage.locator('#intervals-history');
     await history.getByText('Carga, condicionamento e forma').waitFor();
+    await history.getByText('Limiares no intervals.icu').waitFor();
     const suggestion = await history.locator('[data-intervals-action="baseline"]').getAttribute('data-date');
     assert.equal(suggestion, shift(today, -1));
     await button(coachPage, 'Usar como condição inicial').click();
@@ -139,6 +166,7 @@ test('o atleta conecta o intervals.icu por chave pessoal e o treinador usa o his
     await button(athletePage, 'Desconectar e remover').click();
     await athletePage.locator('#intervals-panel').getByText(/O histórico importado foi removido/).waitFor();
     assert.equal(Number((await pool.query('SELECT COUNT(*) AS c FROM intervals_wellness')).rows[0].c), 0);
+    assert.equal(intervals.requests.at(-1), '/api/v1/disconnect-app', 'o acesso também é revogado no intervals.icu');
   });
 
   assert.deepEqual(pageErrors, []);

@@ -105,3 +105,33 @@ export function mapHistory({ wellness = [], activities = [] }, window = {}) {
     skipped: wellness.length - days.size + activities.length - items.size,
   };
 }
+
+/**
+ * Sport settings: the thresholds the athlete keeps in intervals.icu, one entry
+ * per group of activity types. Shown as reference next to the Cadencia
+ * assessments; they never replace an assessment on their own.
+ */
+const SPORT_GROUPS = [
+  ['run', /run|walk|hike/i],
+  ['bike', /ride|cycl|bike/i],
+  ['swim', /swim/i],
+];
+export function mapSportSettings(list) {
+  if (!Array.isArray(list)) return [];
+  const result = [];
+  for (const item of list.slice(0, 50)) {
+    if (!object(item)) continue;
+    const types = Array.isArray(item.types) ? item.types.filter(type => typeof type === 'string' && /^[A-Za-z]{2,40}$/.test(type)).slice(0, 20) : [];
+    const sport = SPORT_GROUPS.find(([, pattern]) => types.some(type => pattern.test(type)))?.[0] ?? 'other';
+    const speed = inRange(item.threshold_pace, 0.3, 12); // m/s
+    const entry = {
+      sport, types,
+      ftp: integer(item.ftp, 1, 2000),
+      lthr: integer(item.lthr, 40, 230),
+      maxHr: integer(item.max_hr, 60, 250),
+      thresholdPace: speed === null ? null : Math.round(1000 / speed), // s/km
+    };
+    if (entry.ftp !== null || entry.lthr !== null || entry.maxHr !== null || entry.thresholdPace !== null) result.push(entry);
+  }
+  return result;
+}

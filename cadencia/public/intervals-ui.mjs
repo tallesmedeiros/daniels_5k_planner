@@ -59,36 +59,60 @@ function monthsSelect(name, status, value) {
   return `<select id="intervals-${name}" name="${name}">${options.map(m => `<option value="${m}" ${m === selected ? 'selected' : ''}>${MONTH_LABELS[m] || m + ' meses'}</option>`).join('')}</select>`;
 }
 
-function connectForm(status, inactive) {
-  const modes = status.modes || {};
+const listLabel = items => (items.length > 1 ? items.slice(0, -1).join(', ') + ' e ' + items.at(-1) : items[0] || '');
+const SCOPE_LABELS = { ACTIVITY: 'atividades', WELLNESS: 'bem-estar', SETTINGS: 'limiares', CALENDAR: 'calendário' };
+const STRAVA_NOTE = 'Atividades que chegam ao intervals.icu pelo Strava não são repassadas pela API dele. Para o Cadencia receber seus treinos completos, conecte o relógio ou o aplicativo do dispositivo (Garmin, Polar, Coros, Suunto, Wahoo…) diretamente no intervals.icu.';
+
+function connectForm(status, inactive, { again = false } = {}) {
   return `<form class="intervals-connect" data-intervals-connect>
     <div class="field"><label for="intervals-months">Histórico a importar</label>${monthsSelect('months', status)}<small>Você pode importar um período maior depois.</small></div>
     <label class="check-label"><input type="checkbox" name="consent" required ${inactive ? 'disabled' : ''}> Autorizo o Cadencia a ler e armazenar meu histórico de carga e bem-estar do intervals.icu.</label>
-    <label class="check-label"><input type="checkbox" name="shareWithCoach" ${inactive ? 'disabled' : ''}> Permito que meu treinador vinculado consulte esse histórico. <small>Opcional; você pode mudar depois.</small></label>
-    ${modes.oauth ? `<button class="btn primary" type="submit" name="mode" value="oauth" ${inactive ? 'disabled' : ''}>Conectar com intervals.icu</button>` : ''}
-    ${modes.apiKey ? `<details class="intervals-key" ${modes.oauth ? '' : 'open'}><summary>${modes.oauth ? 'Prefere usar sua chave pessoal de API?' : 'Conectar com sua chave pessoal de API'}</summary>
-      <div class="field"><label for="intervals-api-key">Chave de API</label><input id="intervals-api-key" name="apiKey" type="password" autocomplete="off" spellcheck="false" inputmode="text" ${inactive ? 'disabled' : ''}>
-      <small>No intervals.icu, abra Settings › Developer Settings e copie a API key. Ela fica cifrada no Cadencia e é usada apenas para ler seu histórico. Quem tem a chave pode alterar sua conta no intervals.icu; para invalidá-la, gere uma nova chave lá.</small></div>
-      <button class="btn" type="submit" name="mode" value="api_key" ${inactive ? 'disabled' : ''}>Conectar com a chave</button></details>` : ''}
+    <label class="check-label"><input type="checkbox" name="shareWithCoach" ${status.shareWithCoach ? 'checked' : ''} ${inactive ? 'disabled' : ''}> Permito que meu treinador vinculado consulte esse histórico. <small>Opcional; você pode mudar depois.</small></label>
+    <button class="btn primary" type="submit" ${inactive ? 'disabled' : ''}>${again ? 'Autorizar novamente no intervals.icu' : 'Conectar intervals.icu'}</button>
+    <p class="subtle intervals-oauth-note">Você entra na sua conta do intervals.icu e aprova o acesso de leitura a atividades, bem-estar e limiares. O Cadencia nunca pede sua senha nem sua chave de API, e você pode revogar o acesso a qualquer momento.</p>
   </form>`;
+}
+
+/** Thresholds read from the athlete's intervals.icu sport settings. */
+const SPORT_NAMES = { run: 'Corrida', bike: 'Ciclismo', swim: 'Natação', other: 'Outros' };
+const paceLabel = (seconds, swim) => {
+  const value = swim ? seconds / 10 : seconds;
+  return `${Math.floor(value / 60)}:${String(Math.round(value % 60)).padStart(2, '0')} ${swim ? '/100 m' : '/km'}`;
+};
+export function renderSportSettings(list) {
+  if (!Array.isArray(list) || !list.length) return '';
+  const rows = list.map(item => {
+    const parts = [
+      finite(item.ftp) ? `FTP ${num(item.ftp, 0)} W` : '',
+      finite(item.lthr) ? `FC de limiar ${num(item.lthr, 0)} bpm` : '',
+      finite(item.thresholdPace) ? `ritmo de limiar ${paceLabel(item.thresholdPace, item.sport === 'swim')}` : '',
+      finite(item.maxHr) ? `FC máxima ${num(item.maxHr, 0)} bpm` : '',
+    ].filter(Boolean);
+    return `<li><strong>${esc(SPORT_NAMES[item.sport] || 'Outros')}</strong>${item.types?.length ? ` <small>(${esc(item.types.join(', '))})</small>` : ''}: ${esc(parts.join(' · '))}</li>`;
+  }).join('');
+  return `<div class="intervals-settings"><h3>Limiares no intervals.icu</h3><ul>${rows}</ul><p class="footer-minor">Valores configurados pelo atleta no intervals.icu, mostrados como referência. As zonas do Cadencia usam as avaliações registradas aqui.</p></div>`;
 }
 
 function connectedDetails(status, inactive, confirming) {
   const counts = status.counts || {};
+  const scopes = Array.isArray(status.scopes) && status.scopes.length
+    ? listLabel(status.scopes.map(scope => SCOPE_LABELS[scope.split(':')[0]] || scope)) : 'atividades e bem-estar';
   return `<dl class="intervals-facts">
-      <div><dt>Acesso</dt><dd>${status.authKind === 'oauth' ? 'Autorização pelo intervals.icu' : 'Chave pessoal de API'}</dd></div>
+      <div><dt>Acesso autorizado</dt><dd>Leitura de ${esc(scopes)}</dd></div>
       <div><dt>Período importado</dt><dd>${status.historyFrom ? `${dateLabel(status.historyFrom)} a ${dateLabel(status.historyTo)}` : 'Nenhum ainda'}</dd></div>
       <div><dt>Dias com bem-estar</dt><dd>${num(counts.wellnessDays, 0)}</dd></div>
       <div><dt>Atividades</dt><dd>${num(counts.activities, 0)}</dd></div>
       <div><dt>Última importação</dt><dd>${esc(dateTime(status.lastSyncAt))}</dd></div>
     </dl>
+    ${renderSportSettings(status.sportSettings)}
     <label class="check-label"><input type="checkbox" data-intervals-share ${status.shareWithCoach ? 'checked' : ''} ${inactive ? 'disabled' : ''}> Permito que meu treinador vinculado consulte esse histórico.</label>
     <div class="intervals-actions">
       <button class="btn small primary" type="button" data-intervals-action="sync" ${inactive ? 'disabled' : ''}>Importar novidades</button>
       <span class="intervals-reimport"><label for="intervals-reimport" class="visually-hidden">Período para reimportar</label>${monthsSelect('reimport', status)}<button class="btn small" type="button" data-intervals-action="reimport" ${inactive ? 'disabled' : ''}>Reimportar período</button></span>
       <button class="btn small" type="button" data-intervals-action="history" ${inactive ? 'disabled' : ''}>Ver histórico</button>
       ${disconnectControls(inactive, confirming)}
-    </div>`;
+    </div>
+    <p class="footer-minor">${esc(STRAVA_NOTE)}</p>`;
 }
 
 function disconnectControls(inactive, confirming) {
@@ -104,8 +128,8 @@ export function renderIntervalsCard(status, { role = null, loading = false, busy
   let body;
   if (!status) body = loading ? '<p class="subtle">Consultando a conexão…</p>' : '';
   else if (status.connected) body = connectedDetails(status, inactive, confirming);
-  else if (status.status === 'reauthorize') body = `<p class="notice error">${esc(status.lastError || 'A autorização foi revogada.')} Seu histórico continua disponível. Desconecte e conecte novamente para retomar a importação.</p>${status.available ? connectForm(status, true) : ''}<div class="intervals-actions">${disconnectControls(inactive, confirming)}</div>`;
-  else if (!status.available) body = '<p class="subtle">O responsável pela instalação ainda não habilitou o intervals.icu. Quando a conexão for ligada no servidor, o botão para conectar sua conta aparece aqui.</p><p class="subtle">Para quem administra: defina <code>INTERVALS_ENABLED=true</code> e uma <code>INTERVALS_TOKEN_KEY</code>, com OAuth ou <code>INTERVALS_ALLOW_API_KEY=true</code>. Os passos estão em <code>docs/INTERVALS.md</code>.</p>';
+  else if (status.status === 'reauthorize') body = `<p class="notice error">${esc(status.lastError || 'A autorização foi revogada no intervals.icu.')} Seu histórico continua salvo no Cadencia; autorize de novo para retomar a importação.</p>${status.available ? connectForm(status, inactive, { again: true }) : ''}<div class="intervals-actions">${disconnectControls(inactive, confirming)}</div>`;
+  else if (!status.available) body = '<p class="subtle">O responsável pela instalação ainda não habilitou o intervals.icu. Quando a conexão for ligada no servidor, o botão para conectar sua conta aparece aqui.</p><p class="subtle">Para quem administra: registre o Cadencia como aplicativo OAuth em intervals.icu/oauth/apply e defina <code>INTERVALS_ENABLED=true</code>, <code>INTERVALS_CLIENT_ID</code>, <code>INTERVALS_CLIENT_SECRET</code> e <code>INTERVALS_TOKEN_KEY</code>. Os passos estão em <code>docs/INTERVALS.md</code>.</p>';
   else body = connectForm(status, inactive);
   return `<section id="intervals-panel" class="panel intervals-panel" aria-label="intervals.icu" aria-busy="${inactive}">
     <div class="section-top"><div><p class="eyebrow">Histórico de treinamento</p><h2>intervals.icu</h2></div><span class="badge">${badge(status)}</span></div>
@@ -207,6 +231,7 @@ export function renderIntervalsHistory(history, { loading = false, error = '', b
     ${summaryTiles(history.summary)}
     <h3>Carga, condicionamento e forma</h3>${lineChart(shown, LOAD_SERIES, { label: 'CTL, ATL e TSB diários importados do intervals.icu', zeroLine: true })}
     <h3>Bem-estar</h3>${lineChart(shown, WELLNESS_SERIES, { height: 200, label: 'VFC e FC de repouso diárias importadas do intervals.icu' })}
+    ${renderSportSettings(history.sportSettings)}
     ${baselineBlock(history, busy)}
     ${dailyTable(history.days)}
     <p class="footer-minor">Estes valores não são somados às cargas registradas no Cadencia. O TSB mostrado aqui é CTL − ATL do mesmo dia. No gráfico do Cadencia, o TSB de um dia usa CTL e ATL do fim do dia anterior.</p>`);
@@ -272,17 +297,10 @@ export function createIntervalsUI({ api, onRender = () => {}, onOpenHistory = ()
     if (!panel || role !== 'athlete') return;
     panel.querySelector('[data-intervals-connect]')?.addEventListener('submit', event => {
       event.preventDefault();
-      const form = event.currentTarget, mode = event.submitter?.value || 'oauth';
+      const form = event.currentTarget;
       if (form.elements.consent?.checked !== true) { error = 'Confirme a autorização para importar seu histórico.'; onRender(); return; }
       const body = { consent: true, shareWithCoach: form.elements.shareWithCoach?.checked === true, months: Number(form.elements.months?.value) };
       void act(async () => {
-        if (mode === 'api_key') {
-          const apiKey = form.elements.apiKey?.value.trim() || '';
-          if (!apiKey) throw Error('Cole sua chave de API do intervals.icu.');
-          const result = await api('/api/integrations/intervals/api-key', { method: 'POST', body: { ...body, apiKey } });
-          status = result;
-          return result.importError ? `intervals.icu conectado, mas a importação falhou: ${result.importError}` : importMessage(result) || 'intervals.icu conectado.';
-        }
         const result = await api('/api/integrations/intervals/connect', { method: 'POST', body });
         const url = safeIntervalsAuthorizationUrl(result.authorizationUrl);
         if (!url) throw Error('O servidor não retornou um endereço válido de autorização.');

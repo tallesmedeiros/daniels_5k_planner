@@ -1,22 +1,28 @@
 /**
- * intervals.icu API client: read-only access to one athlete's wellness and
- * activity history.
+ * intervals.icu API client: read-only access to one athlete's wellness,
+ * activities and sport settings, always through the athlete's own OAuth grant.
+ * Cadencia is a multi-user app, so it never asks for an athlete's personal API key.
  *
- * Confirmed against the intervals.icu OpenAPI description (v1):
- * - auth: HTTP Basic with user "API_KEY" and the athlete's personal key, or
- *   HTTP Bearer with an OAuth access token;
- * - GET  /api/v1/athlete/{id}             athlete (id "0" = the authenticated one);
- * - GET  /api/v1/athlete/{id}/wellness    ?oldest&newest (local ISO dates, inclusive);
- * - GET  /api/v1/athlete/{id}/activities  ?oldest (required)&newest;
- * - DELETE /api/v1/disconnect-app         revokes the app's OAuth grant.
+ * OAuth (registered app, intervals.icu/oauth/apply):
+ * - the athlete authorizes at /oauth/authorize with client_id, redirect_uri, scope and state;
+ * - the server exchanges the code within 2 minutes: POST /api/oauth/token with
+ *   client_id, client_secret and code;
+ * - there is no refresh token: the access token is valid until the athlete
+ *   revokes it, and a 401 means "connect again".
  *
- * The OAuth authorize and token URLs below follow the intervals.icu OAuth
- * announcement and must be confirmed when the app is registered there.
+ * API (Authorization: Bearer <token>; athlete "0" = the token's owner):
+ * - GET /api/v1/athlete/0                  athlete id;
+ * - GET /api/v1/athlete/0/wellness         ?oldest&newest (local ISO dates, inclusive);
+ * - GET /api/v1/athlete/0/activities       ?oldest&newest;
+ * - GET /api/v1/athlete/0/sport-settings   thresholds per sport (SETTINGS:READ);
+ * - DELETE /api/v1/disconnect-app          revokes the app's grant.
  */
 export const INTERVALS_ORIGIN = 'https://intervals.icu';
 export const INTERVALS_AUTHORIZE_URL = INTERVALS_ORIGIN + '/oauth/authorize';
 export const INTERVALS_TOKEN_URL = INTERVALS_ORIGIN + '/api/oauth/token';
-export const INTERVALS_SCOPES = 'ACTIVITY:READ,WELLNESS:READ';
+/** Read-only scopes. Each area appears once; WRITE would imply READ, and Cadencia never writes. */
+export const INTERVALS_SCOPES = 'ACTIVITY:READ,WELLNESS:READ,SETTINGS:READ';
+export const REQUIRED_SCOPES = ['ACTIVITY:READ', 'WELLNESS:READ'];
 
 const API = INTERVALS_ORIGIN + '/api/v1';
 const MAX_RESPONSE_CHARS = 30_000_000;
@@ -37,25 +43,23 @@ export function intervalsAthleteId(value) {
 const keyValid = value => typeof value === 'string' && /^[a-fA-F0-9]{64}$/.test(value);
 const text = (value, max) => typeof value === 'string' && value.length > 0 && value.length <= max && !/[\r\n]/.test(value);
 
-/** OAuth needs a registered app; the personal key mode needs only the switch. */
-export function intervalsModes(config) {
+/** The integration needs the switch, the token encryption key and the registered app's credentials. */
+export function isIntervalsEnabled(config) {
   const c = config?.intervals || {};
-  const base = c.enabled === true && keyValid(c.tokenKey);
-  return {
-    oauth: base && text(c.clientId, 256) && text(c.clientSecret, 1024),
-    apiKey: base && c.allowApiKey === true,
-  };
+  return c.enabled === true && keyValid(c.tokenKey) && text(c.clientId, 256) && text(c.clientSecret, 1024);
 }
-export const isIntervalsEnabled = config => {
-  const modes = intervalsModes(config);
-  return modes.oauth || modes.apiKey;
-};
+
+/** Scopes as granted ("ACTIVITY:READ,WELLNESS:READ" or space-separated), normalized; null when unknown. */
+export function parseScopes(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  return [...new Set(value.split(/[\s,]+/).filter(Boolean).map(scope => scope.toUpperCase()))].filter(scope => /^[A-Z_]{2,32}:(READ|WRITE)$/.test(scope));
+}
+/** WRITE on an area implies READ. */
+export const hasScope = (granted, scope) => granted.includes(scope) || granted.includes(scope.replace(':READ', ':WRITE'));
 
 function authorization(auth) {
-  if (!object(auth) || typeof auth.secret !== 'string' || !SECRET.test(auth.secret)) throw fail(422, 'Credencial do intervals.icu inválida.');
-  if (auth.kind === 'oauth') return 'Bearer ' + auth.secret;
-  if (auth.kind === 'api_key') return 'Basic ' + Buffer.from('API_KEY:' + auth.secret).toString('base64');
-  throw fail(422, 'Tipo de credencial do intervals.icu inválido.');
+  if (!object(auth) || auth.kind !== 'oauth' || typeof auth.secret !== 'string' || !SECRET.test(auth.secret)) throw fail(422, 'Credencial do intervals.icu inválida.');
+  return 'Bearer ' + auth.secret;
 }
 
 function range(oldest, newest) {
@@ -63,9 +67,12 @@ function range(oldest, newest) {
   return new URLSearchParams({ oldest, newest });
 }
 
+/** The redirect URI to register in the intervals.icu app, exactly as Cadencia sends it. */
+export const intervalsCallbackUrl = config => config.origin + '/api/integrations/intervals/callback';
+
 export function createIntervalsClient({ config, fetchImpl = globalThis.fetch }) {
   const c = config.intervals || {};
-  const callback = config.origin + '/api/integrations/intervals/callback';
+  const callback = intervalsCallbackUrl(config);
 
   async function request(url, init = {}) {
     let response;
@@ -107,35 +114,44 @@ export function createIntervalsClient({ config, fetchImpl = globalThis.fetch }) 
       });
     },
 
-    /** Exchanges the code; returns the token and, when present, the athlete id. */
+    /**
+     * Exchanges the code (valid for 2 minutes) for the access token. Returns the
+     * token, the athlete id when the response carries it, and the scopes the
+     * athlete actually granted (null when the response does not say).
+     */
     async exchange(code) {
       if (typeof code !== 'string' || !code || code.length > 2048) throw fail(422, 'Código de autorização do intervals.icu inválido.');
       const token = await request(INTERVALS_TOKEN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-        body: new URLSearchParams({ client_id: c.clientId, client_secret: c.clientSecret, code, redirect_uri: callback, grant_type: 'authorization_code' }).toString(),
+        body: new URLSearchParams({ client_id: c.clientId, client_secret: c.clientSecret, code }).toString(),
       });
       if (!object(token) || typeof token.access_token !== 'string' || !SECRET.test(token.access_token)) throw fail(502, 'O intervals.icu retornou uma autorização incompleta.');
       if (token.token_type !== undefined && String(token.token_type).toLowerCase() !== 'bearer') throw fail(502, 'O intervals.icu retornou um tipo de autorização inesperado.');
-      const granted = typeof token.scope === 'string' ? token.scope.split(/[\s,]+/).map(s => s.toUpperCase()) : null;
-      if (granted && !['ACTIVITY:READ', 'WELLNESS:READ'].every(scope => granted.includes(scope) || granted.includes(scope.replace(':READ', ':WRITE'))))
+      const scopes = parseScopes(token.scope);
+      if (scopes && !REQUIRED_SCOPES.every(scope => hasScope(scopes, scope)))
         throw fail(403, 'A autorização do intervals.icu não incluiu atividades e bem-estar.');
       let athleteId = null;
       try { athleteId = intervalsAthleteId(token.athlete?.id); } catch { athleteId = null; }
-      return { accessToken: token.access_token, athleteId };
+      return { accessToken: token.access_token, athleteId, scopes };
     },
 
-    async athlete(auth, id = '0') {
-      const data = await get(auth, '/athlete/' + (id === '0' ? '0' : intervalsAthleteId(id)));
+    /** The token's owner ("athlete 0"). */
+    async athlete(auth) {
+      const data = await get(auth, '/athlete/0');
       if (!object(data)) throw fail(502, 'O intervals.icu retornou um atleta inválido.');
       return { id: intervalsAthleteId(data.id) };
     },
 
-    async wellness(auth, id, oldest, newest) {
-      return list(auth, '/athlete/' + intervalsAthleteId(id) + '/wellness', range(oldest, newest), 'bem-estar');
+    async wellness(auth, oldest, newest) {
+      return list(auth, '/athlete/0/wellness', range(oldest, newest), 'bem-estar');
     },
-    async activities(auth, id, oldest, newest) {
-      return list(auth, '/athlete/' + intervalsAthleteId(id) + '/activities', range(oldest, newest), 'atividades');
+    async activities(auth, oldest, newest) {
+      return list(auth, '/athlete/0/activities', range(oldest, newest), 'atividades');
+    },
+    /** Thresholds per sport (FTP, threshold HR and pace, max HR). Needs SETTINGS:READ. */
+    async sportSettings(auth) {
+      return list(auth, '/athlete/0/sport-settings', null, 'configurações de esporte');
     },
     async disconnect(auth) {
       return request(API + '/disconnect-app', { method: 'DELETE', headers: { Authorization: authorization(auth), Accept: 'application/json' } });
