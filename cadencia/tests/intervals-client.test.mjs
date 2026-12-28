@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createIntervalsClient, intervalsModes, intervalsAthleteId, INTERVALS_SCOPES } from '../server/intervals-client.mjs';
-import { wellnessRow, activityRow, mapHistory } from '../server/intervals-mapping.mjs';
+import { createIntervalsClient, isIntervalsEnabled, intervalsAthleteId, intervalsCallbackUrl, parseScopes, INTERVALS_SCOPES } from '../server/intervals-client.mjs';
+import { wellnessRow, activityRow, mapHistory, mapSportSettings } from '../server/intervals-mapping.mjs';
 
-const config = { origin: 'https://cadencia.example', intervals: { enabled: true, allowApiKey: true, clientId: 'cadencia-app', clientSecret: 'app-secret', tokenKey: 'ab'.repeat(32) } };
+const config = { origin: 'https://cadencia.example', intervals: { enabled: true, clientId: 'cadencia-app', clientSecret: 'app-secret', tokenKey: 'ab'.repeat(32) } };
 
 function recorder(responses) {
   const requests = [];
@@ -16,37 +16,40 @@ function recorder(responses) {
   return { requests, fetchImpl };
 }
 
-test('modos: OAuth exige aplicativo; chave pessoal exige a opção; ambos exigem a chave de proteção', () => {
-  assert.deepEqual(intervalsModes(config), { oauth: true, apiKey: true });
-  assert.deepEqual(intervalsModes({ intervals: { ...config.intervals, tokenKey: 'short' } }), { oauth: false, apiKey: false });
-  assert.deepEqual(intervalsModes({ intervals: { ...config.intervals, enabled: false } }), { oauth: false, apiKey: false });
-  assert.deepEqual(intervalsModes({ intervals: { ...config.intervals, clientSecret: '' } }), { oauth: false, apiKey: true });
-  assert.deepEqual(intervalsModes({ intervals: { ...config.intervals, allowApiKey: false } }), { oauth: true, apiKey: false });
+test('habilitação: exige o aplicativo OAuth registrado e a chave de proteção dos tokens', () => {
+  assert.equal(isIntervalsEnabled(config), true);
+  assert.equal(isIntervalsEnabled({ intervals: { ...config.intervals, tokenKey: 'short' } }), false);
+  assert.equal(isIntervalsEnabled({ intervals: { ...config.intervals, enabled: false } }), false);
+  assert.equal(isIntervalsEnabled({ intervals: { ...config.intervals, clientSecret: '' } }), false);
+  assert.equal(isIntervalsEnabled({ intervals: { ...config.intervals, clientId: '' } }), false);
+  assert.equal(intervalsCallbackUrl(config), 'https://cadencia.example/api/integrations/intervals/callback');
   assert.equal(intervalsAthleteId('i12345'), 'i12345');
   assert.equal(intervalsAthleteId(987), '987');
   assert.throws(() => intervalsAthleteId('../i1'), /inválido/);
 });
 
-test('autenticação: Basic com API_KEY ou Bearer do OAuth; datas e caminho validados', async () => {
-  const { requests, fetchImpl } = recorder([{ body: { id: 'i77' } }, { body: [{ id: '2026-01-01', ctl: 40 }] }, { body: [] }]);
+test('API: só Bearer do OAuth, sempre como atleta 0; chave pessoal recusada', async () => {
+  const { requests, fetchImpl } = recorder([{ body: { id: 'i77' } }, { body: [{ id: '2026-01-01', ctl: 40 }] }, { body: [] }, { body: [{ types: ['Run'], lthr: 168 }] }]);
   const client = createIntervalsClient({ config, fetchImpl });
-  assert.deepEqual(await client.athlete({ kind: 'api_key', secret: 'abc123def456' }), { id: 'i77' });
+  const auth = { kind: 'oauth', secret: 'token-0001' };
+  assert.deepEqual(await client.athlete(auth), { id: 'i77' });
   assert.equal(requests[0].url, 'https://intervals.icu/api/v1/athlete/0');
-  assert.equal(requests[0].init.headers.Authorization, 'Basic ' + Buffer.from('API_KEY:abc123def456').toString('base64'));
+  assert.equal(requests[0].init.headers.Authorization, 'Bearer token-0001');
   assert.equal(requests[0].init.redirect, 'error');
-  await client.wellness({ kind: 'oauth', secret: 'token-0001' }, 'i77', '2025-01-01', '2026-01-01');
-  assert.equal(requests[1].url, 'https://intervals.icu/api/v1/athlete/i77/wellness?oldest=2025-01-01&newest=2026-01-01');
-  assert.equal(requests[1].init.headers.Authorization, 'Bearer token-0001');
-  assert.deepEqual(await client.activities({ kind: 'oauth', secret: 'token-0001' }, 'i77', '2025-01-01', '2026-01-01'), []);
-  assert.match(requests[2].url, /\/athlete\/i77\/activities\?oldest=2025-01-01&newest=2026-01-01$/);
-  await assert.rejects(client.wellness({ kind: 'oauth', secret: 'token-0001' }, 'i77', '2026-02-01', '2026-01-01'), /Período/);
-  await assert.rejects(client.wellness({ kind: 'cookie', secret: 'token-0001' }, 'i77', '2026-01-01', '2026-01-02'), /Tipo de credencial/);
-  assert.equal(requests.length, 3);
+  await client.wellness(auth, '2025-01-01', '2026-01-01');
+  assert.equal(requests[1].url, 'https://intervals.icu/api/v1/athlete/0/wellness?oldest=2025-01-01&newest=2026-01-01');
+  assert.deepEqual(await client.activities(auth, '2025-01-01', '2026-01-01'), []);
+  assert.match(requests[2].url, /\/athlete\/0\/activities\?oldest=2025-01-01&newest=2026-01-01$/);
+  assert.equal((await client.sportSettings(auth))[0].lthr, 168);
+  assert.equal(requests[3].url, 'https://intervals.icu/api/v1/athlete/0/sport-settings');
+  await assert.rejects(client.wellness(auth, '2026-02-01', '2026-01-01'), /Período/);
+  await assert.rejects(client.wellness({ kind: 'api_key', secret: 'abc123def456' }, '2026-01-01', '2026-01-02'), /Credencial/);
+  assert.equal(requests.length, 4);
 });
 
 test('OAuth: URL de autorização, troca do código e escopos concedidos', async () => {
   const { requests, fetchImpl } = recorder([
-    { body: { token_type: 'Bearer', access_token: 'tok-xyz-123', scope: 'ACTIVITY:READ,WELLNESS:READ', athlete: { id: 'i42', name: 'A' } } },
+    { body: { token_type: 'Bearer', access_token: 'tok-xyz-123', scope: 'ACTIVITY:READ,WELLNESS:READ,SETTINGS:READ', athlete: { id: 'i42', name: 'A' } } },
     { body: { token_type: 'Bearer', access_token: 'tok-xyz-123', scope: 'ACTIVITY:READ' } },
   ]);
   const client = createIntervalsClient({ config, fetchImpl });
@@ -55,11 +58,14 @@ test('OAuth: URL de autorização, troca do código e escopos concedidos', async
   assert.equal(url.searchParams.get('scope'), INTERVALS_SCOPES);
   assert.equal(url.searchParams.get('redirect_uri'), 'https://cadencia.example/api/integrations/intervals/callback');
   assert.equal(url.searchParams.get('state'), 'state-1');
-  assert.deepEqual(await client.exchange('code-1'), { accessToken: 'tok-xyz-123', athleteId: 'i42' });
+  assert.equal(INTERVALS_SCOPES, 'ACTIVITY:READ,WELLNESS:READ,SETTINGS:READ');
+  assert.deepEqual(await client.exchange('code-1'), { accessToken: 'tok-xyz-123', athleteId: 'i42', scopes: ['ACTIVITY:READ', 'WELLNESS:READ', 'SETTINGS:READ'] });
   const form = new URLSearchParams(requests[0].init.body);
   assert.equal(requests[0].url, 'https://intervals.icu/api/oauth/token');
   assert.equal(form.get('client_secret'), 'app-secret');
   assert.equal(form.get('code'), 'code-1');
+  assert.equal(form.get('client_id'), 'cadencia-app');
+  assert.deepEqual([...form.keys()].sort(), ['client_id', 'client_secret', 'code']);
   await assert.rejects(client.exchange('code-2'), /atividades e bem-estar/);
 });
 
@@ -67,11 +73,11 @@ test('erros do serviço viram mensagens claras; 401 pede nova autorização', as
   const { fetchImpl } = recorder([{ status: 401 }, { status: 429 }, { status: 503 }, new TypeError('network'), { status: 200, body: { not: 'a list' } }]);
   const client = createIntervalsClient({ config, fetchImpl });
   const auth = { kind: 'oauth', secret: 'token-0001' };
-  await assert.rejects(client.wellness(auth, 'i1', '2026-01-01', '2026-01-02'), error => error.status === 401 && error.reauthorize === true);
-  await assert.rejects(client.wellness(auth, 'i1', '2026-01-01', '2026-01-02'), error => error.status === 429);
-  await assert.rejects(client.wellness(auth, 'i1', '2026-01-01', '2026-01-02'), error => error.status === 503);
-  await assert.rejects(client.wellness(auth, 'i1', '2026-01-01', '2026-01-02'), error => error.status === 503);
-  await assert.rejects(client.wellness(auth, 'i1', '2026-01-01', '2026-01-02'), /bem-estar inválida/);
+  await assert.rejects(client.wellness(auth, '2026-01-01', '2026-01-02'), error => error.status === 401 && error.reauthorize === true);
+  await assert.rejects(client.wellness(auth, '2026-01-01', '2026-01-02'), error => error.status === 429);
+  await assert.rejects(client.wellness(auth, '2026-01-01', '2026-01-02'), error => error.status === 503);
+  await assert.rejects(client.wellness(auth, '2026-01-01', '2026-01-02'), error => error.status === 503);
+  await assert.rejects(client.wellness(auth, '2026-01-01', '2026-01-02'), /bem-estar inválida/);
 });
 
 test('mapeamento: faixas plausíveis viram NULL fora do intervalo, nunca são truncadas', () => {
@@ -101,4 +107,21 @@ test('mapeamento: faixas plausíveis viram NULL fora do intervalo, nunca são tr
   assert.equal(mapped.wellness.length, 1);
   assert.equal(mapped.wellness[0].ctl, 2, 'o último registro do mesmo dia prevalece');
   assert.equal(mapped.skipped, 2);
+});
+
+test('escopos e limiares: WRITE vale como READ; limiares fora da faixa são descartados', () => {
+  assert.deepEqual(parseScopes('activity:read wellness:write,SETTINGS:READ junk'), ['ACTIVITY:READ', 'WELLNESS:WRITE', 'SETTINGS:READ']);
+  assert.equal(parseScopes(''), null);
+  const settings = mapSportSettings([
+    { types: ['Ride', 'VirtualRide'], ftp: 250, lthr: 165, max_hr: 185 },
+    { types: ['Run', 'TrailRun'], lthr: 170, threshold_pace: 1000 / 255, max_hr: 9999 },
+    { types: ['Swim'], threshold_pace: 1000 / 900 },
+    { types: ['Yoga'] },
+    'x',
+  ]);
+  assert.deepEqual(settings.map(item => item.sport), ['bike', 'run', 'swim']);
+  assert.equal(settings[0].ftp, 250);
+  assert.equal(settings[1].thresholdPace, 255);
+  assert.equal(settings[1].maxHr, null);
+  assert.equal(settings[2].thresholdPace, 900);
 });

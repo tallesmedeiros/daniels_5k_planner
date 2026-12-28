@@ -2,25 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderIntervalsCard, renderIntervalsHistory, lineChart, safeIntervalsAuthorizationUrl, intervalsCallbackNotice, createIntervalsUI } from '../public/intervals-ui.mjs';
 
-const base = { provider: 'intervals', available: true, modes: { oauth: true, apiKey: true }, connected: false, status: 'disconnected', historyMonths: [1, 3, 6, 12, 24], defaultMonths: 12, counts: { wellnessDays: 0, activities: 0 } };
+const base = { provider: 'intervals', available: true, connected: false, status: 'disconnected', historyMonths: [1, 3, 6, 12, 24], defaultMonths: 12, counts: { wellnessDays: 0, activities: 0 } };
 
-test('cartão: só o atleta vê; oferece OAuth e chave conforme a instalação', () => {
+test('cartão: só o atleta vê; conecta apenas pela autorização do intervals.icu', () => {
   assert.equal(renderIntervalsCard(base, { role: 'coach' }), '');
-  const both = renderIntervalsCard(base, { role: 'athlete' });
-  assert.match(both, /Conectar com intervals\.icu/);
-  assert.match(both, /Prefere usar sua chave pessoal de API\?/);
-  assert.match(both, /name="consent" required/);
-  assert.match(both, /<option value="12" selected>12 meses<\/option>/);
-  const keyOnly = renderIntervalsCard({ ...base, modes: { oauth: false, apiKey: true } }, { role: 'athlete' });
-  assert.doesNotMatch(keyOnly, /Conectar com intervals\.icu/);
-  assert.match(keyOnly, /<details class="intervals-key" open>/);
-  assert.match(renderIntervalsCard({ ...base, available: false, modes: {} }, { role: 'athlete' }), /ainda não habilitou/);
+  const html = renderIntervalsCard(base, { role: 'athlete' });
+  assert.match(html, />Conectar intervals\.icu<\/button>/);
+  assert.match(html, /nunca pede sua senha nem sua chave de API/);
+  assert.doesNotMatch(html, /type="password"|name="apiKey"/);
+  assert.match(html, /name="consent" required/);
+  assert.match(html, /<option value="12" selected>12 meses<\/option>/);
+  const off = renderIntervalsCard({ ...base, available: false }, { role: 'athlete' });
+  assert.match(off, /ainda não habilitou/);
+  assert.match(off, /intervals\.icu\/oauth\/apply/);
+  assert.match(off, /INTERVALS_CLIENT_SECRET/);
 });
 
 test('cartão conectado: fatos, consentimento, ações e confirmação de desconexão', () => {
-  const status = { ...base, connected: true, status: 'connected', authKind: 'api_key', shareWithCoach: true, historyFrom: '2025-12-22', historyTo: '2026-12-22', lastSyncAt: '2026-12-22T10:00:00Z', counts: { wellnessDays: 340, activities: 212 } };
+  const status = { ...base, connected: true, status: 'connected', scopes: ['ACTIVITY:READ', 'WELLNESS:READ', 'SETTINGS:READ'], sportSettings: [{ sport: 'run', types: ['Run'], lthr: 170, thresholdPace: 255, ftp: null, maxHr: null }, { sport: 'swim', types: ['Swim'], thresholdPace: 900 }], shareWithCoach: true, historyFrom: '2025-12-22', historyTo: '2026-12-22', lastSyncAt: '2026-12-22T10:00:00Z', counts: { wellnessDays: 340, activities: 212 } };
   const html = renderIntervalsCard(status, { role: 'athlete' });
-  assert.match(html, /Chave pessoal de API/);
+  assert.match(html, /Leitura de atividades, bem-estar e limiares/);
+  assert.match(html, /FC de limiar 170 bpm · ritmo de limiar 4:15 \/km/);
+  assert.match(html, /ritmo de limiar 1:30 \/100 m/);
+  assert.match(html, /pelo Strava não são repassadas/);
   assert.match(html, /22\/12\/2025 a 22\/12\/2026/);
   assert.match(html, /data-intervals-share checked/);
   assert.match(html, /Importar novidades/);
@@ -28,6 +32,8 @@ test('cartão conectado: fatos, consentimento, ações e confirmação de descon
   assert.match(renderIntervalsCard(status, { role: 'athlete', confirming: true }), /Desconectar e remover/);
   const revoked = renderIntervalsCard({ ...status, connected: false, status: 'reauthorize', lastError: '<b>revogada</b>' }, { role: 'athlete' });
   assert.match(revoked, /Autorize novamente/);
+  assert.match(revoked, />Autorizar novamente no intervals\.icu<\/button>/);
+  assert.doesNotMatch(revoked, /<button class="btn primary" type="submit" disabled>/);
   assert.match(revoked, /&lt;b&gt;revogada&lt;\/b&gt;/);
 });
 

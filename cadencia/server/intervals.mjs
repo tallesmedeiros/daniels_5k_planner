@@ -1,7 +1,7 @@
 import { randomToken, digest } from './security.mjs';
 import { encryptToken, decryptToken } from './strava-client.mjs';
-import { intervalsModes, isIntervalsEnabled } from './intervals-client.mjs';
-import { mapHistory, validIsoDate, WELLNESS_COLUMNS } from './intervals-mapping.mjs';
+import { hasScope, isIntervalsEnabled, parseScopes } from './intervals-client.mjs';
+import { mapHistory, mapSportSettings, validIsoDate, WELLNESS_COLUMNS } from './intervals-mapping.mjs';
 
 /**
  * intervals.icu history: each athlete connects their own account and imports
@@ -9,6 +9,11 @@ import { mapHistory, validIsoDate, WELLNESS_COLUMNS } from './intervals-mapping.
  * plus a summary of each activity. The rows are reference history computed by
  * intervals.icu; they do not enter the Cadencia activity diary. The coach sees
  * them only with the athlete's explicit, revocable consent.
+ *
+ * The connection is always the athlete's own OAuth grant: Cadencia never asks
+ * for a personal API key. Data is imported and kept here, so the coach's views
+ * never call intervals.icu live; each import spends a few requests of the
+ * per-user daily allowance of OAuth apps (about 100), counted in DAILY_CALLS.
  */
 export const HISTORY_MONTHS = [1, 3, 6, 12, 24];
 const DEFAULT_MONTHS = 12;
@@ -16,6 +21,8 @@ const INCREMENTAL_OVERLAP_DAYS = 14;
 const VIEW_DAYS = { min: 14, max: 730, default: 180 };
 const DAY_MS = 86_400_000;
 const NAME = 'intervals.icu';
+/** Requests Cadencia allows itself per athlete and day, below the ~100 intervals.icu grants OAuth apps. */
+export const DAILY_CALLS = 60;
 
 const fail = (status, message) => Object.assign(Error(message), { status });
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -78,10 +85,14 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
       pool.query('SELECT COUNT(*) AS count FROM intervals_wellness WHERE athlete_id=$1', [athleteId]),
       pool.query('SELECT COUNT(*) AS count FROM intervals_activities WHERE athlete_id=$1', [athleteId]),
     ]);
-    const modes = intervalsModes(config);
+    const today = todayBR(now());
     return {
-      provider: 'intervals', name: NAME, available: isIntervalsEnabled(config), modes,
-      connected: row?.status === 'connected', status: row?.status || 'disconnected', authKind: row?.auth_kind || null,
+      provider: 'intervals', name: NAME, available: isIntervalsEnabled(config),
+      connected: row?.status === 'connected', status: row?.status || 'disconnected',
+      scopes: parseScopes(row?.scopes) ?? null,
+      sportSettings: Array.isArray(row?.sport_settings) ? row.sport_settings : [],
+      settingsSyncedAt: row?.settings_synced_at || null,
+      requestsToday: dateString(row?.api_day) === today ? Number(row.api_calls) : 0, dailyRequests: DAILY_CALLS,
       shareWithCoach: row?.share_with_coach === true,
       historyFrom: dateString(row?.history_from), historyTo: dateString(row?.history_to),
       lastSyncAt: row?.last_sync_at || null, lastError: row?.last_error || null,
@@ -96,20 +107,23 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
   }
 
   /** Saves a verified credential. A different intervals.icu account replaces the old history. */
-  async function saveConnection(athleteId, { externalId, kind, secret, shareWithCoach }, db) {
+  async function saveConnection(athleteId, { externalId, secret, scopes, shareWithCoach }, db) {
     await db.query('SELECT id FROM users WHERE id=$1 FOR NO KEY UPDATE', [athleteId]);
     const owner = (await db.query('SELECT athlete_id FROM intervals_connections WHERE external_athlete_id=$1', [externalId])).rows[0];
     if (owner && owner.athlete_id !== athleteId) throw fail(409, 'Esta conta do intervals.icu já está conectada a outro atleta do Cadencia.');
     const existing = await connectionOf(athleteId, db, true);
     if (existing?.status === 'connected') throw fail(409, 'O intervals.icu já está conectado. Desconecte antes de trocar de conta.');
-    if (existing && existing.external_athlete_id !== externalId) await deleteHistory(db, athleteId);
-    const values = [externalId, kind, encryptToken(secret, key()), shareWithCoach, now(), athleteId];
+    if (existing && existing.external_athlete_id !== externalId) {
+      await deleteHistory(db, athleteId);
+      await db.query('UPDATE intervals_connections SET sport_settings=NULL,settings_synced_at=NULL WHERE athlete_id=$1', [athleteId]);
+    }
+    const values = [externalId, encryptToken(secret, key()), scopes ? scopes.join(',') : null, shareWithCoach, now(), athleteId];
     if (existing) {
-      await db.query(`UPDATE intervals_connections SET external_athlete_id=$1,auth_kind=$2,credential=$3,share_with_coach=$4,connected_at=$5,
+      await db.query(`UPDATE intervals_connections SET external_athlete_id=$1,auth_kind='oauth',credential=$2,scopes=$3,share_with_coach=$4,connected_at=$5,
         status='connected',generation=generation+1,last_error=NULL WHERE athlete_id=$6`, values);
     } else {
-      await db.query(`INSERT INTO intervals_connections(external_athlete_id,auth_kind,credential,share_with_coach,connected_at,status,athlete_id)
-        VALUES($1,$2,$3,$4,$5,'connected',$6)`, values);
+      await db.query(`INSERT INTO intervals_connections(external_athlete_id,auth_kind,credential,scopes,share_with_coach,connected_at,status,athlete_id)
+        VALUES($1,'oauth',$2,$3,$4,$5,'connected',$6)`, values);
     }
   }
 
@@ -133,17 +147,38 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
    * Imports [from, to]. Activities deleted in intervals.icu inside the window
    * are removed here too, so a re-import mirrors the source for that period.
    */
+  /**
+   * Reserves requests from today's allowance before calling intervals.icu, so
+   * that repeated imports cannot exhaust the athlete's quota there.
+   */
+  async function reserveCalls(athleteId, count) {
+    const today = todayBR(now());
+    const { rows } = await pool.query(
+      `UPDATE intervals_connections SET api_calls=CASE WHEN api_day=$2 THEN api_calls+$3 ELSE $3 END, api_day=$2
+        WHERE athlete_id=$1 AND (api_day IS NULL OR api_day<>$2 OR api_calls+$3<=$4) RETURNING athlete_id`,
+      [athleteId, today, count, DAILY_CALLS]);
+    if (!rows.length) throw fail(429, 'O limite diário de importações do intervals.icu foi atingido. Tente novamente amanhã.');
+  }
+
   async function importHistory(athleteId, { from, to }) {
     const connection = await connectionOf(athleteId);
     if (connection?.status !== 'connected') throw fail(409, 'Conecte o intervals.icu antes de importar o histórico.');
     let auth;
-    try { auth = { kind: connection.auth_kind, secret: decryptToken(connection.credential, key()) }; }
+    try { auth = { kind: 'oauth', secret: decryptToken(connection.credential, key()) }; }
     catch { throw fail(409, 'A credencial do intervals.icu não pôde ser lida. Conecte a conta novamente.'); }
-    let history;
+    // Settings are read only when the athlete granted SETTINGS:READ (or the grant did not list scopes).
+    const granted = parseScopes(connection.scopes);
+    const readSettings = !granted || hasScope(granted, 'SETTINGS:READ');
+    await reserveCalls(athleteId, readSettings ? 3 : 2);
+    let history, settings = null;
     try {
-      const wellness = await client.wellness(auth, connection.external_athlete_id, from, to);
-      const activities = await client.activities(auth, connection.external_athlete_id, from, to);
+      const wellness = await client.wellness(auth, from, to);
+      const activities = await client.activities(auth, from, to);
       history = mapHistory({ wellness, activities }, { from, to });
+      if (readSettings) {
+        try { settings = mapSportSettings(await client.sportSettings(auth)); }
+        catch (error) { if (error.status === 401) throw error; settings = null; } // optional: a refusal keeps the history
+      }
     } catch (error) {
       await pool.query(`UPDATE intervals_connections SET last_error=$1${error.reauthorize ? ",status='reauthorize',credential=NULL" : ''} WHERE athlete_id=$2 AND generation=$3`,
         [String(error.message).slice(0, 300), athleteId, connection.generation]);
@@ -163,6 +198,7 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
       await db.query('UPDATE intervals_connections SET history_from=$1,history_to=$2,last_sync_at=$3,last_error=NULL WHERE athlete_id=$4', [
         oldFrom && oldFrom < from ? oldFrom : from, oldTo && oldTo > to ? oldTo : to, importedAt, athleteId,
       ]);
+      if (settings) await db.query('UPDATE intervals_connections SET sport_settings=$1,settings_synced_at=$2 WHERE athlete_id=$3', [JSON.stringify(settings), importedAt, athleteId]);
       return { from, to, wellnessDays: history.wellness.length, activities: history.activities.length, removed: stale.length };
     });
   }
@@ -186,7 +222,7 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
   app.get(base, authenticated, athleteOnly, asyncRoute(async (req, res) => res.json(await status(req.user.id))));
 
   app.post(base + '/connect', authenticated, athleteOnly, csrf, limit('intervals-connect', 15), asyncRoute(async (req, res) => {
-    if (!intervalsModes(config).oauth) throw fail(503, 'A autorização pelo intervals.icu ainda não foi configurada nesta instalação.');
+    if (!isIntervalsEnabled(config)) throw fail(503, 'A autorização pelo intervals.icu ainda não foi configurada nesta instalação.');
     const { shareWithCoach, months: monthsBack } = consentBody(req.body);
     const state = randomToken();
     await transaction(async db => {
@@ -210,7 +246,7 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
     if (!state) return res.redirect(303, destination('error'));
     const forget = () => pool.query('DELETE FROM intervals_oauth_states WHERE state_hash=$1', [state.state_hash]);
     if (req.query.error !== undefined) { await forget(); return res.redirect(303, destination('denied')); }
-    if (!intervalsModes(config).oauth || typeof req.query.code !== 'string' || !req.query.code) { await forget(); return res.redirect(303, destination('error')); }
+    if (!isIntervalsEnabled(config) || typeof req.query.code !== 'string' || !req.query.code) { await forget(); return res.redirect(303, destination('error')); }
     try {
       const token = await client.exchange(req.query.code);
       const auth = { kind: 'oauth', secret: token.accessToken };
@@ -218,7 +254,7 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
       await transaction(async db => {
         const claim = (await db.query('DELETE FROM intervals_oauth_states WHERE state_hash=$1 AND processing=TRUE RETURNING state_hash', [state.state_hash])).rows[0];
         if (!claim) throw fail(409, 'A autorização foi cancelada.');
-        await saveConnection(req.user.id, { externalId, kind: 'oauth', secret: token.accessToken, shareWithCoach: state.share_with_coach }, db);
+        await saveConnection(req.user.id, { externalId, secret: token.accessToken, scopes: token.scopes, shareWithCoach: state.share_with_coach }, db);
       });
     } catch {
       await forget().catch(() => {});
@@ -226,20 +262,6 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
     }
     const { importError } = await firstImport(req.user.id, state.history_months);
     res.redirect(303, destination(importError ? 'import_pending' : 'connected'));
-  }));
-
-  app.post(base + '/api-key', authenticated, athleteOnly, csrf, limit('intervals-connect', 15), asyncRoute(async (req, res) => {
-    if (!intervalsModes(config).apiKey) throw fail(503, 'A conexão por chave pessoal do intervals.icu não está habilitada nesta instalação.');
-    const { shareWithCoach, months: monthsBack } = consentBody(req.body);
-    const apiKey = typeof req.body.apiKey === 'string' ? req.body.apiKey.trim() : '';
-    if (!/^[A-Za-z0-9]{10,128}$/.test(apiKey)) throw fail(422, 'Cole a chave de API exibida em intervals.icu › Settings › Developer Settings.');
-    const auth = { kind: 'api_key', secret: apiKey };
-    let externalId;
-    try { externalId = (await client.athlete(auth)).id; }
-    catch (error) { throw fail(error.status === 401 || error.status === 403 ? 422 : error.status || 502, error.status === 401 || error.status === 403 ? 'O intervals.icu não aceitou esta chave. Confira se ela foi copiada inteira.' : error.message); }
-    await transaction(db => saveConnection(req.user.id, { externalId, kind: 'api_key', secret: apiKey, shareWithCoach }, db));
-    const result = await firstImport(req.user.id, monthsBack);
-    res.json({ ...(await status(req.user.id)), ...result });
   }));
 
   app.post(base + '/sync', authenticated, athleteOnly, csrf, limit('intervals-sync', 20), asyncRoute(async (req, res) => {
@@ -269,7 +291,7 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
       const connection = await connectionOf(req.user.id, db, true);
       await deleteHistory(db, req.user.id);
       if (!connection) return null;
-      await db.query(`UPDATE intervals_connections SET status='disconnected',credential=NULL,external_athlete_id=NULL,auth_kind=NULL,share_with_coach=FALSE,
+      await db.query(`UPDATE intervals_connections SET status='disconnected',credential=NULL,external_athlete_id=NULL,auth_kind=NULL,scopes=NULL,sport_settings=NULL,settings_synced_at=NULL,share_with_coach=FALSE,
         generation=generation+1,history_from=NULL,history_to=NULL,last_sync_at=NULL,last_error=NULL WHERE athlete_id=$1`, [req.user.id]);
       return connection.auth_kind === 'oauth' && connection.credential ? connection.credential : null;
     });
@@ -282,8 +304,7 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
     res.json({
       ok: true, remoteRevoked,
       message: 'intervals.icu desconectado. O histórico importado foi removido do Cadencia.' +
-        (remoteRevoked === false ? ' Não foi possível confirmar a revogação no intervals.icu; revise os aplicativos autorizados na sua conta de lá.' : '') +
-        (revoked === null ? ' Se você usou uma chave pessoal, gere uma nova chave no intervals.icu caso queira invalidar a anterior.' : ''),
+        (remoteRevoked === false ? ' Não foi possível confirmar a revogação no intervals.icu; revise os aplicativos autorizados na sua conta de lá.' : ''),
     });
   }));
 
@@ -320,6 +341,7 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
       athlete: { id: athlete.id, name: athlete.name }, own, connected, status: connection?.status || 'disconnected', shared,
       lastSyncAt: shared ? connection?.last_sync_at || null : null,
       historyFrom: shared ? dateString(connection?.history_from) : null, historyTo: shared ? dateString(connection?.history_to) : null,
+      sportSettings: shared && Array.isArray(connection?.sport_settings) ? connection.sport_settings : [],
     };
     if (!shared) return res.json({ ...head, days: [], summary: null, baselineSuggestion: null, canApplyBaseline: false });
     const today = todayBR(now()), from = shiftDay(today, -(days - 1));

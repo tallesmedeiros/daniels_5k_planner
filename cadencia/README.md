@@ -70,7 +70,7 @@ O cálculo de sugestões usa registros locais e arquivos enviados ao Cadencia. A
 
 ## 📈 intervals.icu: histórico de carga e bem-estar
 
-- O atleta conecta a própria conta do intervals.icu no **Painel**, por autorização OAuth ou pela chave pessoal de API, e escolhe importar 1, 3, 6, 12 ou 24 meses.
+- O atleta conecta a própria conta do intervals.icu em **Integrações**, pela autorização OAuth do Cadencia (nunca pela chave pessoal), e escolhe importar 1, 3, 6, 12 ou 24 meses. Os limiares do intervals.icu aparecem como referência.
 - O Cadencia importa CTL, ATL, rampa, VFC, FC de repouso, sono e outros registros diários, além de um resumo de cada atividade. Os gráficos e médias aparecem em **Carga e evolução**.
 - O treinador vê o histórico apenas com consentimento do atleta, revogável a qualquer momento.
 - **Continuar a curva:** o CTL e o ATL importados podem virar a condição inicial do Cadencia, no dia anterior à primeira atividade registrada aqui.
