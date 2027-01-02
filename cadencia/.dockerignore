@@ -11,6 +11,7 @@ backups
 *.zip
 *.tar.gz
 docs
+!docs/PRIVACIDADE.md
 tests
 ORIGINAL_README.md
 IMPLEMENTATION_CONTRACT.md

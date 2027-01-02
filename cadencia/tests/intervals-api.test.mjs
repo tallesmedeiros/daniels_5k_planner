@@ -147,7 +147,7 @@ test('intervals.icu v1: OAuth com PKCE, fila, webhooks, privacidade e condição
     assert.equal(status.available, true);
     assert.equal(status.setupProblem, null);
     assert.equal(status.connected, false);
-    assert.deepEqual(status.privacy, { url: null, contact: null });
+    assert.deepEqual(status.privacy, { url: ORIGIN + '/privacidade', contact: null }, 'a política servida pelo Cadencia é o padrão');
     assert.equal((await send('post', '/api/integrations/intervals/connect', 'a', { consent: true })).status, 422);
     assert.equal((await send('post', '/api/integrations/intervals/connect', 'a', { consent: true, shareWithCoach: false, months: 7 })).status, 422);
     assert.equal((await request(app).post('/api/integrations/intervals/connect').set('X-Test-User', 'a').send({ consent: true, shareWithCoach: false })).status, 403);
