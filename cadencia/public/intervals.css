@@ -44,3 +44,10 @@
 .intervals-settings h3{margin:0 0 6px;font-size:15px}
 .intervals-settings ul{margin:0;padding-left:18px;line-height:1.6;font-size:14px}
 .intervals-settings small{color:#6a7c6e}
+.intervals-transparency{max-width:760px;margin-top:10px;font-size:14px;color:var(--muted)}
+.intervals-transparency p{margin:8px 0}
+.intervals-partial{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff8e8;border:1px solid #eedcae;border-radius:8px;padding:10px 14px;color:#6b4f12}
+.intervals-partial p{margin:0;flex:1 1 320px;font-size:14px}
+.intervals-retained{margin-top:18px;padding:14px 16px;background:#f5f8f7;border:1px solid var(--line);border-radius:10px}
+.intervals-retained h3{margin:0 0 6px;font-size:16px}
+.intervals-retained p{margin:6px 0;font-size:14px}

@@ -56,6 +56,12 @@ export function loadConfig(env = process.env) {
     intervals: {
       enabled: flag('INTERVALS_ENABLED'),
       clientId: env.INTERVALS_CLIENT_ID || '', clientSecret: env.INTERVALS_CLIENT_SECRET || '', tokenKey: intervalsKey,
+      // Optional: defaults to APP_ORIGIN + /api/integrations/intervals/callback; must match the registered URI exactly.
+      redirectUri: env.INTERVALS_REDIRECT_URI || '',
+      webhookSecret: env.INTERVALS_WEBHOOK_SECRET || '',
+      // Background work (initial import, webhooks and daily fallback polling); on unless set to false.
+      syncEnabled: env.INTERVALS_SYNC_ENABLED === undefined || env.INTERVALS_SYNC_ENABLED === '' ? true : flag('INTERVALS_SYNC_ENABLED'),
+      privacyUrl: env.INTERVALS_PRIVACY_URL || '', contactEmail: env.INTERVALS_CONTACT_EMAIL || '',
     },
     runnerProfile: {
       enabled: flag('RUNNER_PROFILE_LLM_ENABLED'), apiKey: env.ANTHROPIC_API_KEY || '', model: runnerProfileModel,

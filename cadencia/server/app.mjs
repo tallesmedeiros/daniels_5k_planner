@@ -167,7 +167,8 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
   const deviceSync=createDeviceSync({pool,config,v2,v5,clients:deviceClients});
   installDeviceIntegrations(app,{pool,config,authenticated,csrf,limit,asyncRoute,sync:deviceSync,clients:deviceClients});
   app.locals.deviceSync=deviceSync;
-  installIntervals(app,{pool,config,authenticated,csrf,limit,asyncRoute,v2,client:createIntervalsClient({config,...(intervalsFetch?{fetchImpl:intervalsFetch}:{})})});
+  const intervals=installIntervals(app,{pool,config,authenticated,csrf,limit,asyncRoute,v2,client:createIntervalsClient({config,...(intervalsFetch?{fetchImpl:intervalsFetch,sleep:async()=>{}}:{})})});
+  app.locals.intervalsJobs=intervals.jobs;
   installRunnerProfile(app,{pool,authenticated,csrf,limit,rateLimit,asyncRoute,v2,classifier:createRunnerProfileClassifier({config,...(anthropicFetch?{fetchImpl:anthropicFetch}:{})})});
   app.get('/api/health',asyncRoute(async(_req,res)=>{await pool.query('SELECT 1');res.json({status:'ok'});}));
   app.get('/api/session',(req,res)=>res.json(req.user?identity(req.user,req.session.csrf_token):{user:null,smtpConfigured:!!mailer}));
