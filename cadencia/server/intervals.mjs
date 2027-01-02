@@ -131,7 +131,8 @@ export function installIntervals(app, { pool, config, authenticated, csrf, limit
       lastSyncAt: row?.last_sync_at || null, lastError: row?.last_error || null, lastErrorCode: row?.last_error_code || null,
       counts: { wellnessDays: Number(wellness.rows[0].count), activities: Number(activities.rows[0].count) },
       historyMonths: HISTORY_MONTHS, defaultMonths: DEFAULT_MONTHS,
-      privacy: { url: safeUrl(config.intervals?.privacyUrl), contact: safeEmail(config.intervals?.contactEmail) },
+      // The policy served at /privacidade is the default; INTERVALS_PRIVACY_URL points elsewhere if needed.
+      privacy: { url: safeUrl(config.intervals?.privacyUrl || (config.origin ? config.origin + '/privacidade' : '')), contact: safeEmail(config.intervals?.contactEmail) },
     };
   }
 

@@ -78,7 +78,7 @@ O cálculo de sugestões usa registros locais e arquivos enviados ao Cadencia. A
 - Desconectar revoga o acesso; o histórico importado só é apagado quando o atleta pede.
 - Somente leitura. Os valores importados não são somados às cargas do Cadencia. Começa desabilitado.
 
-Consulte [INTERVALS.md](docs/INTERVALS.md) para configuração, metodologia e limites. Migrações: `018_intervals.sql`, `020_intervals_oauth_only.sql` e `021_intervals_sync.sql`.
+Consulte [INTERVALS.md](docs/INTERVALS.md) para configuração, metodologia e limites. A política de privacidade está em [PRIVACIDADE.md](docs/PRIVACIDADE.md) e é servida em `/privacidade`. Migrações: `018_intervals.sql`, `020_intervals_oauth_only.sql` e `021_intervals_sync.sql`.
 
 ## 🧭 Perfil do corredor
 

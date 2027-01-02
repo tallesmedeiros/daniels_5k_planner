@@ -32,6 +32,7 @@ import { installDeviceIntegrations } from './device-integrations.mjs';
 import { createIntervalsClient } from './intervals-client.mjs';
 import { installRunnerProfile } from './runner-profile.mjs';
 import { createRunnerProfileClassifier } from './runner-profile-classifier.mjs';
+import { installPrivacyPage } from './privacy-page.mjs';
 import { installIntervals } from './intervals.mjs';
 
 const COOKIE = 'cadencia_session';
@@ -358,6 +359,7 @@ export async function createApp({ pool, config, stravaFetch, polarFetch, garminF
     rows[0].athlete_name=plan.athlete_name;res.json({plan:await planPayload(rows[0])});
   }));
   app.use('/api',(_req,_res,next)=>next(failure(404,'Recurso não encontrado.')));
+  installPrivacyPage(app);
   app.use(express.static(directory,{dotfiles:'deny',index:'index.html',maxAge:0}));
   app.use((error,req,res,_next)=>{
     let status=Number.isInteger(error.status)&&error.status>=400&&error.status<600?error.status:500;

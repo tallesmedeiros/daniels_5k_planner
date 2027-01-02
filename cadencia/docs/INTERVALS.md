@@ -101,7 +101,7 @@ Faça isso primeiro: o aplicativo fica **Pending** até o intervals.icu aprovar,
 | `INTERVALS_REDIRECT_URI` | não | Redirect URI exata. Padrão: `APP_ORIGIN` + `/api/integrations/intervals/callback`. Em produção precisa ser HTTPS. |
 | `INTERVALS_WEBHOOK_SECRET` | recomendada | Segredo do webhook. Sem ela, o endpoint do webhook responde 404 e a atualização depende do polling diário. **Segredo.** |
 | `INTERVALS_SYNC_ENABLED` | não | `false` desliga a fila em segundo plano (importação inicial, webhooks e polling). Padrão: ligada. |
-| `INTERVALS_PRIVACY_URL` | não | Endereço do aviso de privacidade, mostrado antes da autorização. |
+| `INTERVALS_PRIVACY_URL` | não | Endereço do aviso de privacidade, mostrado antes da autorização. Padrão: a política que o próprio Cadencia serve em `APP_ORIGIN/privacidade` ([PRIVACIDADE.md](PRIVACIDADE.md)). |
 | `INTERVALS_CONTACT_EMAIL` | não | Contato para pedidos sobre os dados, mostrado antes da autorização. |
 
 Com alguma obrigatória ausente ou inválida, a integração fica indisponível e o restante do Cadencia funciona normalmente. O cartão do atleta mostra **Configuração pendente** com o nome do que falta (nunca o valor), e o servidor registra um aviso na inicialização.
@@ -164,14 +164,14 @@ Versões anteriores aceitavam a chave pessoal de API. A migração `020_interval
 3. Configurar a redirect URI exata de produção e, se quiser, a de desenvolvimento.
 4. Configurar a URL e o secret do webhook em **Manage App**.
 5. Colocar `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET`, `INTERVALS_TOKEN_KEY` e `INTERVALS_WEBHOOK_SECRET` só nas variáveis de ambiente ou no cofre do servidor.
-6. Publicar o aviso de privacidade e o canal de contato reais e configurar `INTERVALS_PRIVACY_URL` e `INTERVALS_CONTACT_EMAIL`.
+6. Informar a política de privacidade no formulário. Ela está em [PRIVACIDADE.md](PRIVACIDADE.md) e o Cadencia a serve em `APP_ORIGIN/privacidade`; antes de haver domínio de produção, use o endereço público do arquivo no GitHub. Configure `INTERVALS_CONTACT_EMAIL` com o contato da política.
 7. Depois da aprovação, testar com uma conta real: conectar, ver a importação, revogar no intervals.icu, reconectar e desconectar pelo Cadencia.
 
 ## Privacidade e limites
 
 - Os dados pertencem ao atleta e ficam privados por padrão. O compartilhamento com o treinador é opcional e revogável.
 - **Retenção (decisão desta versão).** Desconectar revoga o acesso, mas **não apaga** automaticamente o histórico já importado: os termos da API do intervals.icu não exigem isso e a condição inicial pode depender dele. O atleta pode removê-lo a qualquer momento (**Remover histórico importado**, ou **Desconectar e remover o histórico**). Excluir a conta do Cadencia apaga tudo (as tabelas usam `ON DELETE CASCADE`). Registros técnicos de webhooks e trabalhos concluídos são apagados após 30 dias.
-- **Pendências do responsável pela instalação (TODO):** publicar o aviso de privacidade e o canal de contato; definir um prazo de retenção para o histórico de atletas desconectados, se a política exigir; revisar o tratamento com base na LGPD (bases legais, dado de saúde como sensível, transferência internacional para o intervals.icu).
+- **Pendências do responsável pela instalação (TODO):** revisar juridicamente a política em [PRIVACIDADE.md](PRIVACIDADE.md); definir um prazo de retenção para o histórico de atletas desconectados, se a política exigir; revisar o tratamento com base na LGPD (bases legais, dado de saúde como sensível, transferência internacional para o intervals.icu).
 - Uma mesma conta do intervals.icu só pode estar ligada a um atleta do Cadencia por vez.
 - Se o intervals.icu recusar o token (autorização revogada), o Cadencia para de chamar a API em nome do atleta imediatamente e pede reconexão. Não há outra credencial nem caminho alternativo.
 - Os valores refletem o que o intervals.icu calculou e o que os sensores do atleta registraram. Lacunas de registro, troca de modelo de carga ou de limiares no intervals.icu mudam a curva. O Cadencia não corrige nem extrapola esses dados.
