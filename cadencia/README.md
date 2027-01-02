@@ -74,9 +74,11 @@ O cálculo de sugestões usa registros locais e arquivos enviados ao Cadencia. A
 - O Cadencia importa CTL, ATL, rampa, VFC, FC de repouso, sono e outros registros diários, além de um resumo de cada atividade. Os gráficos e médias aparecem em **Carga e evolução**.
 - O treinador vê o histórico apenas com consentimento do atleta, revogável a qualquer momento.
 - **Continuar a curva:** o CTL e o ATL importados podem virar a condição inicial do Cadencia, no dia anterior à primeira atividade registrada aqui.
+- Importação em segundo plano: inicial ao conectar, webhooks do intervals.icu e um polling diário de reserva. Nenhuma tela consulta o intervals.icu ao vivo.
+- Desconectar revoga o acesso; o histórico importado só é apagado quando o atleta pede.
 - Somente leitura. Os valores importados não são somados às cargas do Cadencia. Começa desabilitado.
 
-Consulte [INTERVALS.md](docs/INTERVALS.md) para configuração, metodologia e limites. A migração aditiva é `018_intervals.sql`.
+Consulte [INTERVALS.md](docs/INTERVALS.md) para configuração, metodologia e limites. Migrações: `018_intervals.sql`, `020_intervals_oauth_only.sql` e `021_intervals_sync.sql`.
 
 ## 🧭 Perfil do corredor
 

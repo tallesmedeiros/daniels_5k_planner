@@ -43,6 +43,7 @@ export const WELLNESS_FIELDS = [
   ['spO2', 'spo2', 50, 100],
   ['weight', 'weight', 20, 400],
   ['vo2max', 'vo2max', 10, 100],
+  ['steps', 'steps', 0, 200000],
 ];
 export const WELLNESS_COLUMNS = WELLNESS_FIELDS.map(([, column]) => column);
 
@@ -83,6 +84,9 @@ export function activityRow(record, { from, to } = {}) {
     training_load: inRange(record.icu_training_load, 0, 5000),
     intensity: inRange(record.icu_intensity, 0, 500),
     average_hr: inRange(record.average_heartrate, 20, 250),
+    max_hr: inRange(record.max_heartrate, 20, 250),
+    elevation_gain: inRange(record.total_elevation_gain, 0, 20000),
+    calories: inRange(record.calories, 0, 30000),
     trimp: inRange(record.trimp, 0, 5000),
     session_rpe: inRange(record.session_rpe, 0, 100000),
     origin: label(record.source, 32),
